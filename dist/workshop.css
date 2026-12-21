@@ -1,7 +1,7 @@
 :root {
   --blue:#1428A0; --blue-dark:#0A145A; --gold:#B4975A;
   --ink:#1A1D20; --muted:#5A626A; --line:#E6E5E1; --bg:#F7F7F5;
-  --blue-high:var(--blue); --blue-mid:var(--gold); --blue-low:#AEBDE3;
+  --blue-high:var(--blue); --blue-mid:#5279D6; --blue-low:#AEBDE3;
   --accent-solid:var(--blue); --accent-wash:#EEF1FA; --accent-pale:var(--blue);
   --wash:#F5F6F9; --selected:#E9EDFA;
   --gap:16px; --gutter:clamp(16px,5vw,80px);
