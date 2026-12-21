@@ -6,11 +6,11 @@ const date=(d=new Date())=>d.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'})
 const today=date(), dayStr=(y,m,d)=>new Date(Date.UTC(y,m,d,3)).toISOString().slice(0,10), dt=(s,n)=>{const d=new Date(s+'T03:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 const fmt=(s,opts={month:'long',day:'numeric',weekday:'short'})=>new Intl.DateTimeFormat('ko-KR',{...opts,timeZone:'Asia/Seoul'}).format(new Date(s+'T03:00:00Z'));
 const symbols={
- dashboard:'<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9h17m-12 0v10.5"/>',
- calendar:'<rect x="3.5" y="5.5" width="17" height="15" rx="1.5"/><path d="M8 3.5v4m8-4v4M3.5 10h17"/>',
- filings:'<path d="M6 3.5h8l4 4v13H6zM14 3.5v4h4M9 12h6m-6 4h6"/>',
- journal:'<path d="M8 4h10v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2Zm0 0v16m3-11h4m-4 4h4"/>',
- signals:'<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M7.5 9.5h4v4h-4zm7 0h2m-2 4h2"/>',
+ dashboard:'<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path class="secondary" d="M3.5 9h17m-12 0v10.5"/>',
+ calendar:'<rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M8 3.5v4m8-4v4"/><path class="secondary" d="M3.5 11h17"/>',
+ filings:'<path d="M6 3.5h8l4 4v13H6zM14 3.5v4h4"/><path class="secondary" d="M9 12h6m-6 4h6"/>',
+ journal:'<path d="M8 4h10v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2Zm0 0v16"/><path class="secondary" d="M11 9h4m-4 4h4"/>',
+ signals:'<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path class="secondary" d="M7.5 9.5h4v4h-4zm7 0h2m-2 4h2"/>',
 };
 const icon=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${symbols[n]}</svg>`;
 const tabs={dashboard:['대시보드','OVERVIEW'],calendar:['캘린더','SCHEDULE'],filings:['공시 데이터','DISCLOSURES'],journal:['영업 일지','ACTIVITY'],signals:['뉴스와 행사','SIGNALS']};
@@ -138,12 +138,12 @@ function calendar(){
 const visible=()=>companies.filter(c=>(!sector||c.sector===sector)&&(!search||[c.name,c.sector,c.profile].join(' ').includes(search.trim())));
 const option=(k,v,s)=>`<option value="${esc(k)}" ${k===s?'selected':''}>${esc(v)}</option>`;
 const industryGlyph={
- '산업재':['IND','<path d="M6 36h30v-5H6zM10 27V9h11v5h-5v13m10-16h9v4h-9zm4 4v8m-4 0h8m-4 0v5"/>'],
- '소재':['MAT','<path d="m6 17 15-8 15 8-15 8Zm0 6 15 8 15-8M6 29l15 8 15-8"/>'],
- '식품':['F&B','<path d="M21 36V10m0 17c-9 0-12-5-12-10 7 0 12 4 12 10Zm0-6c8 0 12-4 12-10-7 0-12 4-12 10Zm0 12c7 0 11-4 11-8-6 0-10 3-11 8Z"/>'],
- '전자부품':['ELE','<path d="M11 11h20v20H11zM17 17h8v8h-8zM15 6v5m6-5v5m6-5v5M15 31v5m6-5v5m6-5v5M6 15h5m-5 6h5m-5 6h5m20-12h5m-5 6h5m-5 6h5"/>']
+ '산업재':['IND','<path class="secondary" d="M10 17v4m4-4v4"/><path d="M10 17a7.5 7.5 0 0 1-1-14v6.5a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V3a7.5 7.5 0 0 1-1 14"/>'],
+ '소재':['MAT','<path d="M8 4h8q1 0 1.6 1l3.5 6q.6 1 0 2l-3.5 6q-.6 1-1.6 1H8q-1 0-1.6-1l-3.5-6q-.6-1 0-2l3.5-6Q7 4 8 4Z"/><circle class="secondary" cx="12" cy="12" r="3.6"/>'],
+ '식품':['F&B','<path class="secondary" d="M12 18C6 18 3 15 3 10c6 0 9 3 9 8Z"/><path d="M12 21v-9c0-6 3-9 9-9 0 6-3 9-9 9Z"/>'],
+ '전자부품':['ELE','<path class="secondary" d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><rect x="5" y="5" width="14" height="14" rx="3"/><circle cx="12" cy="12" r="2"/>']
 };
-const industryMark=(g)=>{const m=industryGlyph[g];return m?`<span class="industry-mark" aria-hidden="true"><svg viewBox="0 0 42 42">${m[1]}</svg><small>${m[0]}</small></span>`:''};
+const industryMark=(g)=>{const m=industryGlyph[g];return m?`<span class="industry-mark" aria-hidden="true"><svg viewBox="0 0 24 24">${m[1]}</svg><small>${m[0]}</small></span>`:''};
 const semPdf='https://www.sem.samsung.com/resources/file/global/ir/shareholders/2025_Audit_Report.pdf';
 const semFx=[['USD',3647849689,3048638818],['EUR',10127726,3321796],['JPY',3281228,74666940],['PHP',12286560,97752385],['MXN',1859733,null],['VND',3713829,31828560],['SGD',1019020,2924311],['TWD',316298,4390673],['기타',10978,12244]];
 const semSales=[['컴포넌트','MLCC 등 수동소자',5198501],['패키지솔루션','반도체 패키지 기판',2301753],['광학솔루션','카메라 모듈',3814205]];

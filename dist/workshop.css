@@ -61,8 +61,8 @@ h1,.overview-head h1 {font-size:clamp(34px,3.6vw,54px);font-weight:570;letter-sp
 .crm-metric.metric-accent strong small {color:var(--muted)}
 .crm-metric.metric-accent::after {color:var(--blue)}
 .crm-metric>span:first-child {display:flex;align-items:center;gap:9px;font-weight:570}
-.crm-metric .ico {width:29px;height:29px;padding:6px;border-radius:50%;background:var(--accent-wash);color:var(--blue)}
-.crm-metric:first-child .ico {background:#F7F1E4;color:#81672F}
+.crm-metric .ico {width:29px;height:29px;padding:6px;border-radius:50%;background:rgb(20 40 160 / 4%);color:var(--blue)}
+.crm-metric:first-child .ico {background:rgb(180 151 90 / 7%);color:var(--blue-dark)}
 .crm-metric strong {font-size:40px;font-weight:600}
 .crm-metric.metric-accent>span:last-child {color:var(--muted)}
 .crm-metric.metric-accent::after {content:"↗";position:absolute;right:20px;top:20px;font-size:19px}
@@ -117,3 +117,8 @@ h1,.panel h2 {color:var(--blue-dark)}
  .crm-metric.metric-accent::after {top:10px;right:9px}
  .crm-week-name {padding:5px;font-size:11px}
 }
+
+.sidebar nav .ico,.crm-metric .ico {stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.industry-mark .secondary,.ico .secondary {stroke:var(--blue);opacity:.4}
+.sidebar nav a[aria-current] .secondary {stroke:white;opacity:.65}
+.crm-metric:first-child .secondary {stroke:var(--gold);opacity:1}
