@@ -26,13 +26,13 @@ body:has(.overview-head)::before {height:431px}
 .sidebar nav a {padding:11px 16px;border-radius:30px;white-space:nowrap;font-weight:560;color:#35485a;gap:7px}
 .sidebar nav a[aria-current],.btn.primary {background:var(--ink);color:white}
 .sidebar nav a[aria-current] .ico {color:inherit}
-.top {position:absolute;right:var(--gutter);top:23px;height:40px}
+.top {position:absolute;left:var(--gutter);top:23px;height:40px}
 .top .logo {
   display:flex; align-items:center; background:transparent; padding:0;
-  width:100px; height:54px;
+  width:86px; height:54px;
 }
 .top .logo svg {display:block;width:100%;height:auto}
-.sidebar .demo {font-size:12px;line-height:1.4}
+.sidebar .demo {margin-left:auto;line-height:1.4}
 .demo {background:#ffffff70;border-radius:30px;padding:6px 10px;font-size:12px}
 main {padding:0 0 30px}
 .overview-head,.page-head {
@@ -85,7 +85,7 @@ dialog::backdrop {backdrop-filter:blur(7px);background:#25364952}
 @media(max-width:920px){
  .sidebar {height:128px;align-items:flex-start;padding-top:15px}
  .top {top:12px}
- .top .logo {width:86px;height:46px}
+ .top .logo {width:72px;height:46px}
  .sidebar .demo {margin-top:3px}
  .sidebar nav {top:65px;width:calc(100% - 24px);justify-content:space-between}
  .sidebar nav a {flex:1;justify-content:center}
