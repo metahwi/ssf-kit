@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.vercel/
+.openai/
+node_modules/
+__pycache__/
+*.py[cod]
+Thumbs.db
+.DS_Store
+*.zip

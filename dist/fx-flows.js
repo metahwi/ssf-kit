@@ -1,0 +1,33 @@
+(()=>{
+'use strict';
+const cases={
+ c1:['국내에서 정밀 부품을 생산해 미국과 유럽의 장비사에 납품하고 일부 소재와 장비를 해외에서 조달합니다.',{USD:[[['미국 장비 제조사','정밀 부품 대금',38],['북미 유통사','유지보수 부품',12]],[['미국 소재 공급사','합금 소재 결제',14],['해외 물류사','운임과 보험료',4]]],EUR:[[['독일 장비 제조사','부품 납품대금',16]],[['독일 장비 공급사','설비 구입',null]]]}],
+ c2:['아시아 장비 판매와 미국 및 일본의 주요 부품 조달이 중심입니다.',{USD:[[['동남아 장비 대리점','장비 판매',25]],[['미국 제어부품 공급사','제어장치 수입',32]]],JPY:[[['일본 대리점','정비 부품 납품',170]],[['일본 모터 공급사','부품 구매',420]]]}],
+ c3:['해외 원재료를 수입해 국내에서 가공하고, 국내 판매대금은 주로 원화로 받는 구조입니다.',{USD:[[['아시아 소재 거래처','일부 재수출',9]],[['중동 원료 공급사','원료 구매',36],['북미 소재 공급사','첨가제 구매',12]]],EUR:[[['유럽 유통사','시험 판매',null]],[['독일 설비 업체','가공 장비',6]]]}],
+ c4:['국내에서 합성수지를 생산해 해외 가공업체에 판매하고 외화로 원료를 구매합니다.',{USD:[[['북미 가공업체','합성수지 판매',29],['동남아 유통사','합성수지 판매',18]],[['중동 원료 공급사','석유화학 원료',20]]],EUR:[[['유럽 가공업체','합성수지 판매',11]],[['유럽 촉매 공급사','촉매 구매',3]]]}],
+ c5:['원재료를 수입해 국내에서 식품으로 가공하고 유통합니다. 이 예시에서는 외화 금액을 공개하지 않습니다.',{USD:[[['북미 식품 유통사','일부 가공식품 수출',null]],[['미국 곡물 공급사','곡물 수입',null]]],JPY:[[['일본 유통사','가공식품 판매',null]],[['일본 포장재 공급사','포장재 구매',null]]]}]
+};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('ko-KR');
+const sum=rows=>rows.every(([,,v])=>v!==null)?rows.reduce((n,[,,v])=>n+v,0):null;
+function detail(company,code){
+ const [profile,series]=cases[company.id], [incoming,outgoing]=series[code], i=sum(incoming),o=sum(outgoing);
+ const peak=Math.max(1,...[...incoming,...outgoing].map(r=>r[2]??0));
+ const money=n=>n===null?'산출 불가':nf.format(n)+' <small>백만 '+code+'</small>';
+ const lane=(rows,out)=>`<section class="fx-lane"><h4>${out?'유출 / 지급처':'유입 / 수취원'}</h4>${rows.map(([party,reason,amt])=>`<div class="fx-counterparty"><span><b>${esc(party)}</b><small>${esc(reason)}</small></span><strong>${amt===null?'미공개':money(amt)}</strong><span class="fx-bar" aria-hidden="true">${amt===null?'<i class="fx-gap"></i>':`<i style="width:${amt/peak*100}%"></i>`}</span></div>`).join('')}</section>`;
+ return `<div class="fx-summary">${[['유입 합계',i],['유출 합계',o],['순흐름',i===null||o===null?null:i-o]].map(([l,v])=>`<div><span>${l}</span><strong>${money(v)}</strong></div>`).join('')}</div><div class="fx-map">${lane(incoming,false)}<div class="fx-company"><b>${esc(company.name)}</b><small>${code}</small></div>${lane(outgoing,true)}</div><p class="fx-profile"><strong>사업 구조</strong> ${esc(profile)}</p>`;
+}
+function render(c){
+ if(!c||!cases[c.id])return '';
+ const codes=Object.keys(cases[c.id][1]);
+ return `<section class="panel fx-panel" data-fx-company="${esc(c.id)}" data-fx-name="${esc(c.name)}"><div class="fx-header"><div><h2>외화 수급 흐름</h2><p>수취원에서 기업으로, 기업에서 지급처로</p></div><span class="badge">가상 예시 / 2026년 연간 가정</span></div><div class="fx-controls" role="group" aria-label="조회 통화">${codes.map((k,i)=>`<button class="btn" type="button" data-fx-code="${k}" aria-pressed="${i===0}">${k}</button>`).join('')}</div><div class="fx-detail" aria-live="polite">${detail(c,codes[0])}</div><p class="hint">거래처와 금액은 화면 검토용 가정입니다. 미공개 값은 0으로 처리하지 않으며, 외화금전성 잔액으로 수취와 지급을 추정하지 않습니다.</p></section>`;
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-fx-code]');if(!b)return;
+ const p=b.closest('[data-fx-company]'),{fxCompany:id,fxName:name}=p.dataset;
+ if(!Object.hasOwn(cases[id][1],b.dataset.fxCode))return;
+ p.querySelectorAll('[data-fx-code]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ p.querySelector('.fx-detail').innerHTML=detail({id,name},b.dataset.fxCode);
+});
+window.KIT_FLOWS={render};
+})();
