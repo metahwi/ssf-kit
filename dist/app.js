@@ -87,9 +87,9 @@ function dashboardCharts(){
  const shown=chosen.filter(r=>!dashIndustry||firm(r.company)?.sector===dashIndustry).sort((a,b)=>b.date.localeCompare(a.date));
  const period=`${isoShort(dashWeek)} ~ ${isoShort(dashWeek===weekStart?today:dt(dashWeek,6))}`;
  const stats=`<div class="crm-metrics">
-  <a class="panel crm-metric metric-accent" href="#agenda" data-act="dash-agenda"><span>오늘 일정</span><strong>${state.events.filter(r=>r.date===today).length}<small>건</small></strong><span>시간순으로 보기</span></a>
-  <div class="panel crm-metric"><span>이번 주 접촉 기업</span><strong>${unique(current)}<small>곳</small></strong><span>기업별 중복 제외</span></div>
-  <div class="panel crm-metric"><span>이번 주 접촉 기록</span><strong>${current.length}<small>건</small></strong><span>미팅, 전화, 이메일</span></div>
+  <a class="panel crm-metric metric-accent" href="#agenda" data-act="dash-agenda"><span>${icon('calendar')}오늘 일정</span><strong>${state.events.filter(r=>r.date===today).length}<small>건</small></strong><span>시간순으로 보기</span></a>
+  <div class="panel crm-metric"><span>${icon('filings')}이번 주 접촉 기업</span><strong>${unique(current)}<small>곳</small></strong><span>기업별 중복 제외</span></div>
+  <div class="panel crm-metric"><span>${icon('journal')}이번 주 접촉 기록</span><strong>${current.length}<small>건</small></strong><span>미팅, 전화, 이메일</span></div>
  </div>`;
  const chart=`<section class="panel crm-chart"><div class="crm-heading"><h2>주간 접촉</h2><span>최근 4주</span></div>
   <div class="crm-legend">${channels.map((c,i)=>`<span><i class="series-${i}"></i>${c}</span>`).join('')}</div>
