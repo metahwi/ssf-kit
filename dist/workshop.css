@@ -190,3 +190,37 @@ h1,.panel h2 {color:var(--blue-dark)}
   .crm-metric strong {font-size:28px}
   .panel:not(.agenda) {padding:16px}
 }
+
+/* 공시 데이터 */
+.page-head:has(.filing-mode)::before {display:none}
+.page-head:has(.filing-mode) {min-height:0;padding:22px 0}
+.filing-mode {margin:0}
+.page-head .filing-mode .btn {padding:10px 14px;font-size:14px}
+.filing-mode .btn[aria-pressed=true] {background:var(--blue);color:white}
+.disc-company.active {box-shadow:inset 3px 0 var(--blue);background:#e8edff;color:var(--blue-dark)}
+.disc-company.active .badge {background:white}
+#filing-body .hint,.fx-counterparty small {font-size:13px;line-height:1.55}
+.fx-unavailable {padding:14px 16px;background:var(--wash);border-radius:10px;line-height:1.6;margin:0 0 16px;color:var(--muted)}
+.fx-unavailable strong {display:block;color:var(--blue-dark)}
+.filing-main {grid-template-columns:minmax(0,1fr)}
+.fx-counterparty strong {white-space:nowrap}
+@media(min-width:961px) {
+  #filing-body>.filters {margin-bottom:18px;gap:10px}
+  #company-search {max-width:440px}
+  #filing-body .filters .btn {margin-left:auto}
+  #filing-body .disc-layout {grid-template-columns:clamp(235px,22vw,340px) minmax(0,1fr);gap:var(--gap)}
+  #demo-filings .disc-layout>.panel {padding:16px}
+  .disc-company {font-size:15px;padding:10px 8px;gap:8px;border-radius:8px}
+  .disc-company span small,.group-title {font-size:13px}
+  .disc-company .industry-mark {width:34px;height:34px;grid-template-rows:auto}
+  .disc-company .industry-mark small {display:none}
+  .fx-header {align-items:center}
+  .fx-summary {background:var(--wash);border:0;border-radius:12px}
+  .fx-summary>div {padding:16px}
+  .fx-summary strong {color:var(--blue-dark);font-size:24px}
+  .fx-summary>div:last-child strong {color:var(--blue)}
+}
+@media (max-width:1279px) {
+  .fx-counterparty {grid-template-columns:1fr}
+  .fx-counterparty strong {text-align:left}
+}

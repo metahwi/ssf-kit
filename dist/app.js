@@ -188,18 +188,19 @@ function peerChart(rows){
   ${rows.map(c=>{const n=c.asset-c.liability,w=Math.abs(n)/vmax*50;return `<div class="peer-row"><span>${industryMark(c.sector)}<b>${c.name}</b></span><div class="peer-axis" aria-hidden="true"><i style="left:${n<0?50-w:50}%;width:${w}%"></i></div><strong>${n>0?'+':''}${n}</strong></div>`}).join('')}</div>`;
 }
 function filingBody(){
- const all=visible();if(!all.find(c=>c.id===company))company=all[0]?.id||'';
+ const all=visible();if(!all.length)return empty('검색 결과가 없습니다. 기업명이나 업종을 변경해 주세요.');
+ if(!all.find(c=>c.id===company))company=all[0].id;
  const groups=[...new Set(all.map(c=>c.sector))];
  if(comparison){
   const rows=all.filter(c=>c.asset!==null&&c.scope==='연결'&&c.period==='2026-09-30').sort((a,b)=>Math.abs(Number(b.asset)-Number(b.liability))-Math.abs(Number(a.asset)-Number(a.liability)));
   return panel('비교 가능한 표본',`<p class="hint">2026-09-30 / 연결 / 백만 USD / 순잔액 절댓값 내림차순. 업종 필터가 없으면 여러 업종이 포함됩니다.</p>${peerChart(rows)}${rows.length?`<div class="scroll"><table class="table"><thead><tr><th>기업</th><th>업종</th><th>외화자산</th><th>외화부채</th><th>순잔액</th></tr></thead><tbody>${rows.map(c=>`<tr><td>${c.name}</td><td>${c.sector}</td><td>${c.asset}</td><td>${c.liability}</td><td>${Number(c.asset)-Number(c.liability)}</td></tr>`).join('')}</tbody></table></div>`:empty('같은 기준으로 비교할 값이 없어요.')}${all.length>rows.length?`<p class="hint">비교 제외 ${all.length-rows.length}개 / 미공개 또는 기준 차이</p>`:''}`);
  }
- return `<div class="grid disc-layout">${panel('업종별 기업',groups.map(g=>`<div class="group-title"><strong>${g}</strong><small>${all.filter(c=>c.sector===g).length}개</small></div>${all.filter(c=>c.sector===g).map(c=>`<button type="button" class="row row-click disc-company ${c.id===company?'active':''}" aria-pressed="${c.id===company}" data-act="company" data-id="${c.id}">${industryMark(c.sector)}<span><b>${c.name}</b><small>${c.profile}</small></span><span class="badge">${c.asset===null?'미공개':'가상 확인'}</span></button>`).join('')}`).join('')||empty('검색 결과가 없습니다.'))}<div class="filing-main">${window.KIT_FLOWS?.render(firm(company))??''}<section class="panel">${companyDetail(firm(company))}</section></div></div>`;
+ return `<div class="grid disc-layout">${panel('업종별 기업',groups.map(g=>`<div class="group-title"><strong>${g}</strong><small>${all.filter(c=>c.sector===g).length}개</small></div>${all.filter(c=>c.sector===g).map(c=>`<button type="button" class="row row-click disc-company ${c.id===company?'active':''}" aria-pressed="${c.id===company}" data-act="company" data-id="${c.id}">${industryMark(c.sector)}<span><b>${c.name}</b><small>${c.profile}</small></span><span class="badge">${c.asset===null?'미공개':'공개'}</span></button>`).join('')}`).join('')||empty('검색 결과가 없습니다.'))}<div class="filing-main">${window.KIT_FLOWS?.render(firm(company))??''}<section class="panel">${companyDetail(firm(company))}</section></div></div>`;
 }
 function filings(){
  const mode=`<div class="filing-mode" role="group" aria-label="공시 자료 구분">${[['demo','가상 기업'],['verified','실제 공시 / 삼성전기']].map(([id,label])=>`<button type="button" class="btn" data-act="filing-mode" data-id="${id}" aria-pressed="${filingMode===id}">${label}</button>`).join('')}</div>`;
  const demo=`<div class="filters"><input id="company-search" type="search" maxlength="60" placeholder="기업명 또는 업종 검색" aria-label="기업 검색" value="${esc(search)}"><select id="sector" aria-label="업종 필터">${option('','전체 업종',sector)}${industries.map(x=>option(x,x,sector)).join('')}</select>${button(comparison?'기업 상세 보기':'수치 비교 보기','compare')}</div><div id="demo-filings">${filingBody()}</div>`;
- return page('filings','외화 흐름과 사업 구조, 공시에서 확인되는 숫자')+mode+`<div id="filing-body">${filingMode==='verified'?semCase():demo}</div>`;
+ return page('filings','기업별 외화 수급과 공시 내역',mode)+`<div id="filing-body">${filingMode==='verified'?semCase():demo}</div>`;
 }
 function logRows(){
  const rows=[...state.logs].filter(r=>(!logKind||logKind===r.kind)&&(!logQuery||[name(r.company),r.owner,r.note].join(' ').includes(logQuery.trim()))).sort((a,b)=>b.date.localeCompare(a.date));
