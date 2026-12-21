@@ -295,6 +295,22 @@ document.addEventListener('change',e=>{
  if(e.target.id==='sector'){sector=e.target.value;$('#demo-filings').innerHTML=filingBody()}
  if(e.target.id==='log-kind'){logKind=e.target.value;$('#log-body').innerHTML=logRows()}
 });
-window.addEventListener('hashchange',()=>{render();$('#main').focus()});
+function showTabStart(){
+ $('#main').focus({preventScroll:true});
+ window.scrollTo({top:0,left:0,behavior:'instant'});
+}
+window.addEventListener('hashchange',()=>{
+ if(location.hash==='#main')return;
+ render();
+ showTabStart();
+});
+// Selecting the current tab does not fire hashchange.
+document.querySelector('.sidebar').addEventListener('click',e=>{
+ const link=e.target.closest('a[href]');
+ if(link && link.hash===location.hash && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
+  e.preventDefault();
+  showTabStart();
+ }
+});
 render();
 })();
