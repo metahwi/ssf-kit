@@ -107,7 +107,11 @@
 .exposure .fx-extra summary{display:inline-flex;align-items:center;gap:4px;cursor:pointer;padding:9px 12px;border:1px solid #25385324;border-radius:8px;background:#ffffff80;font-weight:650;list-style:none}
 .exposure .fx-extra summary::-webkit-details-marker{display:none}
 .exposure .fx-extra[open] summary svg{transform:rotate(180deg)}
-.exposure .fx-extra[open] .company-link{margin:3px}
+.exposure article>div{position:relative}
+.exposure .fx-extra[open] summary{position:absolute;right:8px;top:8px;width:40px;height:40px;justify-content:center;background:transparent;border:0}
+.exposure .fx-extra[open] summary span{display:none}
+.exposure .fx-extra[open] summary:hover{background:#ffffff70}
+.exposure .fx-extra[open]::details-content{display:contents}
 #main .agenda .week-visit{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;max-width:100%;min-height:44px;padding:8px 10px;border-radius:8px}
 .week-visit time{margin-left:auto;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
 .visit-profile{display:inline-flex;align-items:center;gap:10px;color:inherit}

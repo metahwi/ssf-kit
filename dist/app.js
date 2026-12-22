@@ -228,7 +228,7 @@ function exposure(){
   if(!links.length)return '';
   const extra=links.length-2;
   return `<div class="${sign<0?'debt':'asset'}"><strong>${label}</strong>${links.slice(0,2).join('')}
-   ${extra>0?`<details class="fx-extra"><summary aria-label="${label} 기업 ${extra}곳 펼치기 또는 접기">+${extra}<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></summary>${links.slice(2).join('')}</details>`:''}</div>`;
+   ${extra>0?`<details class="fx-extra"><summary aria-label="${label} 기업 ${extra}곳 목록 전환"><span>+${extra}</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></summary>${links.slice(2).join('')}</details>`:''}</div>`;
  };
  return `<section class="panel exposure"><h2>${currency} 환율 영향 <span>${span}일간 ${Math.abs(delta)}원 ${delta>0?'상승':delta<0?'하락':'보합'}</span></h2>
  <article>${group(1)}${group(-1)}</article>
