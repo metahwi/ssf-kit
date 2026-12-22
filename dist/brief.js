@@ -27,7 +27,7 @@
   const {state,c,today,esc,ranked,questions,plays}=ctx;
   const base='#clients/'+c.id;
   const profile=state.hedges[c.id]||{};
-  const people=state.people[c.id]||[];
+
   const logs=state.logs.filter(r=>r.company===c.id&&r.date<=today).reverse().sort((a,b)=>b.date.localeCompare(a.date));
   const events=state.events.filter(r=>r.company===c.id).sort((a,b)=>(a.date+(a.time||'24:00')).localeCompare(b.date+(b.time||'24:00')));
   const open=events.filter(r=>!r.done);
@@ -55,22 +55,23 @@
   const specs=[['월 수취',amount(profile.inflow)],['월 지급',amount(profile.outflow)],
    ['헤지 비율',has(profile.ratio)?esc(profile.ratio)+'%':'미확인'],
    ['거래 수단',esc(profile.method)||'미확인']];
-  if(transfer)for(const [label,value] of [['거래 금융기관',profile.banks],['평균 기간',profile.tenor],['증거금 여력',profile.margin],['결제 변동',profile.variability],['확인일',profile.confirmed],['출처',profile.source]]){
+  if(transfer)for(const [label,value] of [['평균 기간',profile.tenor],['증거금 여력',profile.margin],['결제 변동',profile.variability],['확인일',profile.confirmed],['출처',profile.source]]){
    if(has(value))specs.push([label,esc(value)]);
   }
   const hedge=card('외화 거래 현황',`<dl>${specs.map(([label,value])=>`<dt>${label}</dt><dd>${value}</dd>`).join('')}</dl>`,'hedge','환헤지 프로필');
-  const contacts=card('담당자와 결정 권한',rows(people,p=>row([p.name,p.role].filter(Boolean).map(esc).join(' / '),[p.authority,p.notes,p.next?'다음 접촉 '+p.next:''].filter(Boolean).map(esc).join('\n')),'등록한 담당자가 없습니다.'),'people','담당자 관리');
+  const plan=state.pipeline[c.id]||{};
+  const reviewCard=card('거래 검토 사항',rows(['process','issues','materials'].filter(k=>plan[k]),k=>row(({process:'검토 절차',issues:'추가 검토',materials:'준비 자료'})[k],esc(plan[k])),'등록된 검토 사항이 없습니다.'),'strategy','영업 전략');
   const nextStep=state.pipeline?.[c.id]?.next;
   const strategy=card('상담 방향',(nextStep?row('다음 상담 계획',esc(nextStep)):'')+rows(plays,p=>`<p class="kb-line">${esc(p)}</p>`,'확인된 고객 정보를 먼저 기록하세요.'),'strategy','영업 전략');
   const title=transfer?'인수인계':'미팅 준비';
-  const header=`<div class="kb-head"><div><small>${esc(c.name)} / ${esc(c.sector)} / ${today} 작성</small><h2>${title}</h2></div>
+  const header=`<div class="kb-head"><div><small>${esc(c.name)} / ${today} 작성</small><h2>${title}</h2></div>
    <div class="actions"><small role="status"></small><button class="btn primary" type="button" data-brief-print>인쇄 / PDF 저장</button></div></div>`;
   let body='';
   if(transfer){
    const history=logs.filter(r=>r.date>=sixMonthsBefore(today));
    const schedule=card('미완료와 예정 일정',rows(open,r=>row(`${r.date<today?'기한 경과 / ':''}${esc(r.date)} ${esc(r.time)}`,`<a href="${base}/meeting/${encodeURIComponent(r.id)}">${esc(r.title)}</a>${r.note?'\n'+esc(r.note):''}`),'남은 일정이 없습니다.'),'activity','일정과 이력');
    const review=card('최근 6개월 기록',rows(history,record,'최근 6개월에 등록한 기록이 없습니다.'),'activity','전체 이력');
-   body=`<div class="kb-grid">${hedge}${contacts}${commitments}${schedule}${strategy}
+   body=`<div class="kb-grid">${hedge}${reviewCard}${commitments}${schedule}${strategy}
     ${card('인계 메모',field('진행 중인 영업 기회','opportunity',saved.opportunity,'거래 규모와 진행 단계')+field('다음 담당자가 할 일','next',saved.next,'다음 연락 시점과 제안 내용'))}</div>${review}`;
   }else{
    const select=events.length>0?`<select aria-label="준비할 일정" data-brief-event>
@@ -83,14 +84,14 @@
    const checklist=card('이번 상담에서 확인할 내용',rows(prompts,q=>check(q,'ask'),'현재 미확인 항목이 없습니다.')+
     field('추가 질문','memo',prep.memo,'이번 일정에서 확인할 내용'));
    const materials=card('준비 자료',check('공시와 거래 통화 검토','prep')+check('환율별 손익 비교','prep')+check('지난 상담 요청사항 확인','prep')+
-    `<div class="actions"><a href="${base}/disclosure">공시 분석</a><a href="#simulator/${c.id}">시뮬레이터</a></div>`);
+    `<div class="actions"><a href="#filings">공시 분석</a><a href="#simulator/${c.id}">시뮬레이터</a></div>`);
    const rate=last?.fixing;
    const unit=code==='JPY'?'100 JPY':code;
    const rates=Number.isFinite(rate?.[code])?row(esc(unit)+' ECB 참고환율',`${esc(rate.date)} 기준 ${rate[code].toFixed(2)}원<kit-brief-rate data-day="${today}" data-code="${esc(code)}" data-base="${rate[code]}">최근 환율 조회 중</kit-brief-rate>`):'';
    const recent=card('지난 상담',(last?record(last):'<small>접촉 기록이 없습니다.</small>')+rates+logs.filter(r=>r.kind==='내부 메모').slice(0,1).map(record).join(''),'activity','이력 보기');
    const stories=ranked(c.id).filter(r=>r.points>0&&!r.demo&&!r.eventId&&(r.kind==='뉴스'?r.date<=today&&(!last||r.date>last.date):(r.end||r.date)>=today));
    const news=card('새 소식과 예정 행사',rows(stories.slice(0,3),r=>row(esc(r.date)+' / '+esc(r.publisher),`<a href="#signals/${c.id}/${encodeURIComponent(r.id)}">${esc(r.title)}</a>`),'새로 확인된 자료가 없습니다.'),'news','관련 자료');
-   body=agenda+`<div class="kb-grid">${checklist}${recent}${materials}${commitments}${hedge}${contacts}${strategy}${news}</div>`;
+   body=agenda+`<div class="kb-grid">${checklist}${recent}${materials}${commitments}${hedge}${reviewCard}${strategy}${news}</div>`;
   }
   return `<article class="kit-brief">${header}${body}</article>`;
  }
