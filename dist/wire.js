@@ -8,26 +8,34 @@
   }
 
   class MarketWire extends HTMLElement {
-    category = '전체';
+    category = '고객 행사';
     items = [];
     connectedCallback() {
+      const picks=this.querySelector(".picks");
       this.innerHTML = `
         <div class="wire-head">
-          <strong>시장 속보</strong>
+
           <div class="wire-tabs" role="group" aria-label="뉴스 분류"></div>
-          <span role="status">뉴스 수신 중…</span>
-          <button type="button" class="wire-refresh" aria-label="뉴스 새로고침" title="새로고침">↻</button>
+          <a href="#signals/settings" class="configure">추천 설정 ↗</a>
+          <span hidden role="status">뉴스 수신 중…</span>
+          <button hidden type="button" class="wire-refresh" aria-label="뉴스 새로고침" title="새로고침">↻</button>
         </div>
         <div class="wire-list" role="region" aria-label="시장 뉴스" tabindex="0"></div>`;
       this.list = this.querySelector('.wire-list');
+      this.list.hidden=true;
+      this.append(picks);
+      const configure=this.querySelector('.configure');
       this.status = this.querySelector('[role=status]');
       this.refresh = this.querySelector('.wire-refresh');
       this.refresh.onclick = () => this.update();
-      for (const label of ['전체','외환','채권','증권','경제']) {
+      for (const label of ['고객 행사','전체 뉴스','외환','채권','증권','경제']) {
         const button = element('button', label);
         button.type = 'button';
         button.setAttribute('aria-pressed', label === this.category);
         button.onclick = () => {
+          const events=label==='고객 행사';
+          picks.hidden=configure.hidden=!events;
+          this.refresh.hidden=this.status.hidden=this.list.hidden=events;
           this.category = label;
           for (const tab of button.parentNode.children) tab.setAttribute('aria-pressed', tab === button);
           this.render();
@@ -71,13 +79,14 @@
       }
     }
     render() {
+      if (this.list.hidden) return;
       const open = new Set([...this.list.querySelectorAll('details[open]')].map(row => row.dataset.url));
       const active = document.activeElement?.closest('details')?.dataset.url;
       const today = kst(new Date().toISOString()).slice(0,10);
       const fragment = document.createDocumentFragment();
       let focus;
       for (const item of this.items) {
-        if (this.category !== '전체' && item.category !== this.category) continue;
+        if (this.category !== '전체 뉴스' && item.category !== this.category) continue;
         const row = document.createElement('details');
         row.dataset.url = item.url;
         row.open = open.has(item.url);

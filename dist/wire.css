@@ -29,3 +29,44 @@ kit-wire{display:block;min-width:0;border:1px solid var(--line);border-radius:9p
  .wire-list summary span{grid-area:2/1/3/-1}
  .wire-list details div{padding:10px}
 }
+.agenda{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:12px}
+.agenda>div{border-radius:10px;background:var(--wash);padding:10px;min-height:95px;display:flex;flex-direction:column;gap:6px}
+.agenda strong{font-size:13px;color:var(--muted)}
+.agenda .now{background:#edf2ff}
+.agenda .now strong,.configure,.agenda a{color:var(--blue)}
+.agenda a{background:white;border:1px solid #1428a012;border-left:3px solid #4865cd;border-radius:5px;font-size:13px;padding:6px;font-weight:650}
+.agenda a:hover,.picks a:hover{background:#e5edff}
+.agenda .finished{text-decoration:line-through;color:var(--muted)}
+.configure{margin-left:auto;white-space:nowrap;font-weight:650}
+.picks{max-height:308px;overflow:auto}
+.picks a{display:grid;grid-template-columns:54px 45px 1fr minmax(100px,38%);align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--line);color:inherit}
+.picks span{text-align:right;color:var(--muted);line-height:1.6}
+.picks time{font-variant-numeric:tabular-nums;color:var(--blue)}
+.priority{font-size:12px;color:var(--muted);padding:4px 7px;background:var(--wash);border-radius:6px;text-align:center;white-space:nowrap}
+.priority.high{background:#1428a0;color:white}
+.prefs{margin:14px 0}
+.prefs summary{font-weight:700;color:var(--blue);cursor:pointer}
+.weights{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:16px 0}
+.prefs label{font-size:13px;font-weight:600}
+.prefs input:not([type=checkbox]),.prefs select{display:block;width:100%;margin-top:6px}
+.prefs input[type=checkbox],#examples{width:auto;vertical-align:middle}
+.prefs .actions{align-items:center;flex-wrap:wrap}
+#rates .rates{height:auto;max-height:none;font-size:14px}
+@container(max-width:670px){
+ .wire-tabs{overflow:auto;white-space:nowrap}
+ .wire-tabs button{padding:7px}
+ .picks a{grid-template-columns:40px 40px 1fr;padding:10px;gap:6px}
+ .picks span{grid-column:3;text-align:left;font-size:12px}
+}
+@media(max-width:760px){
+ .agenda{grid-template-columns:1fr;gap:2px}
+ .agenda>div{min-height:34px;padding:5px 8px;flex-direction:row;align-items:center;flex-wrap:wrap}
+ .agenda strong{width:45px}
+ .agenda a{padding:4px}
+}
+.wire-preview{scroll-margin-top:18px}
+.signal-filters .seg{max-width:100%;flex-wrap:wrap}
+@media(max-width:860px){
+ .signal-ledger{max-height:360px;overflow:auto}
+ .signal-layout .wire-preview{order:-1}
+}
