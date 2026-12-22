@@ -164,8 +164,6 @@
 
  color:#22262c;
  & .panel>h2,& .wire-head{background:white;color:inherit;border-bottom:1px solid var(--line)}
- & .exposure article>div.asset{background:#dcf8f1}
- & .exposure article>div.debt{background:#ffe6df}
  & :is(.panel,kit-wire) :is(h2,h3,strong,b,a,summary,output,time,.badge,.asset,.debt,.wire-event),
  & .agenda button,& .exposure article>div .company-link{color:#22262c}
  & .exposure span,& .quotes button[aria-pressed=true]{color:#22262c}
@@ -215,8 +213,18 @@
  & .brief .panel:nth-child(2) a b,& .priority.high{background:var(--notice);color:#202936;border-radius:6px;padding:3px 7px}
  & .nation strong,& .wire-event{background:#d9f8ff;color:#202936}
  & .wire-row.selected{box-shadow:inset 4px 0 var(--accent);background:#effaff}
- & .exposure article>div.asset{border-top:4px solid var(--mint)}
- & .exposure article>div.debt{border-top:4px solid #ff936f}
  & .account-tabs a[aria-current]{border-bottom-color:var(--accent)}
  & .calc-stats>div:first-child{background:linear-gradient(115deg,#003cdc,#0052ae);box-shadow:inset 0 4px var(--mint)}
+}
+
+/* The two halves meet at the same shade, even when the grid stacks. */
+:root[data-palette=jang] #main .exposure article{
+ container:impact / inline-size;
+ --midpoint:#fff39c;
+ --direction:to right;
+ & >div.asset{background:linear-gradient(var(--direction),var(--mint),#a9f9ac 55%,var(--midpoint))}
+ & >div.debt{background:linear-gradient(var(--direction),var(--midpoint),#ffb364 52%,#ff612f)}
+}
+@container impact (width < 694px){
+ :root[data-palette=jang] #main .exposure article>div:not(:only-child){--direction:to bottom}
 }
