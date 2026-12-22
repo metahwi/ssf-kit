@@ -32,3 +32,14 @@
  .peer-tools input{flex-basis:100%}
  .peer-scenario .panel-h{flex-wrap:wrap}
 }
+.public-row{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center}
+.public-row .disc-company{display:flex;align-items:center;gap:10px;text-align:left;overflow-wrap:anywhere}
+.public-row .disc-company small{display:block}
+.star-firm{font:24px/1 sans-serif;background:transparent;color:#64748b;border:0;cursor:pointer;min-height:44px;border-radius:10px}
+.star-firm:hover{background:var(--wash)}
+.star-firm[aria-pressed=true]{color:#af7100}
+.public-list{max-height:68vh;overflow:auto}
+.filing-main{min-width:0}
+@media(max-width:960px){.public-list{max-height:32vh}}
+.filing-main .evidence{container:report / inline-size}
+@container report (max-width:850px){.filing-main .evidence-grid{grid-template-columns:minmax(0,1fr)}}
