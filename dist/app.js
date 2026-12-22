@@ -185,7 +185,7 @@ function exposure(delta){
   if(c.asset!=null&&c.liability!=null)balances.push({id:c.id,net:c.asset-c.liability});
  }
  const group=(sign,label)=>{
-  const links=balances.filter(c=>c.net*sign>0).map(c=>`<a data-act="exposure-link" class="company-link" href="#clients/${c.id}/disclosure">${name(c.id)}</a>`);
+  const links=balances.filter(c=>c.net*sign>0).map(c=>`<a class="company-link" href="#clients/${c.id}/disclosure${c.id==='sem'?'/'+currency:''}" >${name(c.id)}</a>`);
   return links.length?`<div><strong>${label}</strong>${links.join('')}</div>`:'';
  };
  return `<div class="exposure"><h3>${currency} 환율 ${delta>0?'상승':delta<0?'하락':'보합'} 영향 · ${span}일</h3>
@@ -316,8 +316,10 @@ function clientsPage(){
  <div class="actions">${button('+ 일정','new-event')}${button('+ 메모','new-note')}${button('+ 접촉 기록','new-log','primary')}</div></div>
  <nav class="account-tabs" aria-label="기업 프로필">${Object.entries(profileTabs).map(([key,label])=>`<a href="${route(key)}" ${key===section?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
  function overview(){
+  const next=upcoming[0];
   return `<div class="account-stats">
-   ${card('다음 일정',upcoming.length?md(upcoming[0].date)+' '+(upcoming[0].time||'시간 미정'):'일정 없음',upcoming[0]?.title||'새 일정을 등록하세요','activity')}
+   ${next?card('다음 일정',md(next.date)+' '+(next.time||'시간 미정'),next.title,'activity/'+encodeURIComponent(next.id)):
+   '<button type="button" data-act="new-event"><small>다음 일정 ＋</small><b>일정 없음</b><span>새 일정 등록</span></button>'}
    ${card('최근 접촉',last?.date||'기록 없음',last?[last.kind,last.owner].filter(Boolean).join(' · '):'접촉 기록을 추가하세요','activity')}
    ${card('USD 순잔액',balance,real?'2025년 말 · 원화 환산':c.period+' · '+c.scope,'disclosure')}
    ${card('관련 자료',items.length+'건',keywords(clientId).join(' · ')||'관심 키워드 설정','news')}
@@ -440,8 +442,7 @@ document.addEventListener('click',e=>{
  if(act==='prev'||act==='next'){const [y,m]=month.split('-').map(Number);month=dayStr(y,m-1+(act==='prev'?-1:1),1).slice(0,7);selected=month+'-01';render();$(`[data-act=${act}]`)?.focus()}
  if(act==='company'){company=id;$('#demo-filings').innerHTML=filingBody();$(`[data-act=company][data-id="${id}"]`)?.focus()}
  if(act==='filing-mode'){filingMode=id;render();$(`[data-act=filing-mode][data-id="${id}"]`)?.focus()}
- if(act==="exposure-link")semCcy=currency;
- if(act==='sem-ccy'){semCcy=id;$('#filing-body').innerHTML=semCase();$(`[data-act=sem-ccy][data-id="${id}"]`)?.focus()}
+ if(act==='sem-ccy'){semCcy=id;if(active==='clients')history.replaceState(null,'','#clients/sem/disclosure/'+id);$('#filing-body').innerHTML=semCase();$(`[data-act=sem-ccy][data-id="${id}"]`)?.focus()}
  if(act==='compare'){comparison=!comparison;render();$('[data-act=compare]')?.focus()}
  if(act==='signal-open'){signalFocus=id;history.replaceState(null,'','#signals/'+(signalCompany||'all')+'/'+encodeURIComponent(id));$('#signal-body').innerHTML=signalBody();$('[data-act=signal-open][aria-pressed=true]')?.focus({preventScroll:true});$('.wire-preview')?.scrollIntoView({block:'nearest'})}
  if(act==='signal-save'){const saved=state.savedSignals.includes(id);state.savedSignals=saved?state.savedSignals.filter(x=>x!==id):[...state.savedSignals,id];const ok=save();render();$('[data-act=signal-save]')?.focus();toast(ok?(saved?'보관을 해제했습니다.':'보관함에 넣었습니다.'):'이 화면에만 반영했습니다.')}
@@ -483,6 +484,10 @@ function readRoute(){
  if(route==='clients'||route==='journal'){
   if(firm(id))clientId=id;
   else history.replaceState(null,'','#clients/'+clientId);
+  if(clientId==='sem'&&focus==='disclosure'){
+   const code=location.hash.split('/')[3];
+   semCcy=semFx.some(([c])=>c===code)?code:'USD';
+  }
  }
  if(route==='calendar'&&daysOfWeek.includes(id)){selected=id;month=id.slice(0,7)}
  if(route==='signals'){
