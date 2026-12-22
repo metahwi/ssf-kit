@@ -1,0 +1,34 @@
+/* Temporary comparison controls. Classic uses the normal site styles. */
+.palette{display:inline-flex;align-items:center;padding:3px;background:#fff;border:1px solid #dcdde4;border-radius:24px;gap:3px}
+.palette button{display:flex;align-items:center;gap:6px;border:none;background:none;color:#565865;font-size:14px;font-weight:650;padding:7px 12px;border-radius:20px;cursor:pointer}
+.palette button::before{content:"";width:14px;height:14px;border-radius:50%;background:linear-gradient(120deg,#5071c0 50%,#d3a518 50%)}
+.palette [data-theme=classic]::before{background:linear-gradient(120deg,#01428a 50%,#bc5061 50%)}
+.palette [aria-pressed=true]{background:#eff0f3;color:#202533;box-shadow:inset 0 0 0 1px #a7aabc}
+.palette [data-theme=spot][aria-pressed=true]{background:#e8efff;color:#01428a;box-shadow:inset 0 0 0 1px #5071c0}
+@media(min-width:961px){
+ .workspace .top{position:sticky;top:0;z-index:20;background:var(--bg)}
+ html{scroll-padding-top:68px}
+}
+@media(max-width:960px){
+ .workspace .top{z-index:5}
+ .palette button{font-size:13px;padding:7px 10px}
+}
+:root[data-palette=spot]{
+ --blue-mid:#5071c0;--blue-low:#b1c7f7;--wine:#01428a;--rose:#5071c0;
+ --selected:#e8efff;--wash:#f4f7ff;--bg:#f5f8ff;--line:#d7e1f7;
+ --ink:#132b4a;--muted:#465f85;--spot-gold:#d3a518;
+}
+[data-palette=spot] .workspace{background:var(--bg)}
+[data-palette=spot] main .btn.primary:hover{background:#5071c0}
+[data-palette=spot] .account-stats.has-next>:first-child,
+[data-palette=spot] .account-stats.has-next>:first-child:hover{background:var(--spot-gold)}
+[data-palette=spot] .account-stats.has-next>:first-child :is(small,b,span){color:#132b4a;text-shadow:none}
+[data-palette=spot] .brief .panel:nth-child(2)>h2,
+[data-palette=spot] .exposure article>div.debt,
+[data-palette=spot] .wire-event{background:color-mix(in srgb,var(--spot-gold) 15%,white);color:#674e08;border-color:#eedda8}
+[data-palette=spot] .account-tabs a[aria-current]{border-color:var(--spot-gold)}
+[data-palette=spot] .priority.high{background:var(--spot-gold);color:#132b4a}
+[data-palette=spot] .stream:last-child svg{color:var(--blue-mid)}
+[data-palette=spot] .bridge,[data-palette=spot] .fixing{background:var(--wash)}
+[data-palette=spot] .rates polyline{stroke:var(--blue-mid)}
+[data-palette=spot] .rates stop{stop-color:var(--blue-mid)}
