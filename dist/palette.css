@@ -130,9 +130,9 @@
 :root[data-palette=jang]{
  --blue:#003cdc;--blue-dark:#092862;--blue-mid:#008cb7;--blue-low:#50ffc8;
  --selected:#dff8ff;--wash:#f1faff;--bg:#f6f9ff;--line:#d8e5fa;
- --action:#003cdc;--accent:#21d5ff;--notice:#fff1ae;--subtle:#fff9de;--detail:#454511;
+ --action:#003cdc;--accent:#21d5ff;--notice:#fcfbb8;--subtle:#fefde3;--detail:#454511;
 
- --series:linear-gradient(90deg,#003cdc,#21d5ff,#50ffc8,#fff1ae);
+ --series:linear-gradient(90deg,#003cdc,#21d5ff,#50ffc8,#fcfbb8);
 }
 :root[data-palette=jang] main:has(kit-wire) .overview-head{
  border-radius:16px;
@@ -188,16 +188,16 @@
 /* Jang: pair each direction with the same hue from totals to counterparties. */
 :root[data-palette=jang] #main{
  --mint:#50ffc8;
- --paid:linear-gradient(100deg,#fff1ae,#f4cf72);
+ --paid:linear-gradient(100deg,#fcfbb8,#eeed79);
  & .fx-summary>div:first-child,& .fx-lane:first-child h4{border-top:4px solid var(--accent)}
- & .fx-summary>div:nth-child(2),& .fx-lane:last-child h4{border-top:4px solid #f4cf72}
+ & .fx-summary>div:nth-child(2),& .fx-lane:last-child h4{border-top:4px solid #eeed79}
  & .fx-summary>div:last-child{background:#eff5ff}
  & .fx-summary strong,& .fx-counterparty strong,& .fx-panel h2{color:#202936}
  & .flow-ratio>div,& .fx-lane:last-child .fx-bar i,& .fx-company:after{background:var(--paid)}
  & .flow-ratio i,& .fx-lane:first-child .fx-bar i,& .fx-company:before{background:linear-gradient(90deg,#003cdc,#21d5ff)}
  & .flow-ratio>div,& .fx-bar{box-shadow:0 0 0 1px #17274317}
  & .fx-lane:first-child .fx-counterparty{border-left:4px solid var(--accent)}
- & .fx-lane:last-child .fx-counterparty{border-left:4px solid #f4cf72}
+ & .fx-lane:last-child .fx-counterparty{border-left:4px solid #eeed79}
  & .bridge{background:linear-gradient(115deg,#102657,#0c1c41);color:white}
  & .bridge .stream,& .bridge-foot b{color:white}
  & .bridge small,& .bridge-foot{color:#deebff;border-color:#ffffff40}
@@ -209,7 +209,7 @@
   background:#e2fff5;box-shadow:inset 0 4px var(--mint),inset 0 0 0 1px #50d8b2;
  }
  & .agenda button{border-left-color:var(--action)}
- & .brief .panel:nth-child(2)>h2{background:linear-gradient(95deg,var(--notice),#fffae6)}
+ & .brief .panel:nth-child(2)>h2{background:linear-gradient(95deg,var(--notice),#fefee8)}
  & .brief .panel:nth-child(2) a b,& .priority.high{background:var(--notice);color:#202936;border-radius:6px;padding:3px 7px}
  & .nation strong,& .wire-event{background:#d9f8ff;color:#202936}
  & .wire-row.selected{box-shadow:inset 4px 0 var(--accent);background:#effaff}
