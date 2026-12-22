@@ -71,7 +71,7 @@ const profileLink=id=>active==='clients'&&clientId===id?esc(name(id)):`<a class=
 const completionLabel=r=>r.kind==='미팅'?'방문 완료':'완료';
 const completionButton=r=>button(r.done?'완료 취소':completionLabel(r),'toggle-done',r.done?'completed':'',r.id);
 const eventRow=r=>`<div class="desk-row"><div>${active==='clients'?'':profileLink(r.company)}<button class="row-title" data-act="edit-event" data-id="${esc(r.id)}">${esc(r.title)}</button><small>${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${r.done?completionLabel(r):esc(r.kind)}</small>${active==='clients'&&r.note?`<p>${esc(r.note)}</p>`:''}</div><div class="actions">${r.kind==='미팅'?`<a class="btn" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(r.id)}">미팅 준비</a>`:''}${completionButton(r)}${button('편집','edit-event','',r.id)}</div></div>`;
-const directory=[...window.KIT_ANNUAL.map(c=>({...c,id:c.code==='009150'?'sem':c.code,profile:c.code})),...companies];
+const directory=[...window.KIT_ANNUAL.map(c=>({...c,id:c.code==='009150'?'sem':c.code,profile:c.market+" / "+c.code})),...companies];
 const industries=[...new Set(directory.map(c=>c.sector))];
 const favoritesKey='kit-public-favorites';
 const favorites=new Set();
@@ -233,8 +233,14 @@ function calendar(){
  return page('calendar','영업 약속, 자료 전달, 내부 준비',button('+ 일정 등록','new-event','primary'))+
  `<div class="grid cal-layout"><section class="panel calendar"><div class="cal-head"><h2>${y}년 ${m}월</h2><div class="actions">${button('‹','prev')}${button('오늘','today')}${button('›','next')}</div></div><div class="cal-grid">${['일','월','화','수','목','금','토'].map(d=>`<span class="weekday">${d}</span>`).join('')}${days.map(d=>{const hits=counts[d]||[];return `<button type="button" class="day ${d.slice(0,7)!==month?'other':''} ${d===today?'today':''}" data-act="day" data-id="${d}" aria-label="${d}, 일정 ${hits.length}건, 완료 ${hits.filter(r=>r.done).length}건" aria-pressed="${d===selected}"><span>${Number(d.slice(-2))}</span>${hits.slice(0,2).map(r=>`<small class="${r.done?'completed':''}">${r.done?'✓ ':''}${esc(r.time)} ${esc(r.title)}</small>`).join('')}${hits.length>2?`<small>+${hits.length-2}건</small>`:''}</button>`}).join('')}</div></section>${panel(fmt(selected),list.map(eventRow).join('')||empty('등록된 일정이 없습니다.'),button('+ 추가','new-event'))}</div>`;
 }
-const visible=()=>directory.filter(c=>(filingMode!=='favorites'||favorites.has(c.id))&&
- (!sector||c.sector===sector)&&[c.name,c.sector,c.profile].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+let market='';
+const marketFilter=()=>`<select id="market" aria-label="상장 시장">${option('','전체 시장',market)}${['코스피','코스닥'].map(v=>option(v,v,market)).join('')}</select>`;
+const normalizeQuery=value=>value.toLowerCase().replace(/\s/g,'');
+function matchesFirm(c){
+ return (!market||market===c.market)&&(!sector||sector===c.sector)&&
+  [c.name,c.code,c.sector,c.profile,c.alias,c.market].some(v=>v&&normalizeQuery(v).includes(normalizeQuery(search)));
+}
+const visible=()=>directory.filter(c=>(filingMode!=='favorites'||favorites.has(c.id))&&matchesFirm(c));
 const option=(k,v,s)=>`<option value="${esc(k)}" ${k===s?'selected':''}>${esc(v)}</option>`;
 const industryGlyph={
  '산업재':['IND','<path class="secondary" d="M10 17v4m4-4v4"/><path d="M10 17a7.5 7.5 0 0 1-1-14v6.5a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V3a7.5 7.5 0 0 1-1 14"/>'],
@@ -324,12 +330,12 @@ function peerTools(){
  const sectors=[...new Set((annual?window.KIT_ANNUAL:usdRows()).map(c=>c.sector))];
  return `<div class="peer-tools">
  <div class="peer-switch">${[['annual','상장사 실적'],['usd','달러 환노출']].map(([k,v])=>`<button class="btn" data-act="peer-mode" data-id="${k}" aria-pressed="${k===peerMode}">${v}</button>`).join('')}</div>
- <select id="sector" aria-label="업종 필터">${option('','전체 업종',sector)}${sectors.map(s=>option(s,s,sector)).join('')}</select>
- <input id="company-search" type="search" aria-label="기업 검색" placeholder="기업명 또는 업종 검색" value="${esc(search)}"></div>`;
+ ${annual?marketFilter():''}<select id="sector" aria-label="업종 필터">${option('','전체 업종',sector)}${sectors.map(s=>option(s,s,sector)).join('')}</select>
+ <input id="company-search" type="search" aria-label="기업 검색" placeholder="기업명, 종목코드, 업종 검색" value="${esc(search)}"></div>`;
 }
 function peerView(){
  const annual=peerMode==='annual',keys=annual?financialMetrics:fxMetrics;
- const rows=(annual?financialRows():usdRows()).filter(c=>(!sector||sector===c.sector)&&(c.name+c.sector+(c.code||'')).toLowerCase().includes(search.trim().toLowerCase()));
+ const rows=(annual?financialRows():usdRows()).filter(matchesFirm);
  if(!rows.length)return empty('검색 조건에 맞는 기업이 없습니다.');
  rows.sort((a,b)=>b[metric]-a[metric]);
  const unit=peerUnit(metric);
@@ -340,7 +346,7 @@ function peerView(){
  const link=c=>annual?`<a href="https://m.stock.naver.com/domestic/stock/${c.code}/finance" target="_blank" rel="noopener noreferrer">${c.name}</a>`:`<a href="#filings/overview/${c.id}">${c.name}</a>`;
  const ranking=rows.map(c=>{
   const x=pos(c[metric]),y=pos(prior?c[2024][metric]:0);
-  return `<div class="rank-line"><div>${link(c)}<small>${c.sector}</small></div>
+  return `<div class="rank-line"><div>${link(c)}<small>${c.sector}${c.market?' / '+c.market:''}</small></div>
   <div class="peer-track" aria-hidden="true"><i style="left:${pos(0)}%"></i><span style="left:${Math.min(x,y)}%;width:${Math.abs(x-y)}%"></span>
   ${prior?`<em style="left:${y}%"></em>`:''}<b style="left:${x}%"></b></div>
   <div><strong>${fmtPeer(c[metric])}${unit==='%'?'%':''}</strong>${prior?`<small>${fmtPeer(c[2024][metric])}${unit==='%'?'%':''}</small>`:''}</div></div>`;
@@ -397,7 +403,7 @@ function filingBody(){
 }
 function filings(){
  if(comparison)return '<div class="page-head"><h1>업종별 기업 비교</h1></div>'+peerTools()+'<div id="demo-filings">'+peerView()+'</div>';
- const demo=`<div class="filters"><input id="company-search" type="search" maxlength="60" placeholder="기업명 또는 업종 검색" aria-label="기업 검색" value="${esc(search)}"><select id="sector" aria-label="업종 필터">${option('','전체 업종',sector)}${industries.map(x=>option(x,x,sector)).join('')}</select></div><div id="demo-filings">${filingBody()}</div>`;
+ const demo=`<div class="peer-tools">${marketFilter()}<input id="company-search" type="search" maxlength="60" placeholder="기업명, 종목코드, 업종 검색" aria-label="기업 검색" value="${esc(search)}"><select id="sector" aria-label="업종 필터">${option('','전체 업종',sector)}${industries.map(x=>option(x,x,sector)).join('')}</select></div><div id="demo-filings">${filingBody()}</div>`;
  return `<div class="page-head"><h1>${filingTabs[filingMode]}</h1></div><div id="filing-body">${demo}</div>`;
 }
 state.hedges??={
@@ -789,7 +795,7 @@ document.addEventListener('click',e=>{
  if(act==='today'){selected=today;month=today.slice(0,7);render();$('[data-act=today]')?.focus()}
  if(act==='prev'||act==='next'){const [y,m]=month.split('-').map(Number);month=dayStr(y,m-1+(act==='prev'?-1:1),1).slice(0,7);selected=month+'-01';render();$(`[data-act=${act}]`)?.focus()}
  if(act==='peer-mode'&&peerMode!==id){
-  peerMode=id;sector=search='';metric=id==='annual'?'영업이익률':'순노출액';render();
+  peerMode=id;market=sector=search='';metric=id==='annual'?'영업이익률':'순노출액';render();
   $(`[data-act=peer-mode][data-id="${id}"]`).focus({preventScroll:true});
  }
  if(act==='peer-metric'){
@@ -850,6 +856,7 @@ document.addEventListener('change',e=>{
   if(peerMode==='usd')metric='환율 영향';
   $('#demo-filings').innerHTML=peerView();$('#peer-shock').focus({preventScroll:true});
  }
+ if(e.target.id==='market'){market=e.target.value;$('#demo-filings').innerHTML=filingBody()}
  if(e.target.id==='sector'){sector=e.target.value;$('#demo-filings').innerHTML=filingBody()}
 });
 document.addEventListener('input',e=>{
@@ -900,7 +907,7 @@ function readRoute(){
   return readRoute();
  }
  if(route==='filings'){
-  sector=search='';
+  market=sector=search='';
   comparison=id==='compare';
   filingMode=id==='favorites'?'favorites':'overview';
   const target=id==='sem'?'sem':focus;
