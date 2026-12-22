@@ -26,30 +26,13 @@ const topics=['환율','골프','와인','종교','스포츠','기타 행사'];
 const kinds=['미팅','전화','자료 전달','내부 준비',...topics], logKinds=['미팅','전화','이메일','내부 메모'];
 const seed={
  events:[
- {id:'e1',title:'환노출 현황 미팅',company:'demo1',date:today,time:'10:30',kind:'미팅',note:'수출대금 수취 현황 확인',question:'',done:false},
- {id:'e2',title:'업종 비교자료 전달',company:'demo3',date:today,time:'15:00',kind:'자료 전달',note:'공개자료 기반 요약 공유',question:'',done:false},
- {id:'e3',title:'수입 결제 일정 확인',company:'demo5',date:dt(today,-2),time:'14:00',kind:'전화',note:'일정 회신 대기',question:'',done:false},
- {id:'e4',title:'차기 미팅 자료 검토',company:'demo2',date:dt(today,3),time:'13:30',kind:'내부 준비',note:'기존 공시 기준 및 출처 확인',question:'',done:false}
+  {id:'prep-sem',company:'009150',title:'달러 환노출 분석',date:today,time:'10:30',kind:'내부 준비',done:false},
+  {id:'prep-hybe',company:'352820',title:'엔터테인먼트 실적 비교',date:today,time:'15:00',kind:'내부 준비',done:false},
+  {id:'prep-sm',company:'041510',title:'연간 실적 검토',date:dt(today,1),time:'14:00',kind:'내부 준비',done:false}
  ],
- logs:[{id:'l1',company:'demo1',date:dt(today,-1),kind:'전화',owner:'',note:'다음 미팅에서 수취 통화별 흐름을 함께 검토하기로 함.'},{id:'l2',company:'demo3',date:dt(today,-3),kind:'내부 메모',owner:'',note:'같은 연결 기준의 공개자료로 비교 기업을 선정함.'}]
+ logs:[]
 };
-// Extra demo history is provided only when no browser records have been saved.
-seed.logs.push(...[
- [0,'demo2','미팅','검토 일정과 필요한 자료를 확인함.'],
- [0,'demo3','이메일','업종 비교자료를 전달함.'],
- [1,'demo5','전화','수입 결제 일정에 대해 문의함.'],
- [3,'demo4','이메일','외화 주석 비교 기준을 전달함.'],
- [9,'demo1','미팅','수출대금 결제 흐름을 확인함.'],
- [10,'demo4','전화','다음 자료 전달 일정을 확인함.'],
- [10,'demo2','이메일','외화 주석 자료를 전달함.'],
- [13,'demo3','전화','원자재 결제 주기를 확인함.'],
- [16,'demo3','미팅','수입 대금 지급 날짜를 확인함.'],
- [18,'demo5','전화','공개자료 확인 범위를 정리함.'],
- [20,'demo2','전화','차기 일정에 대해 의견을 나눔.'],
- [22,'demo1','이메일','이전 문의에 대한 자료를 전달함.'],
- [23,'demo5','미팅','수입 거래의 결제 조건을 확인함.']
-].map(([offset,company,kind,note],i)=>({id:'sample-log-'+i,date:dt(today,-offset),company,kind,note,owner:''})));
-const storage='ssf-kit-serial-v2';let state,warning=false;
+const storage='ssf-kit-named-v3';let state,warning=false;
 try{const x=JSON.parse(localStorage.getItem(storage)||'null');state=x&&Array.isArray(x.events)&&Array.isArray(x.logs)?x:seed}catch{state=seed;warning=true}
 state=JSON.parse(JSON.stringify(state));
 if (!state.savedSignals || !Array.isArray(state.savedSignals)) state.savedSignals=[];
@@ -65,8 +48,9 @@ const button=(text,action,cls='',id='')=>`<button type="button" class="btn ${cls
 const panel=(title,content,link='')=>`<section class="panel"><div class="panel-h"><h2>${title}</h2>${link}</div>${content}</section>`;
 const empty=t=>`<p class="empty">${t}</p>`;
 const publicFirm=id=>companies.find(c=>c.id===id);
-const clients=state.clients??=['SF-03821','SF-07416','SF-05192','SF-02634','SF-08907'].map((name,i)=>({id:'demo'+(i+1),name}));
-const serialKey=value=>value.trim().toUpperCase();
+state.customClients??=[];
+const clients=[...window.KIT_ANNUAL.map(({code:id,name,sector,alias})=>({id,name,sector,alias})),...state.customClients];
+const clientKey=value=>String(value||'').replace(/\s/g,'').toUpperCase();
 const profileLink=id=>active==='clients'&&clientId===id?esc(name(id)):`<a class="company-link" href="#clients/${esc(id)}">${esc(name(id))}</a>`;
 const completionLabel=r=>r.kind==='미팅'?'방문 완료':'완료';
 const completionButton=r=>button(r.done?'완료 취소':completionLabel(r),'toggle-done',r.done?'completed':'',r.id);
@@ -89,8 +73,8 @@ const matched=(item,id)=>keywords(id).filter(t=>[item.title,item.summary,...item
 
 const weekItems=[
  ['환율','미국 물가 지표 발표','',1],['환율','주요국 금리 결정','',3],
- ['골프','장비업계 친선 라운드','demo1',2],['와인','수입 와인 시음회','demo5',4],
- ['스포츠','지역 기업 초청 경기','demo2',5]
+ ['골프','장비업계 친선 라운드','',2],['와인','수입 와인 시음회','',4],
+ ['스포츠','지역 기업 초청 경기','',5]
 ].map(([topic,title,id,offset])=>({topic,title,id,date:daysOfWeek[offset],demo:true}));
 let currency='USD',span=14;
 const rates={
@@ -445,11 +429,7 @@ function filings(){
  const demo=`<div class="peer-tools">${marketFilter()}<input id="company-search" type="search" maxlength="60" placeholder="기업명, 종목코드, 업종 검색" aria-label="기업 검색" value="${esc(search)}"><select id="sector" aria-label="업종 필터">${option('','전체 업종',sector)}${industries.map(x=>option(x,x,sector)).join('')}</select></div><div id="demo-filings">${filingBody()}</div>`;
  return `<div class="page-head"><h1>${filingTabs[filingMode]}</h1></div><div id="filing-body">${demo}</div>`;
 }
-state.hedges??={
- demo1:{currency:'USD',inflow:30000000,outflow:5000000,ratio:70,method:'은행 선물환',tenor:'3개월',target:1420,variability:'높음',margin:'',cycle:'월 1회',confirmed:dt(today,-12),source:'상담 기록'},
- demo2:{currency:'USD',inflow:3000000,outflow:8000000,ratio:10,method:'선물환',variability:'보통',margin:'충분',confirmed:dt(today,-48),source:'전화 상담'}
-};
-
+state.hedges??={};
 state.calcs??={};
 state.briefs??={};
 state.pipeline??={};
@@ -564,10 +544,10 @@ function clientsPage(){
  const last=contacts.find(r=>r.date<=today);
 
  const header=`<div class="kit-tools"><form class="find-client" role="search" id="client-search">
- <input type="search" autocomplete="off" maxlength="60" placeholder="고객 일련번호 검색" aria-label="고객 일련번호 검색" aria-controls="client-results">
- <div id="client-results" hidden></div></form>${button('+ 고객 등록','register-client')}</div><div class="account-head"><div class="identity">
- <div><div class="picker"><h1>${esc(c.name)}</h1><select id="client-picker" aria-label="고객 전환">${clients.map(x=>option(x.id,x.name,clientId)).join('')}</select></div>
- <small>고객 일련번호</small></div></div>
+ <input type="search" autocomplete="off" maxlength="60" placeholder="기업명 또는 업종 검색" aria-label="기업명 또는 업종 검색" aria-controls="client-results">
+ <div id="client-results" hidden></div></form>${button('+ 기업 등록','register-client')}</div><div class="account-head"><div class="identity">
+ <div><div class="picker"><h1>${esc(c.name)}</h1><select id="client-picker" aria-label="기업 전환">${clients.map(x=>option(x.id,x.name,clientId)).join('')}</select></div>
+ <small>${esc(c.sector||'직접 등록')}</small></div></div>
  <div class="actions">${button('+ 일정','new-event')}${button('+ 메모','new-note')}${button('+ 접촉 기록','new-log','primary')}</div></div>
 `;
  function overview(){
@@ -735,7 +715,7 @@ function edit(type,id,event=null){
  if(!modal.open)lastFocus=document.activeElement;
  modal.innerHTML=`<form method="dialog"><div class="panel-h"><h2 id="dialog-title">${event?'미팅 결과':isEvent?'일정':x.kind==='내부 메모'?'기업 메모':'접촉 기록'} ${original?'편집':'등록'}</h2>${button('닫기','close')}</div><div class="form-grid">
  ${isEvent?field('일정 제목',input('title','text',x.title,'required maxlength="80"'),true):''}
- ${field('고객 번호',`<select name="company" required ${event?'disabled':''}>${clients.map(c=>option(c.id,c.name,x.company)).join('')}</select>`)}
+ ${field('기업명',`<select name="company" required ${event?'disabled':''}>${clients.map(c=>option(c.id,c.name,x.company)).join('')}</select>`)}
  ${field('날짜',input('date','date',x.date,'required min="2000-01-01" max="2100-12-31"'))}
  ${field('구분',`<select name="kind" ${event?'disabled':''}>${(isEvent?kinds:logKinds).map(k=>option(k,k,x.kind)).join('')}</select>`)}
  ${isEvent?field('시간',input('time','time',x.time)):field('담당 부서 (선택)',input('owner','text',x.owner,'maxlength="50"'))}
@@ -783,17 +763,18 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const {act,id}=b.dataset;
  if(act==='register-client'){
   lastFocus=b;
-  modal.innerHTML=`<form><div class="panel-h"><h2 id="dialog-title">고객 등록</h2>${button('닫기','close')}</div>
-   <label class="field">고객 일련번호<input name="serial" autocomplete="off" required maxlength="64" placeholder="SF-03821"></label>
+  modal.innerHTML=`<form><div class="panel-h"><h2 id="dialog-title">기업 등록</h2>${button('닫기','close')}</div>
+   <label class="field">기업명<input name="firmName" autocomplete="off" required maxlength="64" placeholder="기업명 입력"></label>
    <div class="actions"><button class="btn primary">등록</button></div></form>`;
   modal.querySelector('form').onsubmit=ev=>{
    ev.preventDefault();
-   const value=ev.target.elements.serial.value.trim();
+   const value=ev.target.elements.firmName.value.trim();
    if(!value)return;
-   let client=clients.find(c=>serialKey(c.name)===serialKey(value));
+   let client=clients.find(c=>[c.name,...(c.alias||"").split(" ")].some(v=>clientKey(v)===clientKey(value)));
    if(!client){
     client={id:crypto.randomUUID(),name:value};
     clients.push(client);
+    state.customClients.push(client);
     if(!save())toast('현재 화면에만 적용됩니다.');
    }
    modal.close();
@@ -871,9 +852,9 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{
  if(e.target.matches('#client-search input')){
-  const q=serialKey(e.target.value);
+  const q=clientKey(e.target.value);
   const section=location.hash.split('/')[2];
-  const found=clients.filter(c=>serialKey(c.name).includes(q)).sort((a,b)=>Number(serialKey(b.name)===q)-Number(serialKey(a.name)===q));
+  const found=clients.filter(c=>[c.name,c.alias,c.sector].some(v=>clientKey(v).includes(q))).sort((a,b)=>Number(clientKey(b.name)===q)-Number(clientKey(a.name)===q));
   const box=$('#client-results');
   box.hidden=!q;
   box.innerHTML=found.map(c=>`<a href="#clients/${c.id}${Object.hasOwn(profileTabs,section)?'/'+section:''}">${esc(c.name)}</a>`).join('')||'<p>검색 결과 없음</p>';

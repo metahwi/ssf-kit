@@ -94,5 +94,5 @@
 .review-list{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 20px}
 .review-list dt{color:var(--muted)}
 .review-list dd{margin:0;overflow-wrap:anywhere}
-.strategy-text input,dialog [name=serial]{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:9px;margin:6px 0 14px}
+.strategy-text input,dialog [name=firmName]{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:9px;margin:6px 0 14px}
 .account .picker h1,.agenda button,#priority-list strong{overflow-wrap:anywhere}
