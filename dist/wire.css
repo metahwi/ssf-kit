@@ -1,0 +1,31 @@
+kit-wire{display:block;min-width:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel);color:var(--ink);font-size:13px;container-type:inline-size}
+.wire-head,.wire-tabs{display:flex;align-items:center;gap:4px}
+.wire-head{padding:8px 14px;background:var(--wash);border-bottom:1px solid var(--line);gap:12px}
+.wire-head strong{font-size:16px;letter-spacing:-.04em}
+.wire-head button{padding:5px 10px;color:var(--muted);background:transparent;border:0;font-size:12px;font-weight:650;cursor:pointer;border-radius:5px}
+.wire-head button:hover,.wire-list summary:hover,.wire-list details[open]{background:var(--accent-wash)}
+.wire-head button[aria-pressed=true]{background:var(--accent-solid);color:white}
+.wire-head [role=status]{margin-left:auto;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.wire-head .wire-refresh{font-size:19px;line-height:1;padding:4px;color:var(--blue)}
+.wire-refresh:disabled{opacity:.45}
+.wire-list{height:280px;overflow:auto;scrollbar-color:var(--blue-low) transparent;scrollbar-width:thin}
+.wire-list summary{list-style:none;display:grid;grid-template-columns:92px 40px minmax(0,1fr) 80px 10px;align-items:center;gap:10px;padding:6px 14px;min-height:35px;border-bottom:1px solid var(--line);cursor:pointer}
+.wire-list summary::-webkit-details-marker{display:none}
+.wire-list summary::after{content:"";width:6px;height:6px;border:solid var(--muted);border-width:0 1px 1px 0;transform:rotate(45deg)}
+.wire-list details[open] summary::after{transform:rotate(225deg)}
+.wire-list summary span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:560}
+.wire-list time{font:12px ui-monospace,monospace;color:var(--blue)}
+.wire-list b{text-align:center;font-size:11px;line-height:20px;background:var(--accent-wash);color:var(--blue);border-radius:4px}
+.wire-list small,.wire-list details div{font-size:12px;color:var(--muted)}
+.wire-list small{text-align:right}
+.wire-list details div{padding:10px 14px 14px 166px}
+.wire-list p{margin:0 0 6px;font-size:13px;color:var(--ink);line-height:1.55;overflow-wrap:anywhere}
+.wire-list>p{padding:20px;text-align:center}
+.wire-list a{display:inline-block;margin-left:12px;color:var(--blue);font-weight:650}
+@container (max-width:640px){
+ .wire-head{flex-wrap:wrap;gap:6px;padding:7px 10px}
+ .wire-tabs{order:4;width:100%}
+ .wire-list summary{grid-template-columns:92px 40px 1fr 10px;gap:4px 8px;padding:6px 10px}
+ .wire-list summary span{grid-area:2/1/3/-1}
+ .wire-list details div{padding:10px}
+}
