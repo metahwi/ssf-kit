@@ -220,10 +220,12 @@
 /* The two halves meet at the same shade, even when the grid stacks. */
 :root[data-palette=jang] #main .exposure article{
  container:impact / inline-size;
- --midpoint:#fff39c;
+ --midpoint:#f3f6fa;
+ & .company-link{background:#ffffffb8;box-shadow:inset 0 0 0 1px #19365014}
+ & .company-link:is(:hover,:focus-visible){background:white;outline:2px solid #01428a66;outline-offset:1px}
  --direction:to right;
- & >div.asset{background:linear-gradient(var(--direction),var(--mint),#a9f9ac 55%,var(--midpoint))}
- & >div.debt{background:linear-gradient(var(--direction),var(--midpoint),#ffb364 52%,#ff612f)}
+ & >div.asset{background:linear-gradient(var(--direction),#50ffc838,#abecdf55 48%,var(--midpoint))}
+ & >div.debt{background:linear-gradient(var(--direction),var(--midpoint),#ffd7cc55 52%,#ff784c33)}
 }
 @container impact (width < 694px){
  :root[data-palette=jang] #main .exposure article>div:not(:only-child){--direction:to bottom}
