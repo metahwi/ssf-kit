@@ -27,15 +27,15 @@ function detail(company,code){
  const [profile,series]=cases[company.id], [incoming,outgoing]=series[code], i=sum(incoming),o=sum(outgoing);
  const undisclosed=[...incoming,...outgoing].every(r=>r[2]===null);
  const peak=Math.max(1,...[...incoming,...outgoing].map(r=>r[2]??0));
- const money=n=>n===null?'산출 불가':nf.format(n)+' <small>백만 '+code+'</small>';
- const lane=(rows,out)=>`<section class="fx-lane"><h4>${out?'지급처':'수취처'}</h4>${rows.map(([party,reason,amt])=>`<div class="fx-counterparty"><span><b>${esc(party)}</b><small>${esc(reason)}</small></span><strong>${amt===null?'미공개':money(amt)}</strong>${amt===null?'':`<span class="fx-bar" aria-hidden="true"><i style="width:${amt/peak*100}%"></i></span>`}</div>`).join('')}</section>`;
+ const money=n=>n===null?'—':nf.format(n)+' <small>백만 '+code+'</small>';
+ const lane=(rows,out)=>`<section class="fx-lane"><h4>${out?'지급처':'수취처'}</h4>${rows.map(([party,reason,amt])=>`<div class="fx-counterparty"><span><b>${esc(party)}</b><small>${esc(reason)}</small></span><strong>${amt===null?'—':money(amt)}</strong>${amt===null?'':`<span class="fx-bar" aria-hidden="true"><i style="width:${amt/peak*100}%"></i></span>`}</div>`).join('')}</section>`;
  const net=i===null||o===null?null:i-o;
  const label=net===null?'순흐름':net>0?'순유입':net<0?'순유출':'순흐름';
  const insight=net===null?'미공개 금액이 있어 두 합계를 비교할 수 없습니다. 누락된 거래 금액을 확인하세요.':
   net>0?'수취액이 지급액보다 큽니다. 남는 외화의 원화 환전 시점을 확인하세요.':
   net<0?'지급액이 수취액보다 큽니다. 지급일 전에 확보할 수 있는 외화 잔고를 확인하세요.':'합계가 같아도 수취일과 지급일에 차이가 있는지 확인하세요.';
  const summary=undisclosed
-  ? `<p class="fx-unavailable"><strong>${code} 금액 미공개</strong>수취 / 지급 금액이 공개되지 않아 유입 / 지급한 금액와 순흐름을 계산할 수 없습니다.</p>`
+  ? `<p class="fx-unavailable"><strong>${code} 금액 미공개</strong></p>`
   : `<div class="fx-summary">${[['받은 금액',i],['지급한 금액',o],[label,net===null?null:Math.abs(net)]].map(([l,v])=>`<div><span>${l}</span><strong>${money(v)}</strong></div>`).join('')}</div>
   ${net===null||i+o===0?'':`<div class="flow-ratio"><span>총 거래액 중 유입 ${(100*i/(i+o)).toFixed(1)}%</span><span>유출 ${(100*o/(i+o)).toFixed(1)}%</span><div aria-hidden="true"><i style="width:${100*i/(i+o)}%"></i></div></div>`}
   ${flowBridge(i,o,company,code)}<p class="flow-insight">${insight}</p>`;
@@ -53,5 +53,5 @@ document.addEventListener('click',e=>{
  p.querySelectorAll('[data-fx-code]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
  p.querySelector('.fx-detail').innerHTML=detail({id,name},b.dataset.fxCode);
 });
-window.KIT_FLOWS={render};
+window.KIT_FLOWS={render,usd:id=>cases[id][1].USD.map(sum)};
 })();

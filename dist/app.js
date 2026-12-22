@@ -247,7 +247,7 @@ function balanceView(code,asset,debt,format){
  const status=net===null?'자료 없음':net>0?'순자산':net<0?'순부채':'자산 / 부채 동일';
  return `<div class="balance-view" aria-live="polite">
  <div class="balance-net"><span>${code}  ${status}</span><strong>${net===null?'—':format(Math.abs(net))}</strong><small>${net===null?'자료 없음':debt>0?'자산 ÷ 부채  '+(100*asset/debt).toFixed(1)+'%':'외화 자산과 부채의 차액' }</small></div>
- <div class="balance-bars">${[['외화 자산',asset],['외화 부채',debt]].map(([label,n])=>`<div class="balance-item"><span>${label}</span><b>${n===null?'미공개':format(n)}</b><div class="fx-bar" aria-hidden="true">${n===null?'':`<i style="width:${n/peak*100}%"></i>`}</div></div>`).join('')}</div></div>`;
+ <div class="balance-bars">${[['외화 자산',asset],['외화 부채',debt]].map(([label,n])=>`<div class="balance-item"><span>${label}</span><b>${n===null?'—':format(n)}</b><div class="fx-bar" aria-hidden="true">${n===null?'':`<i style="width:${n/peak*100}%"></i>`}</div></div>`).join('')}</div></div>`;
 }
 function semCase(){
  const [,a,b]=semFx.find(([c])=>c===semCcy);
@@ -288,23 +288,84 @@ function companyDetail(c){
  ${balanceView('USD',c.asset,c.liability,n=>koNum(Number(n))+'백만 USD')}
  `;
 }
-function peerChart(rows){
- if(!rows.length)return '';
- const vmax=Math.max(1,...rows.map(c=>Math.abs(c.asset-c.liability)));
- return `<div class="peer-chart" aria-label="기업별 달러 자산 − 부채 비교"><div class="peer-legend"><span>순부채</span><span>0</span><span>순자산</span></div>
-  ${rows.map(c=>{const n=c.asset-c.liability,w=Math.abs(n)/vmax*50;return `<div class="peer-row"><span>${industryMark(c.sector)}<b>${c.name}</b></span><div class="peer-axis" aria-hidden="true"><i style="left:${n<0?50-w:50}%;width:${w}%"></i></div><strong>${n>0?'+':''}${n}</strong></div>`}).join('')}</div>`;
+let peerMode='annual',metric='영업이익률',shock=5;
+const financialMetrics=['매출액','영업이익','영업이익률','매출 증가율','영업이익 증감','당기순이익','ROE','부채비율','당좌비율'];
+const fxMetrics=['순노출액','환노출 비율','환율 영향','USD 자산','USD 부채','순수취액','수취액','지급액'];
+const fmtPeer=v=>v==null?'—':v.toLocaleString('ko-KR',{maximumFractionDigits:2});
+const percent=(a,b)=>b?100*a/b:null;
+function financialRows(){
+ return window.KIT_ANNUAL.map(c=>{
+  const a=c[2025],b=c[2024];
+  return {...c,...a,'매출 증가율':percent(a.매출액-b.매출액,b.매출액),'영업이익 증감':a.영업이익-b.영업이익};
+ });
+}
+function usdRows(){
+ return companies.filter(c=>c.scope==='연결'&&c.period==='2026-09-30'&&c.asset!=null&&c.liability!=null).map(c=>{
+  const a=Number(c.asset),b=Number(c.liability),net=a-b;
+  const [received,paid]=window.KIT_FLOWS.usd(c.id);
+  return {...c,'순노출액':net,'환노출 비율':percent(Math.abs(net),a+b),'환율 영향':net*shock/100,
+   'USD 자산':a,'USD 부채':b,'수취액':received,'지급액':paid,'순수취액':received==null||paid==null?null:received-paid};
+ });
+}
+function peerUnit(key){
+ if(/[률율]$|ROE/.test(key))return '%';
+ return peerMode==='annual'?'억 원':'백만 USD';
+}
+function peerTools(){
+ const annual=peerMode==='annual';
+ const sectors=[...new Set((annual?window.KIT_ANNUAL:usdRows()).map(c=>c.sector))];
+ return `<div class="peer-tools">
+ <div class="peer-switch">${[['annual','상장사 실적'],['usd','달러 환노출']].map(([k,v])=>`<button class="btn" data-act="peer-mode" data-id="${k}" aria-pressed="${k===peerMode}">${v}</button>`).join('')}</div>
+ <select id="sector" aria-label="업종 필터">${option('','전체 업종',sector)}${sectors.map(s=>option(s,s,sector)).join('')}</select>
+ <input id="company-search" type="search" aria-label="기업 검색" placeholder="기업명 또는 업종 검색" value="${esc(search)}"></div>`;
+}
+function peerView(){
+ const annual=peerMode==='annual',keys=annual?financialMetrics:fxMetrics;
+ const rows=(annual?financialRows():usdRows()).filter(c=>(!sector||sector===c.sector)&&(c.name+c.sector+(c.code||'')).toLowerCase().includes(search.trim().toLowerCase()));
+ if(!rows.length)return empty('검색 조건에 맞는 기업이 없습니다.');
+ rows.sort((a,b)=>b[metric]-a[metric]);
+ const unit=peerUnit(metric);
+ const prior=annual&&Object.hasOwn(rows[0][2024],metric);
+ const values=rows.flatMap(c=>prior?[c[metric],c[2024][metric]]:[c[metric]]);
+ const low=Math.min(0,...values),high=Math.max(0,...values);
+ const pos=v=>100*(v-low)/(high-low||1);
+ const link=c=>annual?`<a href="https://m.stock.naver.com/domestic/stock/${c.code}/finance" target="_blank" rel="noopener noreferrer">${c.name}</a>`:`<a href="#filings/overview/${c.id}">${c.name}</a>`;
+ const ranking=rows.map(c=>{
+  const x=pos(c[metric]),y=pos(prior?c[2024][metric]:0);
+  return `<div class="rank-line"><div>${link(c)}<small>${c.sector}</small></div>
+  <div class="peer-track" aria-hidden="true"><i style="left:${pos(0)}%"></i><span style="left:${Math.min(x,y)}%;width:${Math.abs(x-y)}%"></span>
+  ${prior?`<em style="left:${y}%"></em>`:''}<b style="left:${x}%"></b></div>
+  <div><strong>${fmtPeer(c[metric])}${unit==='%'?'%':''}</strong>${prior?`<small>${fmtPeer(c[2024][metric])}${unit==='%'?'%':''}</small>`:''}</div></div>`;
+ }).join('');
+ const sem=window.KIT_ANNUAL.find(c=>c.code==='009150')[2025];
+ const net=(semFx[0][1]-semFx[0][2])/100000,impact=net*shock/100;
+ const scenario=`<section class="panel peer-scenario"><div class="panel-h"><h2>달러 환율 변동 영향</h2>
+ <select id="peer-shock" aria-label="달러 환율 변동률">${[-10,-5,-1,1,5,10].map(v=>option(v,Math.abs(v)+'% '+(v>0?'상승':'하락'),shock)).join('')}</select></div>
+ ${annual?`<p><a href="#filings/sem/USD">삼성전기</a> / 2025년 말 USD 잔액</p>
+ <div class="peer-stats">${[['순노출액',fmtPeer(net)+'억 원'],['매출 대비 순노출',fmtPeer(percent(net,sem.매출액))+'%'],['세전 손익 변화',fmtPeer(impact)+'억 원'],['영업이익 대비 변화',fmtPeer(percent(impact,sem.영업이익))+'%']].map(([label,v])=>`<div>${label}<strong>${v}</strong></div>`).join('')}</div>
+ <small>USD 자산에서 부채를 뺀 금액에 변동률을 적용했습니다. 영업이익은 규모를 비교하는 기준입니다. <a href="${semPdf}#page=75" target="_blank" rel="noopener">감사보고서 주석 26.1.2</a></small>`:
+ `<p>환율 영향은 순노출액에 변동률을 곱한 달러 환산액입니다. 파생상품은 제외했습니다.</p>`}</section>`;
+ return `<div class="desk-stack peer-view">
+ ${annual?'':scenario}
+ <section class="panel"><div class="panel-h"><h2>${metric} 비교</h2><span>${rows.length}개사 / ${unit}</span></div>
+ <div class="peer-switch">${keys.map(k=>`<button class="btn" data-act="peer-metric" data-id="${k}" aria-pressed="${metric===k}">${k}</button>`).join('')}</div>
+ <p class="peer-caption">${prior?'● 2025년　○ 2024년':annual?'2025년 실적 / 2024년 대비':'2026년 9월 말 연결 기준 / 모의 데이터'} </p>
+ ${ranking}
+ <small>${annual?'네이버 금융 연간 실적 기준. 기업명을 누르면 재무제표가 열립니다.':'순노출액 = USD 자산 − 부채. 환노출 비율 = 순노출액의 절댓값 ÷ (USD 자산 + 부채) × 100. 수취와 지급은 기간 중 거래액입니다.'}</small></section>
+ ${annual&&rows.some(c=>c.code==='009150')?scenario:''}
+ <section class="panel"><div class="panel-h"><h2>지표별 상세 비교</h2></div>
+ <div class="scroll"><table class="table"><thead><tr><th>기업</th>${keys.map(k=>`<th>${k}<small>${peerUnit(k)}</small></th>`).join('')}</tr></thead>
+ <tbody>${rows.map(c=>`<tr><th>${link(c)}</th>${keys.map(k=>`<td class="${metric===k?'chosen':''}">${fmtPeer(c[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section></div>`;
 }
 function filingBody(){
+ if(comparison)return peerView();
  const all=visible();if(!all.length)return empty('검색 결과가 없습니다. 기업명이나 업종을 변경해 주세요.');
  if(!all.find(c=>c.id===company))company=all[0].id;
  const groups=[...new Set(all.map(c=>c.sector))];
- if(comparison){
-  const rows=all.filter(c=>c.asset!==null&&c.scope==='연결'&&c.period==='2026-09-30').sort((a,b)=>Math.abs(Number(b.asset)-Number(b.liability))-Math.abs(Number(a.asset)-Number(a.liability)));
-  return panel('업종별 기업 비교',`<p class="hint">2026-09-30 / 연결 / 백만 USD</p>${peerChart(rows)}${rows.length?`<div class="scroll"><table class="table"><thead><tr><th>기업</th><th>업종</th><th>외화자산</th><th>외화부채</th><th>자산과 부채 차이</th></tr></thead><tbody>${rows.map(c=>`<tr><td>${c.name}</td><td>${c.sector}</td><td>${c.asset}</td><td>${c.liability}</td><td>${Number(c.asset)-Number(c.liability)}</td></tr>`).join('')}</tbody></table></div>`:empty('같은 기준으로 비교할 값이 없어요.')}${all.length>rows.length?`<p class="hint">비교 제외 ${all.length-rows.length}개 / 미공개 또는 기준 차이</p>`:''}`);
- }
- return `<div class="grid disc-layout">${panel('업종별 기업',groups.map(g=>`<div class="group-title"><strong>${g}</strong><small>${all.filter(c=>c.sector===g).length}개</small></div>${all.filter(c=>c.sector===g).map(c=>`<button type="button" class="row row-click disc-company ${c.id===company?'active':''}" aria-pressed="${c.id===company}" data-act="company" data-id="${c.id}">${industryMark(c.sector)}<span><b>${c.name}</b><small>${c.profile}</small></span><span class="badge">${c.asset===null?'미공개':'공개'}</span></button>`).join('')}`).join('')||empty('검색 결과가 없습니다.'))}<div class="filing-main">${window.KIT_FLOWS?.render(publicFirm(company))??''}<section class="panel">${companyDetail(publicFirm(company))}</section></div></div>`;
+ return `<div class="grid disc-layout">${panel('업종별 기업',groups.map(g=>`<div class="group-title"><strong>${g}</strong><small>${all.filter(c=>c.sector===g).length}개</small></div>${all.filter(c=>c.sector===g).map(c=>`<button type="button" class="row row-click disc-company ${c.id===company?'active':''}" aria-pressed="${c.id===company}" data-act="company" data-id="${c.id}">${industryMark(c.sector)}<span><b>${c.name}</b><small>${c.profile}</small></span></button>`).join('')}`).join('')||empty('검색 결과가 없습니다.'))}<div class="filing-main">${window.KIT_FLOWS?.render(publicFirm(company))??''}<section class="panel">${companyDetail(publicFirm(company))}</section></div></div>`;
 }
 function filings(){
+ if(comparison)return '<div class="page-head"><h1>업종별 기업 비교</h1></div>'+peerTools()+'<div id="demo-filings">'+peerView()+'</div>';
  const demo=`<div class="filters"><input id="company-search" type="search" maxlength="60" placeholder="기업명 또는 업종 검색" aria-label="기업 검색" value="${esc(search)}"><select id="sector" aria-label="업종 필터">${option('','전체 업종',sector)}${industries.map(x=>option(x,x,sector)).join('')}</select></div><div id="demo-filings">${filingBody()}</div>`;
  return page('filings','기업별 외화 수급과 공시 내역')+`<div id="filing-body">${filingMode==='verified'?semCase():demo}</div>`;
 }
@@ -696,6 +757,14 @@ document.addEventListener('click',e=>{
  if(act==='day'){selected=id;month=id.slice(0,7);render();$(`.day[data-id="${id}"]`)?.focus()}
  if(act==='today'){selected=today;month=today.slice(0,7);render();$('[data-act=today]')?.focus()}
  if(act==='prev'||act==='next'){const [y,m]=month.split('-').map(Number);month=dayStr(y,m-1+(act==='prev'?-1:1),1).slice(0,7);selected=month+'-01';render();$(`[data-act=${act}]`)?.focus()}
+ if(act==='peer-mode'&&peerMode!==id){
+  peerMode=id;sector=search='';metric=id==='annual'?'영업이익률':'순노출액';render();
+  $(`[data-act=peer-mode][data-id="${id}"]`).focus({preventScroll:true});
+ }
+ if(act==='peer-metric'){
+  metric=id;$('#demo-filings').innerHTML=peerView();
+  $(`[data-act=peer-metric][data-id="${id}"]`).focus({preventScroll:true});
+ }
  if(act==='company'){company=id;$('#demo-filings').innerHTML=filingBody();$(`[data-act=company][data-id="${id}"]`)?.focus()}
 
  if(act==='sem-ccy'){semCcy=id;history.replaceState(null,'','#filings/sem/'+id);$('#filing-body').innerHTML=semCase();$(`[data-act=sem-ccy][data-id="${id}"]`)?.focus()}
@@ -725,6 +794,11 @@ document.addEventListener('change',e=>{
  }
  if(e.target.id==='signal-company'){signalCompany=e.target.value;history.replaceState(null,'',signalPath(signalFilter));signalFocus='';render()}
  if(e.target.id==='signal-kind'){signalKind=e.target.value;$('#signal-body').innerHTML=signalBody()}
+ if(e.target.id==='peer-shock'){
+  shock=Number(e.target.value);
+  if(peerMode==='usd')metric='환율 영향';
+  $('#demo-filings').innerHTML=peerView();$('#peer-shock').focus({preventScroll:true});
+ }
  if(e.target.id==='sector'){sector=e.target.value;$('#demo-filings').innerHTML=filingBody()}
 });
 document.addEventListener('input',e=>{
@@ -775,6 +849,7 @@ function readRoute(){
   return readRoute();
  }
  if(route==='filings'){
+  if(comparison!==(id==='compare'))sector=search='';
   comparison=id==='compare';
   filingMode=id==='sem'?'verified':'demo';
   if(id==='sem')semCcy=semFx.some(([code])=>code===focus)?focus:'USD';
