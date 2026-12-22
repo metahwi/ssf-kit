@@ -243,6 +243,13 @@ function matchesFirm(c){
 const visible=()=>directory.filter(c=>(filingMode!=='favorites'||favorites.has(c.id))&&matchesFirm(c));
 const option=(k,v,s)=>`<option value="${esc(k)}" ${k===s?'selected':''}>${esc(v)}</option>`;
 const industryGlyph={
+ '엔터테인먼트':['ENT','<path d="M9 17V6l11-3v11M9 10l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/>'],
+ '반도체':['IC','<path d="M8 2v3m8-3v3M8 19v3m8-3v3M2 8h3m-3 8h3m14-8h3m-3 8h3"/><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M10 10h4v4h-4z"/>'],
+ '바이오':['BIO','<path d="M5 2c0 12 14 8 14 20M19 2C19 14 5 10 5 22M6 5h12M6 19h12M9 9h6M9 15h6"/>'],
+ '화학':['CHE','<path d="M9 3h6m-5 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"/>'],
+ '전력기기':['PWR','<path d="M14 2 4 14h7l-1 8 10-12h-7z"/>'],
+ '이차전지':['BAT','<rect x="5" y="5" width="14" height="16" rx="2"/><path d="M10 2h4M9 12h6m-3-3v6"/>'],
+ '자동차':['CAR','<path d="M3 11l3-7h12l3 7v7H3zM3 11h18M6 18v2m12-2v2M7 14h1m8 0h1"/>'],
  '산업재':['IND','<path class="secondary" d="M10 17v4m4-4v4"/><path d="M10 17a7.5 7.5 0 0 1-1-14v6.5a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1V3a7.5 7.5 0 0 1-1 14"/>'],
  '소재':['MAT','<path d="M8 4h8q1 0 1.6 1l3.5 6q.6 1 0 2l-3.5 6q-.6 1-1.6 1H8q-1 0-1.6-1l-3.5-6q-.6-1 0-2l3.5-6Q7 4 8 4Z"/><circle class="secondary" cx="12" cy="12" r="3.6"/>'],
  '식품':['F&B','<path class="secondary" d="M12 18C6 18 3 15 3 10c6 0 9 3 9 8Z"/><path d="M12 21v-9c0-6 3-9 9-9 0 6-3 9-9 9Z"/>'],
@@ -272,7 +279,7 @@ function semCase(){
  const [first,second]=semSales.map(([,,n])=>100*n/total);
  const source=(p,l)=>`<a href="${semPdf}#page=${p}" target="_blank" rel="noopener noreferrer">${l}</a>`;
  return `<div class="evidence">
-  <section class="panel evidence-intro"><div>${industryMark('전자부품')}<div><p class="eyebrow">공개 자료 / 전자부품</p><h2>삼성전기</h2><p>컴포넌트, 패키지 기판, 카메라 모듈을 제조해 판매합니다.</p></div></div><span class="badge">2025년 연결 감사보고서</span></section>
+  <section class="panel evidence-intro"><div><div><p class="eyebrow">공개 자료 / 전자부품</p><h2>삼성전기</h2><p>컴포넌트, 패키지 기판, 카메라 모듈을 제조해 판매합니다.</p></div></div><span class="badge">2025년 연결 감사보고서</span></section>
   <div class="evidence-grid">
   <section class="panel"><div class="panel-h"><h2>사업부문별 매출</h2>${source(37,'주석 3')}</div>
    <div class="sales-lead"><div class="sales-ring" aria-hidden="true" style="--first:${first}%;--second:${first+second}%"><span>2025년</span></div>
@@ -371,20 +378,52 @@ function peerView(){
  <div class="scroll"><table class="table"><thead><tr><th>기업</th>${keys.map(k=>`<th>${k}<small>${peerUnit(k)}</small></th>`).join('')}</tr></thead>
  <tbody>${rows.map(c=>`<tr><th>${link(c)}</th>${keys.map(k=>`<td class="${metric===k?'chosen':''}">${fmtPeer(c[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section></div>`;
 }
+const reportYears=[2023,2024,2025];
+let reportMetric='매출액';
+const reportUnit=k=>/[률율]$|ROE/.test(k)?'%':'억 원';
+function performance(c){
+ const k=reportMetric,unit=reportUnit(k);
+ const values=reportYears.map(y=>c[y][k]);
+ const bottom=Math.min(...values,0),top=Math.max(...values,0);
+ const y=v=>108-88*(v-bottom)/(top-bottom||1);
+ const points=values.map((v,i)=>[50+i*125,y(v)]);
+ const peers=directory.filter(d=>d.code&&d.sector===c.sector).sort((a,b)=>b[2025][k]-a[2025][k]);
+ const low=Math.min(0,...peers.map(d=>d[2025][k]));
+ const high=Math.max(0,...peers.map(d=>d[2025][k]));
+ const position=value=>100*(value-low)/(high-low||1);
+ const rank=peers.findIndex(d=>d.id===c.id)+1;
+ const dots=points.map(([x,h],i)=>`<circle cx="${x}" cy="${h}" r="4" fill="white" stroke="var(--blue)" stroke-width="2"/>
+ <text x="${x}" y="${h-10}">${fmtPeer(values[i])}</text><text x="${x}" y="138">${reportYears[i]}</text>`).join('');
+ return `<section class="panel performance"><div class="panel-h"><h2>실적 추이</h2>
+ <select aria-label="분석 지표" id="report-metric">${Object.keys(c[2025]).map(key=>option(key,key,k)).join('')}</select></div>
+ <div class="performance-grid"><div><small>${k} / ${unit}</small>
+ <svg viewBox="0 0 350 150" role="img" aria-label="${reportYears.map((yr,i)=>yr+'년 '+fmtPeer(values[i])+unit).join(', ')}">
+ <path d="M25 ${y(0)}H325" stroke="#bccad9" stroke-dasharray="4 3"/>
+ <polyline points="${points.join(' ')}" stroke="var(--blue)" stroke-width="2.8" fill="none"/>${dots}</svg></div>
+ <div><small>${c.sector} / 수록 ${peers.length}개사 중 ${rank}위</small>
+ ${peers.map(d=>`<div class="sector-rank ${d.id===c.id?'mine':''}"><span>${d.name}</span><b>${fmtPeer(d[2025][k])}${unit}</b><i style="--zero:${position(0)}%"><i style="margin-left:${position(Math.min(0,d[2025][k]))}%;width:${Math.abs(position(d[2025][k])-position(0))}%"></i></i></div>`).join('')}</div></div></section>`;
+}
 function publicDetail(c){
- if(c.id==='sem')return semCase();
- if(!c.code)return window.KIT_FLOWS.render(c)+panel('외화 자산과 부채',companyDetail(c));
- const metrics=Object.keys(c[2025]).map(k=>{
-  const unit=/[률율]$|ROE/.test(k)?'%':'억 원';
-  return `<tr><th>${k}</th><td>${fmtPeer(c[2025][k])}${unit}</td><td>${fmtPeer(c[2024][k])}${unit}</td></tr>`;
+ const head=`<section class="panel firm-summary"><header>${c.code?`<img width="46" height="46" src="assets/logos/${c.code}.png" alt="">`:''}<div><h2>${c.name}</h2><small>${c.sector} / ${c.profile}</small></div><small>${c.code?'2025년 결산':c.period}</small></header>`;
+ if(!c.code){
+  const [received,paid]=window.KIT_FLOWS.usd(c.id);
+  const cards=[['USD 자산',c.asset],['USD 부채',c.liability],['순노출액',c.asset==null||c.liability==null?null:c.asset-c.liability],['순수취액',received==null||paid==null?null:received-paid]];
+  return head+`<div class="firm-kpi">${cards.map(([title,v])=>`<div>${title}<strong>${fmtPeer(v)}</strong>백만 USD</div>`).join('')}</div></section>`+window.KIT_FLOWS.render(c)+panel('외화 자산과 부채',companyDetail(c));
+ }
+ const cards=['매출액','영업이익','당기순이익','영업이익률'].map(k=>{
+  const delta=c[2025][k]-c[2024][k],pct=reportUnit(k)==='%';
+  return `<div>${k}<strong>${fmtPeer(c[2025][k])}<small>${reportUnit(k)}</small></strong><small>전년 대비 ${delta>0?'+':''}${fmtPeer(delta)}${pct?'%p':'억 원'}</small></div>`;
  }).join('');
- return panel(c.name,`<div class="scroll"><table class="table"><thead><tr><th>연간 실적</th><th>2025년</th><th>2024년</th></tr></thead><tbody>${metrics}</tbody></table></div>
+ const metrics=Object.keys(c[2025]).map(k=>`<tr><th>${k}</th>${reportYears.map(y=>`<td>${fmtPeer(c[y][k])}${reportUnit(k)}</td>`).join('')}</tr>`).join('');
+ return head+`<div class="firm-kpi">${cards}</div></section>`+performance(c)+
+ (c.id==='sem'?semCase():'')+
+ panel('연간 재무지표',`<div class="scroll"><table class="table"><thead><tr><th>지표</th>${reportYears.map(y=>`<th>${y}년</th>`).join('')}</tr></thead><tbody>${metrics}</tbody></table></div>
  <a class="company-link" target="_blank" rel="noopener" href="https://m.stock.naver.com/domestic/stock/${c.code}/finance">네이버 금융 재무제표</a>`);
 }
 function publicRow(c){
  const saved=favorites.has(c.id);
  return `<div class="public-row">
- <button type="button" class="row row-click disc-company ${c.id===company?'active':''}" aria-pressed="${c.id===company}" data-act="company" data-id="${c.id}">${industryMark(c.sector)}<span><b>${c.name}</b><small>${c.profile}</small></span></button>
+ <button type="button" class="row row-click disc-company ${c.id===company?'active':''}" aria-pressed="${c.id===company}" data-act="company" data-id="${c.id}"><span><b>${c.name}</b><small>${c.profile}</small></span></button>
  <button class="star-firm" data-act="favorite" data-id="${c.id}" aria-label="${c.name} 관심 기업" aria-pressed="${saved}" title="관심 기업 ${saved?'해제':'등록'}">${saved?'★':'☆'}</button></div>`;
 }
 function filingBody(){
@@ -397,7 +436,7 @@ function filingBody(){
  const groups=[...new Set(all.map(c=>c.sector))];
  const list=groups.map(g=>{
   const rows=all.filter(c=>c.sector===g);
-  return `<div class="group-title"><strong>${g}</strong><small>${rows.length}개</small></div>${rows.map(publicRow).join('')}`;
+  return `<div class="group-title"><strong>${industryMark(g)}${g}</strong><small>${rows.length}개</small></div>${rows.map(publicRow).join('')}`;
  }).join('');
  return `<div class="grid disc-layout">${panel(filingMode==='favorites'?'관심 기업':'업종별 기업','<div class="public-list">'+list+'</div>')}<div class="filing-main">${publicDetail(chosen)}</div></div>`;
 }
@@ -823,7 +862,7 @@ document.addEventListener('click',e=>{
  if(act==='sem-ccy'){
   semCcy=id;
   history.replaceState(null,'','#filings/'+filingMode+'/sem/'+id);
-  $('.filing-main').innerHTML=semCase();
+  $('.filing-main .evidence').outerHTML=semCase();
   $(`[data-act=sem-ccy][data-id="${id}"]`)?.focus({preventScroll:true});
  }
  if(act==='signal-open'){signalFocus=id;history.replaceState(null,'',signalPath(signalFilter,id));$('#signal-body').innerHTML=signalBody();$('[data-act=signal-open][aria-pressed=true]')?.focus({preventScroll:true});$('.wire-preview')?.scrollIntoView({block:'nearest'})}
@@ -855,6 +894,11 @@ document.addEventListener('change',e=>{
   shock=Number(e.target.value);
   if(peerMode==='usd')metric='환율 영향';
   $('#demo-filings').innerHTML=peerView();$('#peer-shock').focus({preventScroll:true});
+ }
+ if(e.target.id==='report-metric'){
+  reportMetric=e.target.value;
+  $('.performance').outerHTML=performance(directory.find(c=>c.id===company));
+  $('#report-metric').focus({preventScroll:true});
  }
  if(e.target.id==='market'){market=e.target.value;$('#demo-filings').innerHTML=filingBody()}
  if(e.target.id==='sector'){sector=e.target.value;$('#demo-filings').innerHTML=filingBody()}

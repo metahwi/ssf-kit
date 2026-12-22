@@ -43,3 +43,30 @@
 @media(max-width:960px){.public-list{max-height:32vh}}
 .filing-main .evidence{container:report / inline-size}
 @container report (max-width:850px){.filing-main .evidence-grid{grid-template-columns:minmax(0,1fr)}}
+.public-list .group-title strong,.firm-summary header{display:flex;align-items:center;gap:10px}
+.public-list .industry-mark{display:grid;grid-template-rows:1fr;width:29px;height:29px}
+.public-list .industry-mark small{display:none}
+.public-list .industry-mark svg{width:21px;height:21px}
+.filing-main{container:firm / inline-size}
+.firm-summary header{flex-wrap:wrap}
+.firm-summary header>small{margin-left:auto}
+.firm-summary img{object-fit:contain;border-radius:50%}
+.firm-kpi,.performance-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.firm-kpi>div{padding:14px;background:#f5f7fa;border-radius:12px;font-size:15px}
+.firm-kpi strong{display:block;margin:9px 0;font-size:clamp(20px,2.6cqi,32px);letter-spacing:-.04em}
+.firm-kpi strong small{margin-left:4px;font-size:14px}
+.firm-summary small,.performance small{color:#536175;line-height:1.5}
+.performance-grid{grid-template-columns:1.2fr 1fr;gap:26px}
+.performance-grid svg{display:block;width:100%;margin-top:20px;overflow:visible}
+.performance-grid text{text-anchor:middle;font:600 12px sans-serif;fill:#25324a}
+.performance select{font:inherit;padding:7px;border:1px solid var(--line);border-radius:8px;background:white}
+.sector-rank{display:grid;grid-template-columns:1fr auto;gap:5px;margin:11px 0;font-size:15px}
+.sector-rank i{grid-column:1/-1;border-radius:5px;background:#edf1f6;height:6px;display:block}
+.sector-rank i i{background:#9bafc9}
+.sector-rank.mine i i{background:var(--blue)}
+.sector-rank.mine{font-weight:700}
+@container firm (max-width:730px){.firm-kpi{grid-template-columns:1fr 1fr}}
+@container firm (max-width:660px){.performance-grid{grid-template-columns:1fr}.firm-kpi>div{padding:10px}.firm-kpi{gap:6px}.firm-kpi small{font-size:12px}.firm-summary header>small{margin:0}}
+.sector-rank>i{position:relative}
+.sector-rank>i:after{content:"";position:absolute;left:var(--zero);top:-2px;height:10px;border-left:1px solid #677994}
+@container firm (max-width:330px){.firm-kpi strong small{display:block;margin:0}.firm-kpi strong{font-size:18px}}
