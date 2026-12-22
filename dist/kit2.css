@@ -99,16 +99,19 @@
 #priority-list:not(.expanded) .extra-rank{display:none}
 .radar .priority-more{width:100%;margin-top:10px;justify-content:center}
 .radar{scroll-margin-top:90px}
-.week-visit{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 6px;max-width:100%;background:white;padding:5px 7px;border-radius:7px}
-.week-visit .company-link{overflow-wrap:anywhere;min-width:0;color:var(--text);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
-#main .agenda .week-visit button{padding:4px 6px;border:0;font-size:14px;background:var(--wash)}
-#main .agenda .week-visit button.finished{background:#cbf3e3}
 .visit-map{display:grid;gap:7px;min-width:0}
 .visit-map>div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
-.visit-map a,.event-preview h2 small{color:var(--blue);font-size:15px;text-decoration:underline}
+.visit-map a{color:var(--blue);font-size:15px;text-decoration:underline}
 .visit-map iframe{border:0;width:100%;height:clamp(140px,24vh,215px);border-radius:10px}
 .exposure .fx-extra{display:contents}
 .exposure .fx-extra summary{display:inline-flex;align-items:center;gap:4px;cursor:pointer;padding:9px 12px;border:1px solid #25385324;border-radius:8px;background:#ffffff80;font-weight:650;list-style:none}
 .exposure .fx-extra summary::-webkit-details-marker{display:none}
 .exposure .fx-extra[open] summary svg{transform:rotate(180deg)}
 .exposure .fx-extra[open] .company-link{margin:3px}
+#main .agenda .week-visit{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;max-width:100%;min-height:44px;padding:8px 10px;border-radius:8px}
+.week-visit time{margin-left:auto;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.visit-profile{display:inline-flex;align-items:center;gap:10px;color:inherit}
+.visit-profile img,.visit-initial{flex:none;width:42px;height:42px;object-fit:contain;border-radius:10px}
+.visit-initial{display:grid;place-items:center;background:var(--wash)}
+.visit-profile span:last-child{color:var(--blue);font-size:26px}
+.visit-profile:hover span:nth-child(2){text-decoration:underline;text-underline-offset:4px}

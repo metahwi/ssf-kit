@@ -169,7 +169,7 @@ function preferences(scope=signalCompany){
 function weekly(){
  const rows=eventOrder();
  return panel('이번 주 일정',`<div class="agenda">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} ${+d.slice(-2)}</strong>
- ${rows.filter(r=>r.date===d).map(r=>`<div class="week-visit">${profileLink(r.company)}<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="${r.done?'finished':''}">${esc(r.time||"상세")} <span aria-hidden="true">›</span></button></div>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
+ ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.done?'finished':''}"><span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time></button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
 }
 function dailyBrief(){
  const days=d=>Math.round((Date.parse(d)-Date.parse(today))/86400000);
@@ -781,8 +781,10 @@ function previewEvent(id){
  const r=state.events.find(row=>row.id===id);
  if(!r)return;
  lastFocus=document.activeElement;
+ const firm=window.KIT_ANNUAL.find(c=>c.code===r.company);
+ const mark=firm?`<img src="assets/logos/${firm.code}.png" width="42" height="42" alt="">`:`<span class="visit-initial" aria-hidden="true">${esc(Array.from(name(r.company))[0])}</span>`;
  modal.innerHTML=`<section class="event-preview">
-  <div class="panel-h"><h2 id="dialog-title"><a data-act="close" href="#clients/${esc(r.company)}">${esc(name(r.company))} <small>기업 정보</small></a></h2>${button('닫기','close')}</div>
+  <div class="panel-h"><h2 id="dialog-title"><a class="visit-profile" data-act="close" href="#clients/${esc(r.company)}" aria-label="${esc(name(r.company))} 기업 정보">${mark}<span>${esc(name(r.company))}</span><span aria-hidden="true">›</span></a></h2>${button('닫기','close')}</div>
   <p class="hint">${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${esc(r.kind)}${r.done?'  '+completionLabel(r):''}</p>
   <h3>${esc(r.title)}</h3>
   ${r.note?`<p>${esc(r.note)}</p>`:''}
