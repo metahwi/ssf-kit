@@ -401,6 +401,36 @@ function performance(c){
  <div><small>${c.sector} / ${peers.length>1?'수록 '+peers.length+'개사 중 '+rank+'위':'비교 대상 없음'}</small>
  ${peers.map(d=>`<div class="sector-rank ${d.id===c.id?'mine':''}"><span>${d.name}</span><b>${fmtPeer(d[2025][k])}${unit}</b><i style="--zero:${position(0)}%"><i style="margin-left:${position(Math.min(0,d[2025][k]))}%;width:${Math.abs(position(d[2025][k])-position(0))}%"></i></i></div>`).join('')}</div></div></section>`;
 }
+function profileCharts(c){
+ const ratio=c[2025].부채비율;
+ const debt=100*ratio/(100+ratio);
+ const pct=v=>v.toFixed(1)+'%';
+ const margins=reportYears.map(y=>[y+'년',c[y].영업이익률]);
+ function bars(rows,unit){
+  const min=Math.min(0,...rows.map(r=>r[1])),max=Math.max(0,...rows.map(r=>r[1]));
+  const scale=100/(max-min||1);
+  return rows.map(([name,v])=>`<div class="mix-line"><span>${name}</span><b>${fmtPeer(v)}${unit}</b>
+   <div aria-hidden="true"><i style="left:${(Math.min(v,0)-min)*scale}%;width:${Math.abs(v)*scale}%;background:${v<0?'#ba6171':'#38a7bd'}"></i><em style="left:${-min*scale}%"></em></div></div>`).join('');
+ }
+ const financial=`<div class="evidence-grid profile-mix">
+ <section class="panel"><h2>자본과 부채 구성</h2><div class="sales-lead">
+ <div aria-hidden="true" class="sales-ring" style="background:conic-gradient(#38a7bd ${100-debt}%,#657bc2 0)"><span>2025년</span></div>
+ <div><small>총자산 기준</small><strong>자본 ${pct(100-debt)}</strong>부채 ${pct(debt)}</div></div></section>
+ <section class="panel"><h2>영업이익률</h2>${bars(margins,'%')}</section></div>`;
+ const sales=window.KIT_SALES[c.code];
+ if(!sales)return financial;
+ const exchange=c.market==='코스닥'?'kosdaq':'krx';
+ const panels=sales.map((data,i)=>{
+  const rows=Object.entries(data).sort((a,b)=>b[1]-a[1]);
+  if(!rows.length)return '';
+  const total=rows.reduce((s,r)=>s+r[1],0);
+  const title=i?(c.code==='267260'?'지역과 제품별 매출':'지역별 매출'):'사업부문별 매출';
+  const basis=Math.abs(total-c[2025].매출액)>2?'항목 합계 '+fmtPeer(total)+'억 원 / ':'';
+  return `<section class="panel"><div class="panel-h"><h2>${title}</h2><a href="https://stockanalysis.com/quote/${exchange}/${c.code}/financials/metrics/" target="_blank" rel="noopener noreferrer">Stock Analysis</a></div>
+  <small>${basis}2025년 / 억 원</small>${bars(rows,'')}</section>`;
+ }).filter(Boolean);
+ return financial+`<div class="profile-mix ${panels.length===2?'evidence-grid':''}">${panels.join('')}</div>`;
+}
 function fxReport(c){
  const sem=c.id==='sem';
  const asset=sem?semFx[0][1]/100000:c.asset==null?null:Number(c.asset);
@@ -432,7 +462,7 @@ function publicDetail(c){
  const source=c.code?`<a class="company-link" target="_blank" rel="noopener" href="https://m.stock.naver.com/domestic/stock/${c.code}/finance">네이버 금융 재무제표</a>`:'모의 자료';
  const summary=`<section class="panel firm-summary"><header>${logo}<div><h2>${c.name}</h2><small>${c.sector} / ${c.profile}</small></div><small>2025년 결산 / ${source}</small></header><div class="firm-kpi">${cards}</div></section>`;
  const detail=c.id==='sem'?semCase():window.KIT_FLOWS.render(c);
- return summary+performance(c)+annualReport(c)+fxReport(c)+detail;
+ return summary+performance(c)+profileCharts(c)+annualReport(c)+fxReport(c)+detail;
 }
 function publicRow(c){
  const saved=favorites.has(c.id);
