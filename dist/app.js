@@ -225,8 +225,8 @@ function exposure(){
 function dashboard(){
  const picks=ranked('').filter(x=>x.kind!=='뉴스'&&!ended(x)&&x.points);
  return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
- <div class="desk-stack">${weekly()}${dailyBrief()}${radar()}<section class="panel" id="rates">${rateChart()}</section>${exposure()}
- <kit-wire><div class="picks">${picks.map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong><span>${x.matches.map(m=>esc(name(m.id))).join('  ')}</span></a>`).join('')||empty('추천할 예정 행사가 없습니다. 뉴스와 행사에서 추천 설정을 확인하세요.')}</div></kit-wire></div>`;
+ <div class="desk-stack">${weekly()}${dailyBrief()}<section class="panel" id="rates">${rateChart()}</section>${exposure()}
+ <kit-wire><div class="picks">${picks.map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong><span>${x.matches.slice(0,2).map(m=>esc(name(m.id))).join(', ')}${x.matches.length>2?' 외 '+(x.matches.length-2)+'개사':''}</span></a>`).join('')||empty('추천할 예정 행사가 없습니다. 뉴스와 행사에서 추천 설정을 확인하세요.')}</div></kit-wire>${radar()}</div>`;
 }
 function calendar(){
  const [y,m]=month.split('-').map(Number),f=dayStr(y,m-1,1),start=dt(f,-new Date(f+'T03:00:00Z').getUTCDay());
@@ -539,16 +539,28 @@ function opportunity(c){
  const reasons=keys.filter(k=>scores[k][0]>0).sort((a,b)=>scores[b][0]*w[b]-scores[a][0]*w[a]).map(k=>scores[k][1]);
  return {c,score,scores,reasons};
 }
+const priorityLimit=5;
 function priorityList(){
- return clients.map(opportunity).sort((a,b)=>b.score-a.score).map(({c,score,reasons})=>`
- <a href="#clients/${c.id}/strategy"><strong>${esc(c.name)}</strong><span>${esc(reasons.slice(0,2).join(' / ')||'상담 정보 확인 필요')}</span>
+ return clients.map(opportunity).sort((a,b)=>b.score-a.score).map(({c,score,reasons},index)=>`
+ <a class="${index>=priorityLimit?'extra-rank':''}" href="#clients/${c.id}/strategy"><strong>${esc(c.name)}</strong><span>${esc(reasons.slice(0,2).join(' / ')||'상담 정보 확인 필요')}</span>
  <b>${score===null?'—':score.toFixed(1)}</b></a>`).join('');
 }
+document.addEventListener('click',e=>{
+ const toggle=e.target.closest('.priority-more');
+ if(!toggle)return;
+ const expanded=toggle.getAttribute('aria-expanded')==='true';
+ const list=$('#priority-list');
+ list.classList.toggle('expanded',!expanded);
+ toggle.setAttribute('aria-expanded',String(!expanded));
+ toggle.textContent=expanded?'더 보기 ('+(clients.length-priorityLimit)+'개사)':'접기';
+ if(expanded)list.closest('.radar').scrollIntoView({block:'start'});
+});
 function radar(){
  return `<section class="panel radar"><div class="panel-h"><h2>영업 우선순위</h2><small>10점 기준</small></div>
  <details><summary>평가 기준 조정</summary><div class="weights">${Object.entries(priorities).map(([k,label])=>`<label>${label}<output>${state.priorityWeights[k]}</output><input type="range" min="0" max="3" name="${k}" value="${state.priorityWeights[k]}"></label>`).join('')}</div>
  <p class="hint">월 달러 차액 100만 달러당 1점, 미헤지 비율 10%당 1점, 최근 30일 접촉당 5점입니다. 향후 30일 지표의 최고 적합도와 상담 단계를 더해 가중평균을 냅니다. 각 항목은 최대 10점이며 미확인은 0점입니다.</p></details>
- <div id="priority-list">${priorityList()}</div></section>`;
+ <div id="priority-list">${priorityList()}</div>
+ ${clients.length>priorityLimit?`<button type="button" class="btn priority-more" aria-controls="priority-list" aria-expanded="false">더 보기 (${clients.length-priorityLimit}개사)</button>`:''}</section>`;
 }
 function strategy(ctx){
  const {c,plays,questions}=ctx,p=state.pipeline[c.id]||{},r=opportunity(c);

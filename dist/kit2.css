@@ -96,3 +96,6 @@
 .review-list dd{margin:0;overflow-wrap:anywhere}
 .strategy-text input,dialog [name=firmName]{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:9px;margin:6px 0 14px}
 .account .picker h1,.agenda button,#priority-list strong{overflow-wrap:anywhere}
+#priority-list:not(.expanded) .extra-rank{display:none}
+.radar .priority-more{width:100%;margin-top:10px;justify-content:center}
+.radar{scroll-margin-top:90px}
