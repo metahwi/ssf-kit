@@ -169,7 +169,7 @@ function preferences(scope=signalCompany){
 function weekly(){
  const rows=eventOrder();
  return panel('이번 주 일정',`<div class="agenda">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} ${+d.slice(-2)}</strong>
- ${rows.filter(r=>r.date===d).map(r=>`<button type="button" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="${r.done?'finished':''}">${esc(name(r.company))}</button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
+ ${rows.filter(r=>r.date===d).map(r=>`<div class="week-visit">${profileLink(r.company)}<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="${r.done?'finished':''}">${esc(r.time||"상세")} <span aria-hidden="true">›</span></button></div>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
 }
 function dailyBrief(){
  const days=d=>Math.round((Date.parse(d)-Date.parse(today))/86400000);
@@ -730,16 +730,43 @@ function render(){
  document.title=(active==='clients'?name(clientId)+'  ':'')+tabs[active][0]+' | 삼성선물 KIT';
 }
 const modal=$('#modal');
+// Public office search terms from Stock Analysis company profiles. Never infer a meeting venue.
+const offices={
+ '000270':'서울 서초구 헌릉로 12','000660':'경기 이천시 경충대로 2091',
+ '003230':'서울 삼양라운드스퀘어 사옥','004370':'서울 농심 본사',
+ '005380':'서울 서초구 헌릉로 12','005930':'경기 수원시 영통구 삼성로 129',
+ '006400':'경기 용인시 기흥구 공세로 150-20','009150':'경기 수원시 영통구 매영로 150',
+ '010120':'경기 안양시 LS타워','011070':'서울 마곡 LG사이언스파크 LG이노텍',
+ '011170':'서울 송파구 롯데월드타워','035900':'서울 강동구 JYP센터',
+ '041510':'서울 성동구 SM엔터테인먼트 본사','051910':'서울 여의도 LG트윈타워',
+ '068270':'인천 연수구 아카데미로 23','122870':'서울 마포구 희우정로1길 7',
+ '145020':'강원 춘천시 신북로 61-20','196170':'대전 유성구 알테오젠 본사',
+ '240810':'경기 평택시 진위산단로 75','247540':'충북 청주시 오창읍 2산단로 100',
+ '267260':'경기 성남시 분당구 분당수서로 477','278280':'충북 충주시 중원산업로 312',
+ '352820':'서울 용산구 한강대로 42','373220':'서울 영등포구 여의대로 108',
+ '403870':'경기 화성시 삼성1로1길 26'
+};
+function eventMap(r){
+ const place=r.venue||offices[r.company];
+ if(!place)return button('방문 장소 추가','edit-event','',r.id);
+ const query=encodeURIComponent(place);
+ return `<div class="visit-map"><div><b>${r.venue?'방문 장소':'본사 위치'}</b>
+ <a target="_blank" rel="noopener noreferrer" href="https://map.naver.com/p/search/${query}">네이버 지도</a></div>
+ <p>${esc(place)}</p>
+ ${r.venue?'<button class="btn" type="button" data-act="show-map">Google 지도 보기</button>':''}
+ <iframe title="위치 지도" referrerpolicy="no-referrer" ${r.venue?'hidden data-src':'src'}="https://www.google.com/maps?output=embed&amp;hl=ko&amp;q=${query}"></iframe></div>`;
+}
 function previewEvent(id){
  const r=state.events.find(row=>row.id===id);
  if(!r)return;
  lastFocus=document.activeElement;
  modal.innerHTML=`<section class="event-preview">
-  <div class="panel-h"><h2 id="dialog-title">${esc(name(r.company))}</h2>${button('닫기','close')}</div>
+  <div class="panel-h"><h2 id="dialog-title"><a data-act="close" href="#clients/${esc(r.company)}">${esc(name(r.company))} <small>기업 정보</small></a></h2>${button('닫기','close')}</div>
   <p class="hint">${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${esc(r.kind)}${r.done?'  '+completionLabel(r):''}</p>
   <h3>${esc(r.title)}</h3>
   ${r.note?`<p>${esc(r.note)}</p>`:''}
   ${r.question?`<p><b>미팅 질문</b><br>${esc(r.question)}</p>`:''}
+  ${eventMap(r)}
   ${completionButton(r)}
   <div class="actions meeting-actions"><a class="btn" data-act="close" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(id)}">미팅 준비</a>${button('미팅 결과 기록','meeting-result','primary',id)}</div>
  </section>`;
@@ -790,6 +817,7 @@ function edit(type,id,event=null){
  if(event)Object.assign(x,{company:event.company,date:original?.date||event.date,kind:event.kind==='전화'?'전화':'미팅'});
  if(!modal.open)lastFocus=document.activeElement;
  modal.innerHTML=`<form method="dialog"><div class="panel-h"><h2 id="dialog-title">${event?'미팅 결과':isEvent?'일정':x.kind==='내부 메모'?'기업 메모':'접촉 기록'} ${original?'편집':'등록'}</h2>${button('닫기','close')}</div><div class="form-grid">
+ ${isEvent?field('방문 장소',input('venue','text',x.venue,'maxlength="150" placeholder="주소 또는 건물명 (선택)"'),true):''}
  ${isEvent?field('일정 제목',input('title','text',x.title,'required maxlength="80"'),true):''}
  ${field('기업명',`<select name="company" required ${event?'disabled':''}>${clients.map(c=>option(c.id,c.name,x.company)).join('')}</select>`)}
  ${field('날짜',input('date','date',x.date,'required min="2000-01-01" max="2100-12-31"'))}
@@ -875,6 +903,12 @@ document.addEventListener('click',e=>{
   if(modal.open)modal.close();
   render();
   toast(ok?(event.done?completionLabel(event):'완료를 취소했습니다.'):'현재 화면에만 적용됩니다.');
+ }
+ if(act==='show-map'){
+  const frame=b.nextElementSibling;
+  frame.src=frame.dataset.src;
+  frame.hidden=false;
+  b.remove();
  }
  if(act==='preview')previewEvent(id);
  if(act==='close')modal.close();

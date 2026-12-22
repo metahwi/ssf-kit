@@ -99,3 +99,11 @@
 #priority-list:not(.expanded) .extra-rank{display:none}
 .radar .priority-more{width:100%;margin-top:10px;justify-content:center}
 .radar{scroll-margin-top:90px}
+.week-visit{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px 6px;max-width:100%;background:white;padding:5px 7px;border-radius:7px}
+.week-visit .company-link{overflow-wrap:anywhere;min-width:0;color:var(--text);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+#main .agenda .week-visit button{padding:4px 6px;border:0;font-size:14px;background:var(--wash)}
+#main .agenda .week-visit button.finished{background:#cbf3e3}
+.visit-map{display:grid;gap:7px;min-width:0}
+.visit-map>div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.visit-map a,.event-preview h2 small{color:var(--blue);font-size:15px;text-decoration:underline}
+.visit-map iframe{border:0;width:100%;height:clamp(140px,24vh,215px);border-radius:10px}
