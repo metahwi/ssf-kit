@@ -5,7 +5,11 @@
     ['skip','스킵 셰이드','Skip Shade Gradient','01428a 0082be 00c0d0 6ffacc'],
     ['highlight','하이라이트','Highlight','6ffacc 69a7ff f1f1e6 fff7d6'],
     ['twisted','트위스티드','Twisted Spot','01428a d3a518 ffeeca 867555'],
-    ['generic','제네릭','Generic Gradient','01428a 894b98 d6598c ff8071 ffba5e f9f871']
+    ['generic','제네릭','Generic Gradient','01428a 894b98 d6598c ff8071 ffba5e f9f871'],
+    ['cube','재섭의 Cube Palette','재섭의 Cube Palette','01428a 7cb6b2 fff7d6'],
+    ['switch','재섭의 Small Switch Palette','재섭의 Small Switch Palette','01428a e3f1ef 418d89'],
+    ['natural','재섭의 Natural Palette','재섭의 Natural Palette','01428a 858fbb f6f9ff f1f1e6'],
+    ['jang',"장's color","장's color",'003cdc 21d5ff 50ffc8 f9f871']
   ];
   const key = 'kit-palette-preview';
   const root = document.querySelector('.palette');
