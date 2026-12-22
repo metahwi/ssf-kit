@@ -1,0 +1,181 @@
+/* Shared type and tonal hierarchy */
+:root{
+  --ink:#202533;--muted:#596174;--blue:#01428a;--blue-dark:#152d4a;
+  --blue-mid:#5071c0;--blue-low:#b7c9ef;--blue-high:var(--blue);
+  --selected:#e8efff;--accent-wash:var(--selected);--accent-solid:var(--blue);
+  --accent-pale:var(--blue);--wash:#f1f4fa;--bg:#f5f6f9;--line:#d8dce6;
+  --wine:#821a33;--rose:#bc5061;--gold:#d3a518;--panel:#fff;
+  --pad:clamp(16px,1.55vw,26px);
+}
+body{font-size:17px;line-height:1.55;font-variant-numeric:tabular-nums;letter-spacing:-.018em}
+.sidebar{--blue:#1428a0}
+@media(min-width:961px){
+  .sidebar{background:var(--blue)}
+  .sidebar nav a{font-size:17px;gap:9px;padding:15px 12px;color:white}
+  .side-foot{font-size:15px;padding-inline:3px;justify-content:center;text-align:center}
+  .side-foot small{font-size:14px;color:var(--selected)}
+  .top,#top-date,#breadcrumbs,.nav-title{font-size:15px}
+  h1,.overview-head h1,.picker h1{font-size:38px;font-weight:740}
+}
+main .page-head,main:has(kit-wire) .overview-head{min-height:0;padding-block:24px;gap:14px}
+.panel:not(.agenda),kit-wire,dialog{border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 8px #162b4c04}
+.panel:not(.agenda){padding:var(--pad)}
+.panel h2,.fx-header h2,.event-preview h2{font-size:clamp(20px,1.5vw,25px);font-weight:730;line-height:1.38;letter-spacing:-.035em}
+.panel>.panel-h:first-child,.panel>.desk-head:first-child,.panel>.fx-header:first-child,.prefs>h2,.brief .panel>h2{
+  padding-bottom:14px;margin:0 0 14px;border-bottom:1px solid #bfc6d6;flex-wrap:wrap
+}
+.panel>.panel-h+.desk-row,.panel>.panel-h+.news-link{border-top:0;padding-top:0}
+.btn,.badge,.panel-h a,.desk-row small,.identity small,.account .news-link small,
+.sub,.hint,.empty,.filters,.signal-filters select,.desk-head small,.seg,.switches button,
+.field,.day span,.wire-row small,.wire-type,.weights label,.prefs label,.wire-why p,
+.brief small,.brief b,.brief summary,.quotes small,.signal-note,.wire-head button,
+.wire-list details div,.wire-list p,.wire-list small,.wire-list time,.wire-list b,
+.agenda strong,.priority,.wire-head [role=status],.fixing{font-size:15px}
+main .btn,main .btn.primary,.account-tabs a,.news-link,.brief a,.brief a:hover,.row-title,
+.disc-company,.wire-row,.wire-row b,.wire-summary,.quotes button,kit-wire,.agenda button{font-size:16px}
+.btn,.switches button{border-radius:8px}
+main .btn.primary{background:var(--wine);border-color:var(--wine)}
+main .btn.primary:hover{background:#621027;color:#fff}
+.btn:focus-visible,.account-stats>*:focus-visible{outline-offset:-3px}
+main .agenda button{border-color:#ccd6eb;border-left:4px solid var(--blue-mid);font-weight:650}
+.agenda .now{background:var(--selected);box-shadow:inset 0 3px var(--blue)}
+.brief .panel>h2{margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 14px;padding:15px var(--pad);border-radius:12px 12px 0 0;background:var(--selected);color:var(--blue);border-bottom-color:#d3ddf3}
+.brief .panel:nth-child(2)>h2{background:#f8eaed;color:var(--wine);border-bottom-color:#eacbd1}
+.brief .panel:nth-child(2) b{color:var(--wine)}
+.brief .panel:first-child>h2{background:#eceef4;color:#41485c;border-bottom-color:#d6dae6}
+.brief a{padding:12px 0}
+.brief a:last-child{padding-bottom:0}
+.quotes button[aria-pressed=true]{background:var(--selected);color:var(--blue)}
+.quotes b{font-size:clamp(24px,2.15vw,36px)}
+#rates .rates{font-size:16px}
+.priority.high{background:var(--wine)}
+.prefs .weights input[type=range]{background-image:linear-gradient(to right,var(--blue-mid) var(--fill),#e2e8f4 var(--fill))}
+.wire-head{padding:12px;flex-wrap:wrap}
+.wire-list summary{padding-block:9px}
+.wire-list time,.wire-list small,.wire-list b{font-size:13px}
+.wire-list details div{line-height:1.6}
+.wire-row .priority{font-size:14px}
+@media(min-width:761px){.day small{font-size:14px}.day{min-height:90px}}
+
+/* The next meeting earns the only gold background. */
+.account-stats{gap:1px;background:#d5dbe6;border:1px solid #d5dbe6;border-radius:12px}
+.account-stats>:is(a,button),.account-stats>:first-child{
+  background:white;text-align:left;align-content:space-between;gap:10px;padding:20px clamp(12px,1.3vw,26px)
+}
+.account-stats :is(small,span),.account-stats>:first-child :is(small,span){
+  color:var(--muted);font-size:15px;font-weight:550
+}
+.account-stats b,.account-stats>:first-child b{
+  font-size:clamp(22px,2vw,36px);font-weight:730;color:var(--blue-dark);
+  letter-spacing:-.045em;line-height:1.2;overflow-wrap:anywhere
+}
+.account-stats a:hover,.account-stats button:hover{background:var(--selected)}
+.account-stats a:hover small{color:var(--blue)}
+.account-stats.has-next>:first-child{background:var(--gold)}
+.account-stats.has-next>:first-child :is(small,b,span){color:#fff;font-weight:730;text-shadow:0 1px 3px #5138096b}
+.account-stats.has-next>:first-child:hover{background:#947738}
+.account-columns{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
+.account-tabs a{font-size:18px}
+.account-tabs a[aria-current]{color:var(--wine);border-color:var(--wine)}
+.account dd,.account-columns>*{min-width:0;overflow-wrap:anywhere}
+
+/* Financial disclosures */
+.fx-summary{gap:2px;background:white;border:none}
+.fx-summary>div{padding:16px;background:var(--wash)}
+.fx-summary>div+div{border:0}
+.fx-summary>div:last-child{background:var(--selected)}
+.fx-summary span,.fx-summary small,.fx-profile,.fx-header p,.fx-counterparty small,
+.sales-lead small,.balance-net small,.evidence-market small,.flow-insight,.flow-ratio,
+#filing-body .hint,.fx-counterparty strong small,.bridge small,.sales-ring span,
+.disc-company span small,.group-title{font-size:15px}
+.fx-summary strong,.sales-lead strong,.balance-net strong{font-size:clamp(25px,2.05vw,36px);line-height:1.32;letter-spacing:-.03em}
+.sales-lead>div:last-child,.balance-net,.balance-item,.fx-lane h4,.bridge,
+.fx-counterparty,.table,.evidence-market,.sales-list,.evidence-table{font-size:17px}
+.balance-net{background:var(--selected);padding:20px}
+.balance-item b,.bridge-foot b,.fx-counterparty strong{font-size:21px;line-height:1.3}
+.balance-item .fx-bar,.flow-ratio>div,.fx-counterparty .fx-bar{height:10px;border-radius:4px}
+.balance-item:last-child i,.fx-lane:last-child .fx-bar i{background:var(--blue-mid)}
+.bridge{background:#f3f6fd;padding:20px;border-radius:12px}
+.stream{color:var(--blue)}
+.stream:last-child svg{color:var(--blue-mid)}
+.stream svg{height:56px}
+.streams strong,.fx-panel .fx-company{color:white;background:var(--blue);border:0;border-radius:10px;letter-spacing:-.03em}
+.streams strong small,.fx-company small{color:var(--selected)}
+.bridge-foot{border-color:#bfcce3}
+.bridge-foot b{color:var(--blue-dark)}
+.fx-map{gap:42px;margin:24px 0;grid-template-columns:minmax(0,1fr) minmax(110px,.41fr) minmax(0,1fr)}
+.fx-panel .fx-company{padding:18px 6px;text-align:center;display:block}
+.fx-company small{font-size:16px;display:block;margin:0}
+.fx-company:before,.fx-company:after{
+  content:"";top:50%;transform:translateY(-50%);width:32px;height:20px;background:var(--blue);
+  clip-path:polygon(0 36%,60% 36%,60% 0,100% 50%,60% 100%,60% 64%,0 64%)
+}
+.fx-company:before{right:calc(100% + 5px)}
+.fx-company:after{left:calc(100% + 5px);background:var(--blue-mid)}
+.fx-lane h4{padding:11px 14px;font-size:18px;color:var(--blue);background:var(--selected);border-radius:8px}
+.fx-lane:last-child h4{background:#eaedf4;color:#384158}
+.fx-counterparty{
+  margin:9px 0;padding:14px;border:1px solid #a7aabc;border-radius:8px;
+  gap:8px;align-items:start;grid-template-columns:1fr
+}
+.fx-counterparty strong{text-align:left}
+.fx-counterparty strong small{display:inline;font-weight:500}
+.fx-counterparty b{font-size:17px}
+.fx-counterparty small{margin:2px 0}
+@container (max-width:680px){
+  .fx-panel .fx-map{gap:34px}
+  .fx-panel .fx-company{grid-row:2;justify-self:center;padding:10px 20px}
+  .fx-company:before,.fx-company:after{left:50%;top:auto;transform:translateX(-50%) rotate(90deg);width:23px;height:17px}
+  .fx-company:before{bottom:calc(100% + 14px)}
+  .fx-company:after{top:calc(100% + 8px)}
+  .fx-panel .fx-summary strong{font-size:22px}
+  .fx-panel .fx-summary small{font-size:14px}
+}
+@container (max-width:440px){
+  .bridge{padding:12px}
+  .streams{font-size:13px;gap:6px}
+  .streams strong{padding:10px 6px}
+  .stream svg{height:40px}
+  .bridge-foot span{width:100%;display:flex;align-items:center;justify-content:space-between;font-size:15px;flex-wrap:wrap}
+  .bridge-foot b{font-size:17px}
+  .bridge small,.fx-summary span{font-size:14px}
+}
+
+@media (min-width:961px) and (max-width:1100px){
+  .brief .panel{--pad:13px}
+  .agenda>div{padding:6px}
+  .agenda button{font-size:14px;padding:5px 2px}
+  .account-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:960px){
+  body{font-size:16px}
+  .overview-head,.page-head{flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap}
+  .page-head .sub{max-width:none}
+  .sidebar nav a{font-size:clamp(11px,2.95vw,15px)}
+  .account-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .account-columns{grid-template-columns:minmax(0,1fr)}
+  .agenda button{font-size:14px;padding:5px}
+}
+@media (max-width:760px){
+  .panel:not(.agenda){--pad:14px;padding:var(--pad)}
+  .account-tabs a{font-size:clamp(13px,3.8vw,16px)}
+  .account-stats>:is(a,button){padding:15px 11px;gap:8px}
+  .account-stats :is(small,span),.account-stats>:first-child :is(small,span){font-size:13px}
+  .account-stats b,.account-stats>:first-child b{font-size:clamp(20px,5.25vw,25px)}
+  .panel-h a,.desk-row small,.badge,.hint,.weights label,.signal-note{font-size:14px}
+  .quotes button{font-size:clamp(11px,3.3vw,15px)}
+  .quotes small{font-size:clamp(11px,3.1vw,14px)}
+  .quotes b{font-size:clamp(20px,5.5vw,28px)}
+  .wire-head button,.picks a,.wire-row b,.seg,.brief a,.brief a:hover,.brief b{font-size:14px}
+  .picks a{gap:6px;padding:10px}
+  .wire-tabs{overflow-x:auto}
+  .wire-tabs button{white-space:nowrap}
+  main .btn,main .btn.primary{padding:9px 12px;font-size:14px}
+  .event-preview .actions{flex-wrap:wrap}
+}
+
+/* Give country calendars two rows alongside the shorter client lists. */
+@media(min-width:851px){
+ .brief{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto}
+ .brief>.panel:nth-child(3){grid-area:1/2/3/3}
+}

@@ -1,0 +1,25 @@
+.find-client{width:min(100%,440px);position:relative;margin:0 0 22px}
+.find-client input{width:100%;padding:13px 18px 13px 45px;font-size:17px;border-radius:12px;background:white;border:1px solid #a7aabc}
+.find-client:before,.find-client:after{content:"";position:absolute;pointer-events:none;left:17px;top:calc(50% - 10px);width:13px;height:13px;border:2px solid var(--blue);border-radius:50%}
+.find-client:after{left:30px;top:calc(50% + 5px);height:2px;width:8px;background:var(--blue);border:none;transform:rotate(45deg)}
+#client-results{position:absolute;top:105%;left:0;right:0;background:white;z-index:10;box-shadow:0 12px 32px #152d4a21;border:1px solid var(--line);border-radius:12px;padding:6px;max-height:300px;overflow:auto}
+#client-results a{display:flex;justify-content:space-between;color:var(--blue);padding:12px;border-radius:8px;font-weight:650}
+#client-results a:is(:focus,:hover){background:#e8efff}
+#client-results small{color:#596174}
+.countries .nation{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;border-top:1px solid var(--line);padding:11px 0;align-items:start}
+.countries small{display:block;margin-bottom:10px}
+.nation strong,.exposure h2 span{font-size:14px;background:var(--selected);color:var(--blue);padding:5px 9px;border-radius:6px;white-space:nowrap}
+.brief .nation a{margin:0;padding:3px 0;border:none}
+.nation summary{margin-top:5px}
+.exposure h2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.exposure article{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:14px;margin:16px 0}
+.exposure article>div{background:#e8efff;color:#01428a;border-radius:12px;align-content:start;padding:19px;gap:9px}
+.exposure article>div.debt{background:#faedf0;color:#821a33}
+.exposure strong{font-size:18px;width:100%;margin-bottom:4px}
+.exposure .company-link{display:inline-flex;align-items:center;padding:9px 14px;border-radius:8px;font-size:16px;color:inherit;background:#fff;box-shadow:0 2px 4px #152d4a0c;text-decoration:none}
+.exposure .company-link:hover{outline:1px solid currentColor}
+.exposure small{font-size:14px}
+.account-stats a small:after{content:"›";margin-left:10px}
+@media(max-width:600px){.find-client{margin:0 0 12px}.exposure article>div{padding:14px}.exposure strong{font-size:16px}}
+.account-stats.has-next>:first-child{background:linear-gradient(115deg,#926c09,#a77e0e);box-shadow:inset 0 4px #d3a518}
+.account .news-link .priority{display:inline-block;margin-right:6px}

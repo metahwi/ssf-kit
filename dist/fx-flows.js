@@ -10,28 +10,41 @@ const cases={
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=new Intl.NumberFormat('ko-KR');
 const sum=rows=>rows.every(([,,v])=>v!==null)?rows.reduce((n,[,,v])=>n+v,0):null;
+function flowBridge(i,o,company,code){
+ if(i===null||o===null||!Math.max(i,o))return '';
+ const peak=Math.max(i,o),offset=Math.min(i,o);
+ const arrow=(amount,label)=>`<div class="stream"><span>${label}  ${nf.format(amount)}</span>
+ <svg viewBox="0 0 200 54" preserveAspectRatio="none" aria-hidden="true">
+ <path fill="currentColor" d="M0 ${27-20*amount/peak} H174 V${27-26*amount/peak} L200 27 L174 ${27+26*amount/peak} V${27+20*amount/peak} H0Z"/></svg></div>`;
+ return `<div class="bridge">
+ <div class="streams">${arrow(i,'수취')}<strong>${esc(company.name)}<small>백만 ${code}</small></strong>${arrow(o,'지급')}</div>
+ <div class="bridge-foot"><span>서로 상쇄되는 금액 <b>${nf.format(offset)}백만 ${code}</b></span>
+ <span>상쇄 비율 <b>${(100*offset/peak).toFixed(1)}%</b></span>
+ <span>잔여 ${i>=o?'수취':'지급'} <b>${nf.format(Math.abs(i-o))}백만 ${code}</b></span></div>
+ <small>결제일이 같을 때 기준</small></div>`;
+}
 function detail(company,code){
  const [profile,series]=cases[company.id], [incoming,outgoing]=series[code], i=sum(incoming),o=sum(outgoing);
  const undisclosed=[...incoming,...outgoing].every(r=>r[2]===null);
  const peak=Math.max(1,...[...incoming,...outgoing].map(r=>r[2]??0));
  const money=n=>n===null?'산출 불가':nf.format(n)+' <small>백만 '+code+'</small>';
- const lane=(rows,out)=>`<section class="fx-lane"><h4>${out?'유출 / 지급처':'유입 / 수취원'}</h4>${rows.map(([party,reason,amt])=>`<div class="fx-counterparty"><span><b>${esc(party)}</b><small>${esc(reason)}</small></span><strong>${amt===null?'미공개':money(amt)}</strong>${amt===null?'':`<span class="fx-bar" aria-hidden="true"><i style="width:${amt/peak*100}%"></i></span>`}</div>`).join('')}</section>`;
+ const lane=(rows,out)=>`<section class="fx-lane"><h4>${out?'지급처':'수취처'}</h4>${rows.map(([party,reason,amt])=>`<div class="fx-counterparty"><span><b>${esc(party)}</b><small>${esc(reason)}</small></span><strong>${amt===null?'미공개':money(amt)}</strong>${amt===null?'':`<span class="fx-bar" aria-hidden="true"><i style="width:${amt/peak*100}%"></i></span>`}</div>`).join('')}</section>`;
  const net=i===null||o===null?null:i-o;
  const label=net===null?'순흐름':net>0?'순유입':net<0?'순유출':'순흐름';
  const insight=net===null?'미공개 금액이 있어 두 합계를 비교할 수 없습니다. 누락된 거래 금액을 확인하세요.':
   net>0?'수취액이 지급액보다 큽니다. 남는 외화의 원화 환전 시점을 확인하세요.':
   net<0?'지급액이 수취액보다 큽니다. 지급일 전에 확보할 수 있는 외화 잔고를 확인하세요.':'합계가 같아도 수취일과 지급일에 차이가 있는지 확인하세요.';
  const summary=undisclosed
-  ? `<p class="fx-unavailable"><strong>${code} 금액 미공개</strong>수취·지급 금액이 공개되지 않아 유입·유출 합계와 순흐름을 계산할 수 없습니다.</p>`
-  : `<div class="fx-summary">${[['유입 합계',i],['유출 합계',o],[label,net===null?null:Math.abs(net)]].map(([l,v])=>`<div><span>${l}</span><strong>${money(v)}</strong></div>`).join('')}</div>
+  ? `<p class="fx-unavailable"><strong>${code} 금액 미공개</strong>수취 / 지급 금액이 공개되지 않아 유입 / 지급한 금액와 순흐름을 계산할 수 없습니다.</p>`
+  : `<div class="fx-summary">${[['받은 금액',i],['지급한 금액',o],[label,net===null?null:Math.abs(net)]].map(([l,v])=>`<div><span>${l}</span><strong>${money(v)}</strong></div>`).join('')}</div>
   ${net===null||i+o===0?'':`<div class="flow-ratio"><span>총 거래액 중 유입 ${(100*i/(i+o)).toFixed(1)}%</span><span>유출 ${(100*o/(i+o)).toFixed(1)}%</span><div aria-hidden="true"><i style="width:${100*i/(i+o)}%"></i></div></div>`}
-  <p class="flow-insight">${insight}</p>`;
+  ${flowBridge(i,o,company,code)}<p class="flow-insight">${insight}</p>`;
  return `${summary}<div class="fx-map">${lane(incoming,false)}<div class="fx-company"><b>${esc(company.name)}</b><small>${code}</small></div>${lane(outgoing,true)}</div><p class="fx-profile"><strong>사업 구조</strong> ${esc(profile)}</p>`;
 }
 function render(c){
  if(!c||!cases[c.id])return '';
  const codes=Object.keys(cases[c.id][1]);
- return `<section class="panel fx-panel" data-fx-company="${esc(c.id)}" data-fx-name="${esc(c.name)}"><div class="fx-header"><div><h2>${esc(c.name)} · 외화 수급 흐름</h2></div><span class="badge">2026년 가상 예시</span></div><div class="fx-controls" role="group" aria-label="조회 통화">${codes.map((k,i)=>`<button class="btn" type="button" data-fx-code="${k}" aria-pressed="${i===0}">${k}</button>`).join('')}</div><div class="fx-detail" aria-live="polite">${detail(c,codes[0])}</div><p class="hint">거래처와 금액은 가상 예시입니다. 외화금전성 잔액과 실제 수취·지급액은 다를 수 있습니다.</p></section>`;
+ return `<section class="panel fx-panel" data-fx-company="${esc(c.id)}" data-fx-name="${esc(c.name)}"><div class="fx-header"><div><h2>${esc(c.name)}  외화 수급 흐름</h2></div><span class="badge">2026년</span></div><div class="fx-controls" role="group" aria-label="조회 통화">${codes.map((k,i)=>`<button class="btn" type="button" data-fx-code="${k}" aria-pressed="${i===0}">${k}</button>`).join('')}</div><div class="fx-detail" aria-live="polite">${detail(c,codes[0])}</div></section>`;
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-fx-code]');if(!b)return;

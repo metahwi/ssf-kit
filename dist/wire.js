@@ -16,7 +16,7 @@
         <div class="wire-head">
 
           <div class="wire-tabs" role="group" aria-label="뉴스 분류"></div>
-          <a href="#signals/settings" class="configure">추천 설정 ↗</a>
+          <a href="#signals/settings" class="configure">추천 설정</a>
           <span hidden role="status">뉴스 수신 중…</span>
           <button hidden type="button" class="wire-refresh" aria-label="뉴스 새로고침" title="새로고침">↻</button>
         </div>
@@ -64,14 +64,14 @@
           && item.title && Number.isFinite(Date.parse(item.publishedAt)));
         if (!items.length || !Number.isFinite(Date.parse(data.checkedAt))) throw Error();
         this.last = time(data.checkedAt);
-        this.status.textContent = (data.partial ? '일부 수신 · ' : '') + '1분 간격 · ' + this.last + ' KST 확인';
+        this.status.textContent = (data.partial ? '일부 수신  ' : '') + '1분 간격  ' + this.last + ' KST 확인';
         if (JSON.stringify(this.items) !== JSON.stringify(items) || !this.list.children.length) {
           this.items = items;
           this.render();
         }
       } catch {
         if (controller !== this.controller) return;
-        this.status.textContent = '수신 실패' + (this.last ? ' · 마지막 확인 ' + this.last + ' KST' : '');
+        this.status.textContent = '수신 실패' + (this.last ? '  마지막 확인 ' + this.last + ' KST' : '');
         if (!this.items.length) this.render();
       } finally {
         clearTimeout(timeout);
@@ -97,8 +97,8 @@
         summary.append(stamp, element('b',item.category), element('span', item.title), element('small',item.source));
         const body = document.createElement('div');
         body.append(element('p',item.excerpt || item.title),
-          element('span',[date,time(item.publishedAt),'KST ·',item.source,item.author].join(' ')));
-        const link = element('a','원문 보기 ↗');
+          element('span',[date,time(item.publishedAt),'KST  / ',item.source,item.author].join(' ')));
+        const link = element('a','원문 보기');
         link.href = item.url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';

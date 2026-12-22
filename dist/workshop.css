@@ -1,5 +1,5 @@
 :root {
-  --blue:#1428A0; --blue-dark:#0A145A; --gold:#B4975A;
+  --blue:#01428a; --blue-dark:#0A145A; --gold:#B4975A;
   --ink:#1A1D20; --muted:#5A626A; --line:#E6E5E1; --bg:#F7F7F5;
   --blue-high:var(--blue); --blue-mid:#5279D6; --blue-low:#AEBDE3;
   --accent-solid:var(--blue); --accent-wash:#EEF1FA; --accent-pale:var(--blue);
@@ -59,7 +59,6 @@ h1,.overview-head h1 {font-size:clamp(34px,3.6vw,54px);font-weight:570;letter-sp
 .crm-metric:first-child .ico {background:rgb(180 151 90 / 7%);color:var(--blue-dark)}
 .crm-metric strong {font-size:40px;font-weight:600}
 .crm-metric.metric-accent>span:last-child {color:var(--muted)}
-.crm-metric.metric-accent::after {content:"↗";position:absolute;right:20px;top:20px;font-size:19px}
 .crm-right .agenda-head {padding:22px}
 .crm-chart {--chart-height:168px}
 .crm-column {border-radius:10px 10px 2px 2px;width:min(55%,64px)}
