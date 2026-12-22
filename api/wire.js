@@ -1,7 +1,7 @@
 const feeds = [
   ['연합인포맥스', '채권', 'https://news.einfomax.co.kr/rss/S1N16.xml'],
-  ['한국경제', '증권', 'https://www.hankyung.com/feed/finance'],
-  ['한국경제', '경제', 'https://www.hankyung.com/feed/economy']
+  ['연합인포맥스', '증권', 'https://news.einfomax.co.kr/rss/S1N2.xml'],
+  ['연합인포맥스', '경제', 'https://news.einfomax.co.kr/rss/S1N15.xml']
 ];
 
 function field(xml, key) {
