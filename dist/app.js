@@ -99,10 +99,10 @@ function rateChart(){
  ${quotes()}<div class="desk-head"><div class="switches">${choices([7,14],'span',span)}</div>
  <small>${currency}  기간 변동 ${delta>0?'+':''}${delta}원</small></div>
  <svg class="rates" viewBox="0 0 ${width} 220" role="img" aria-label="${currency} 최근 ${span}일 모의 환율, 원 단위 ${values.join(', ')}">
- <defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#5279D6" stop-opacity=".28"/><stop offset="1" stop-color="#5279D6" stop-opacity=".01"/></linearGradient></defs>
- ${[max,Math.round((max+min)/2),min].map(v=>`<path d="M10 ${y(v)}H${width-60}" stroke="#e2e7ef"/><text x="${width-2}" y="${y(v)+5}" text-anchor="end">${v}</text>`).join('')}
- <polygon points="10,190 ${line} ${width-70},190" fill="url(#shade)"/><polyline points="${line}" fill="none" stroke="#1428A0" stroke-width="3" stroke-linejoin="round"/>
- ${pts.map(([x,h],i)=>`<circle cx="${x}" cy="${h}" r="${i===span-1?5:3}" fill="#1428A0"><title>${md(dt(today,i-span+1))}  ${values[i]}원</title></circle>`).join('')}
+ <defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#01428a" stop-opacity=".28"/><stop offset="1" stop-color="#01428a" stop-opacity=".01"/></linearGradient></defs>
+ ${[max,Math.round((max+min)/2),min].map(v=>`<path d="M10 ${y(v)}H${width-60}" stroke="#dcdde4"/><text x="${width-2}" y="${y(v)+5}" text-anchor="end">${v}</text>`).join('')}
+ <polygon points="10,190 ${line} ${width-70},190" fill="url(#shade)"/><polyline points="${line}" fill="none" stroke="#01428a" stroke-width="3" stroke-linejoin="round"/>
+ ${pts.map(([x,h],i)=>`<circle cx="${x}" cy="${h}" r="${i===span-1?5:3}" fill="#01428a"><title>${md(dt(today,i-span+1))}  ${values[i]}원</title></circle>`).join('')}
  <text x="10" y="216">${md(dt(today,1-span))}</text><text x="${width-70}" y="216" text-anchor="end">${md(today)}</text></svg>`;
 }
 const factors={base:'기업 연결',interest:'관심 키워드',local:'지역',history:'접촉 기록 / 메모',finance:'금융 / 외환',social:'행사 / 전시'};

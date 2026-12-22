@@ -24,7 +24,7 @@
 .highlight {display:grid;grid-template-columns:48px 1fr;gap:10px}
 .highlight>span {font-size:14px;font-variant-numeric:tabular-nums;color:var(--muted)}
 .highlight>div {border-left:3px solid var(--blue-mid);padding-left:14px}
-.highlight.niche>div {border-color:var(--gold)}
+.highlight.niche>div {border-color:var(--wine)}
 .highlight small {color:var(--blue)}
 .highlight.niche small {color:#785d24}
 .highlight b {margin:6px 0;line-height:1.45}
@@ -92,7 +92,7 @@ main:has(kit-wire) .overview-head {min-height:110px;padding-block:18px}
 }
 .account-stats{padding:0;overflow:hidden;row-gap:0}
 .account-stats :is(a,button){padding-block:21px}
-.account-stats.has-next > :first-child{background:var(--gold)}
+.account-stats.has-next > :first-child{background:var(--wine)}
 .account-stats.has-next > :first-child :is(small,b,span){color:#fff;font-weight:700}
 .brief,.quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
 .brief section{min-width:0}
@@ -105,7 +105,7 @@ main:has(kit-wire) .overview-head {min-height:110px;padding-block:18px}
 .brief summary{cursor:pointer}
 .quotes{gap:7px;margin:15px 0}
 .quotes button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;border:1px solid transparent;background:var(--wash);color:var(--muted);padding:12px 3px;border-radius:10px;font-size:13px}
-.quotes button[aria-pressed=true]{border-color:var(--blue);background:#edf2ff;color:var(--blue)}
+.quotes button[aria-pressed=true]{border-color:var(--blue);background:#eff0f3;color:var(--blue)}
 .quotes b{font-size:20px;color:var(--blue-dark)}
 @media(max-width:850px){
  .brief{grid-template-columns:1fr}

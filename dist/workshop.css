@@ -1,9 +1,9 @@
 :root {
-  --blue:#01428a; --blue-dark:#0A145A; --gold:#B4975A;
+  --blue:#01428a; --blue-dark:#01428a; --wine:#821a33;
   --ink:#1A1D20; --muted:#5A626A; --line:#E6E5E1; --bg:#F7F7F5;
   --blue-high:var(--blue); --blue-mid:#5279D6; --blue-low:#AEBDE3;
   --accent-solid:var(--blue); --accent-wash:#EEF1FA; --accent-pale:var(--blue);
-  --wash:#F5F6F9; --selected:#E9EDFA;
+  --wash:#f6f6f8; --selected:#E9EDFA;
   --gap:16px; --gutter:clamp(16px,5vw,80px);
 }
 html,body {background:var(--bg)}
@@ -41,7 +41,7 @@ h1,.overview-head h1 {font-size:clamp(34px,3.6vw,54px);font-weight:570;letter-sp
 .overview-head .btn,.page-head .btn {padding:12px 21px;font-size:15px}
 .panel,dialog,.wire-preview {
   background:var(--white);border:1px solid var(--line);border-radius:18px;
-  box-shadow:0 5px 18px #0A145A08;
+  box-shadow:0 5px 18px #01428a08;
 }
 .panel:not(.agenda) {padding:23px}
 .crm-metrics,.crm-layout,.crm-left,.crm-right {gap:var(--gap)}
@@ -49,14 +49,14 @@ h1,.overview-head h1 {font-size:clamp(34px,3.6vw,54px);font-weight:570;letter-sp
 .crm-metric,.crm-metric.metric-accent {
   background:var(--white);border-color:var(--line);gap:10px;color:var(--ink);
 }
-.crm-metric.metric-accent {position:relative;border-top:2px solid var(--gold)}
-.crm-metric.metric-accent:hover {background:#FCFAF5;border-color:var(--gold)}
+.crm-metric.metric-accent {position:relative;border-top:2px solid var(--wine)}
+.crm-metric.metric-accent:hover {background:#FCFAF5;border-color:var(--wine)}
 .crm-metric.metric-accent strong {color:var(--blue-dark)}
 .crm-metric.metric-accent strong small {color:var(--muted)}
 .crm-metric.metric-accent::after {color:var(--blue)}
 .crm-metric>span:first-child {display:flex;align-items:center;gap:9px;font-weight:570}
-.crm-metric .ico {width:29px;height:29px;padding:6px;border-radius:50%;background:rgb(20 40 160 / 4%);color:var(--blue)}
-.crm-metric:first-child .ico {background:rgb(180 151 90 / 7%);color:var(--blue-dark)}
+.crm-metric .ico {width:29px;height:29px;padding:6px;border-radius:50%;background:rgb(1 66 138 / 4%);color:var(--blue)}
+.crm-metric:first-child .ico {background:rgb(188 80 97 / 7%);color:var(--blue-dark)}
 .crm-metric strong {font-size:40px;font-weight:600}
 .crm-metric.metric-accent>span:last-child {color:var(--muted)}
 .crm-right .agenda-head {padding:22px}
@@ -72,7 +72,7 @@ dialog::backdrop {backdrop-filter:blur(7px);background:#25364952}
 }
 h1,.panel h2 {color:var(--blue-dark)}
 .foot {
-  background:var(--blue-dark);color:white;border-top:2px solid var(--gold);
+  background:var(--blue-dark);color:white;border-top:2px solid var(--wine);
   margin-inline:calc(-1 * var(--gutter));padding:22px var(--gutter);flex-wrap:wrap;
 }
 .foot b {color:white}
@@ -114,7 +114,7 @@ h1,.panel h2 {color:var(--blue-dark)}
 .sidebar nav .ico,.crm-metric .ico {stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .industry-mark .secondary,.ico .secondary {stroke:var(--blue);opacity:.4}
 .sidebar nav a[aria-current] .secondary {stroke:white;opacity:.65}
-.crm-metric:first-child .secondary {stroke:var(--gold);opacity:1}
+.crm-metric:first-child .secondary {stroke:var(--wine);opacity:1}
 
 /* Desktop workspace */
 @media (min-width: 961px) {

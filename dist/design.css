@@ -1,10 +1,10 @@
 /* Shared type and tonal hierarchy */
 :root{
-  --ink:#202533;--muted:#596174;--blue:#01428a;--blue-dark:#152d4a;
-  --blue-mid:#5071c0;--blue-low:#b7c9ef;--blue-high:var(--blue);
-  --selected:#e8efff;--accent-wash:var(--selected);--accent-solid:var(--blue);
-  --accent-pale:var(--blue);--wash:#f1f4fa;--bg:#f5f6f9;--line:#d8dce6;
-  --wine:#821a33;--rose:#bc5061;--gold:#d3a518;--panel:#fff;
+  --ink:#202533;--muted:#565865;--blue:#01428a;--blue-dark:#01428a;
+  --blue-mid:#bc5061;--blue-low:#a7aabc;--blue-high:var(--blue);
+  --selected:#eff0f3;--accent-wash:var(--selected);--accent-solid:var(--blue);
+  --accent-pale:var(--blue);--wash:#f5f5f7;--bg:#f6f6f8;--line:#dcdde4;
+  --wine:#821a33;--rose:#bc5061;--panel:#fff;
   --pad:clamp(16px,1.55vw,26px);
 }
 body{font-size:17px;line-height:1.55;font-variant-numeric:tabular-nums;letter-spacing:-.018em}
@@ -35,11 +35,11 @@ main .btn,main .btn.primary,.account-tabs a,.news-link,.brief a,.brief a:hover,.
 .disc-company,.wire-row,.wire-row b,.wire-summary,.quotes button,kit-wire,.agenda button{font-size:16px}
 .btn,.switches button{border-radius:8px}
 main .btn.primary{background:var(--wine);border-color:var(--wine)}
-main .btn.primary:hover{background:#621027;color:#fff}
+main .btn.primary:hover{background:#821a33;color:#fff}
 .btn:focus-visible,.account-stats>*:focus-visible{outline-offset:-3px}
-main .agenda button{border-color:#ccd6eb;border-left:4px solid var(--blue-mid);font-weight:650}
+main .agenda button{border-color:#dcdde4;border-left:4px solid var(--blue-mid);font-weight:650}
 .agenda .now{background:var(--selected);box-shadow:inset 0 3px var(--blue)}
-.brief .panel>h2{margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 14px;padding:15px var(--pad);border-radius:12px 12px 0 0;background:var(--selected);color:var(--blue);border-bottom-color:#d3ddf3}
+.brief .panel>h2{margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 14px;padding:15px var(--pad);border-radius:12px 12px 0 0;background:var(--selected);color:var(--blue);border-bottom-color:#dcdde4}
 .brief .panel:nth-child(2)>h2{background:#f8eaed;color:var(--wine);border-bottom-color:#eacbd1}
 .brief .panel:nth-child(2) b{color:var(--wine)}
 .brief .panel:first-child>h2{background:#eceef4;color:#41485c;border-bottom-color:#d6dae6}
@@ -49,7 +49,7 @@ main .agenda button{border-color:#ccd6eb;border-left:4px solid var(--blue-mid);f
 .quotes b{font-size:clamp(24px,2.15vw,36px)}
 #rates .rates{font-size:16px}
 .priority.high{background:var(--wine)}
-.prefs .weights input[type=range]{background-image:linear-gradient(to right,var(--blue-mid) var(--fill),#e2e8f4 var(--fill))}
+.prefs .weights input[type=range]{background-image:linear-gradient(to right,var(--blue-mid) var(--fill),#dcdde4 var(--fill))}
 .wire-head{padding:12px;flex-wrap:wrap}
 .wire-list summary{padding-block:9px}
 .wire-list time,.wire-list small,.wire-list b{font-size:13px}
@@ -57,7 +57,7 @@ main .agenda button{border-color:#ccd6eb;border-left:4px solid var(--blue-mid);f
 .wire-row .priority{font-size:14px}
 @media(min-width:761px){.day small{font-size:14px}.day{min-height:90px}}
 
-/* The next meeting earns the only gold background. */
+/* Highlight the next scheduled meeting. */
 .account-stats{gap:1px;background:#d5dbe6;border:1px solid #d5dbe6;border-radius:12px}
 .account-stats>:is(a,button),.account-stats>:first-child{
   background:white;text-align:left;align-content:space-between;gap:10px;padding:20px clamp(12px,1.3vw,26px)
@@ -71,9 +71,9 @@ main .agenda button{border-color:#ccd6eb;border-left:4px solid var(--blue-mid);f
 }
 .account-stats a:hover,.account-stats button:hover{background:var(--selected)}
 .account-stats a:hover small{color:var(--blue)}
-.account-stats.has-next>:first-child{background:var(--gold)}
-.account-stats.has-next>:first-child :is(small,b,span){color:#fff;font-weight:730;text-shadow:0 1px 3px #5138096b}
-.account-stats.has-next>:first-child:hover{background:#947738}
+.account-stats.has-next>:first-child{background:var(--wine)}
+.account-stats.has-next>:first-child :is(small,b,span){color:#fff;font-weight:730;text-shadow:0 1px 3px #821a336b}
+.account-stats.has-next>:first-child:hover{background:#821a33}
 .account-columns{grid-template-columns:minmax(0,1.22fr) minmax(0,1fr)}
 .account-tabs a{font-size:18px}
 .account-tabs a[aria-current]{color:var(--wine);border-color:var(--wine)}
@@ -95,13 +95,13 @@ main .agenda button{border-color:#ccd6eb;border-left:4px solid var(--blue-mid);f
 .balance-item b,.bridge-foot b,.fx-counterparty strong{font-size:21px;line-height:1.3}
 .balance-item .fx-bar,.flow-ratio>div,.fx-counterparty .fx-bar{height:10px;border-radius:4px}
 .balance-item:last-child i,.fx-lane:last-child .fx-bar i{background:var(--blue-mid)}
-.bridge{background:#f3f6fd;padding:20px;border-radius:12px}
+.bridge{background:#f5f5f7;padding:20px;border-radius:12px}
 .stream{color:var(--blue)}
 .stream:last-child svg{color:var(--blue-mid)}
 .stream svg{height:56px}
 .streams strong,.fx-panel .fx-company{color:white;background:var(--blue);border:0;border-radius:10px;letter-spacing:-.03em}
 .streams strong small,.fx-company small{color:var(--selected)}
-.bridge-foot{border-color:#bfcce3}
+.bridge-foot{border-color:#a7aabc}
 .bridge-foot b{color:var(--blue-dark)}
 .fx-map{gap:42px;margin:24px 0;grid-template-columns:minmax(0,1fr) minmax(110px,.41fr) minmax(0,1fr)}
 .fx-panel .fx-company{padding:18px 6px;text-align:center;display:block}
@@ -179,3 +179,23 @@ main .agenda button{border-color:#ccd6eb;border-left:4px solid var(--blue-mid);f
  .brief{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto auto}
  .brief>.panel:nth-child(3){grid-area:1/2/3/3}
 }
+
+/* Classy accents and neutral surfaces */
+:root{
+  --selected:color-mix(in srgb,#a7aabc 18%,white);
+  --wash:color-mix(in srgb,#a7aabc 10%,white);
+  --ink:color-mix(in srgb,#737687 40%,black);
+  --muted:color-mix(in srgb,#737687 78%,black);
+}
+.sidebar{--blue:#1428a0}
+@media(min-width:961px){
+  .sidebar nav a[aria-current],.sidebar nav a[aria-current]:hover{background:white;color:var(--blue)}
+  .side-foot small{color:white}
+}
+.account-stats.has-next>:first-child:hover{background:color-mix(in srgb,var(--wine) 90%,black)}
+.brief .panel:first-child>h2{background:var(--selected);color:var(--ink)}
+.brief .countries>h2{background:#01428a;color:white}
+.prefs .weights input[type=range]{background-image:linear-gradient(to right,var(--blue) var(--fill),var(--line) var(--fill))}
+.agenda .now strong,.wire-list time,.signal-note b{color:var(--blue)}
+.fx-lane:last-child h4,.wire-event,.brief .panel:nth-child(2)>h2{background:color-mix(in srgb,var(--rose) 11%,white);color:var(--wine)}
+.fx-lane:last-child .fx-counterparty{border-left-color:var(--rose)}
