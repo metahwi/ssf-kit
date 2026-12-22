@@ -206,21 +206,33 @@ function quotes(){
   return `<button data-act="currency" data-id="${code}" aria-pressed="${currency===code}">${code==='JPY'?'100 ':''}${code}/KRW <b>${last.toLocaleString('ko-KR')}</b><small>전일 ${pct>0?'+':''}${pct.toFixed(2)}%</small></button>`;
  }).join('')}</div>`;
 }
+// Pre-tax impact of a 5% increase, KRW millions, 2025 consolidated statements.
+const fxSensitivity={
+ '005930':{USD:435059,EUR:62325,source:'https://images.samsung.com/is/content/samsung/assets/global/ir/docs/2025_con_quarter04_all.pdf'},
+ '005380':{USD:169797,EUR:117527,JPY:-1745,source:'https://www.hyundai.com/content/dam/hyundai/ww/en/images/company/investor-relations/financial-Information/report-en/2025/2025-q4-consolidated-audit-report-en.pdf'}
+};
 function exposure(){
  const delta=rates[currency].at(-1)-rates[currency].at(-span);
  const [,asset,debt]=semFx.find(([code])=>code===currency);
  const balances=[{id:'sem',net:asset-debt}];
+ for(const [id,data] of Object.entries(fxSensitivity)){
+  if(data[currency]!=null)balances.push({id,net:data[currency]});
+ }
  if(currency==='USD')for(const c of companies){
   if(c.asset!=null&&c.liability!=null)balances.push({id:c.id,net:c.asset-c.liability});
  }
- const group=(sign,label)=>{
-  const links=balances.filter(c=>c.net*sign>0).map(c=>`<a class="company-link" href="#filings/${c.id==='sem'?'overview/sem/'+currency:'overview/'+c.id}">${c.id==='sem'?'삼성전기':esc(publicFirm(c.id).name)}</a>`);
-  return links.length?`<div class="${sign<0?"debt":"asset"}"><strong>${label}</strong>${links.join('')}</div>`:'';
+ const group=sign=>{
+  const label=!delta?(sign>0?'외화 순자산':'외화 순부채'):sign>0?'환산이익 예상':'환산손실 예상';
+  const links=balances.filter(c=>c.net*(Math.sign(delta)||1)*sign>0).map(({id})=>
+   `<a class="company-link" href="#filings/overview/${id}/${currency}">${esc(directory.find(c=>c.id===id).name)}</a>`);
+  if(!links.length)return '';
+  const extra=links.length-2;
+  return `<div class="${sign<0?'debt':'asset'}"><strong>${label}</strong>${links.slice(0,2).join('')}
+   ${extra>0?`<details class="fx-extra"><summary aria-label="${label} 기업 ${extra}곳 펼치기 또는 접기">+${extra}<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></summary>${links.slice(2).join('')}</details>`:''}</div>`;
  };
  return `<section class="panel exposure"><h2>${currency} 환율 영향 <span>${span}일간 ${Math.abs(delta)}원 ${delta>0?'상승':delta<0?'하락':'보합'}</span></h2>
- <article>${group(1,'자산이 더 많은 기업'+(delta>0?' / 원화 가치 증가':delta<0?' / 원화 가치 감소':''))}
- ${group(-1,'부채가 더 많은 기업'+(delta>0?' / 상환 부담 증가':delta<0?' / 상환 부담 감소':''))}</article>
- <small>결산일 기준 / 환헤지 제외</small></section>`;
+ <article>${group(1)}${group(-1)}</article>
+ <small>결산일 잔액 및 공시 민감도 기준${currency==='USD'?' / 모의 기업 포함':''}</small></section>`;
 }
 function dashboard(){
  const picks=ranked('').filter(x=>x.kind!=='뉴스'&&!ended(x)&&x.points);
@@ -432,6 +444,15 @@ function profileCharts(c){
  return financial+`<div class="profile-mix ${panels.length===2?'evidence-grid':''}">${panels.join('')}</div>`;
 }
 function fxReport(c){
+ const data=fxSensitivity[c.id];
+ if(data){
+  const rows=Object.entries(data).filter(([key])=>key!=='source').map(([code,amount])=>
+   `<h3>${code}</h3><div class="firm-kpi">${[-5,-1,1,5].map(n=>{
+    const impact=amount*n/500;
+    return `<div>${Math.abs(n)}% ${n>0?'상승':'하락'}<strong>${impact>0?'+':''}${fmtPeer(impact)}</strong>억 원</div>`;
+   }).join('')}</div>`).join('');
+  return panel('환율 변동 영향',`<small>2025년 말 연결 세전손익 / 1%는 5% 공시값 비례 추정</small>${rows}`,`<a class="company-link" href="${data.source}" target="_blank" rel="noopener">공시 원문</a>`);
+ }
  const sem=c.id==='sem';
  const asset=sem?semFx[0][1]/100000:c.asset==null?null:Number(c.asset);
  const debt=sem?semFx[0][2]/100000:c.liability==null?null:Number(c.liability);

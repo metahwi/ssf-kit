@@ -107,3 +107,8 @@
 .visit-map>div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .visit-map a,.event-preview h2 small{color:var(--blue);font-size:15px;text-decoration:underline}
 .visit-map iframe{border:0;width:100%;height:clamp(140px,24vh,215px);border-radius:10px}
+.exposure .fx-extra{display:contents}
+.exposure .fx-extra summary{display:inline-flex;align-items:center;gap:4px;cursor:pointer;padding:9px 12px;border:1px solid #25385324;border-radius:8px;background:#ffffff80;font-weight:650;list-style:none}
+.exposure .fx-extra summary::-webkit-details-marker{display:none}
+.exposure .fx-extra[open] summary svg{transform:rotate(180deg)}
+.exposure .fx-extra[open] .company-link{margin:3px}
