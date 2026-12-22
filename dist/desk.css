@@ -90,3 +90,5 @@ main:has(kit-wire) .overview-head {min-height:110px;padding-block:18px}
  .account-head .actions button {flex:1;padding-inline:4px;white-space:nowrap}
  .picker h1 {font-size:28px}
 }
+.account-stats.has-next a:first-child b,
+.account-stats.has-next a:first-child small {color:var(--gold)}

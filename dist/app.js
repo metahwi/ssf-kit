@@ -130,7 +130,8 @@ function fit(x,id){
  hits.finance=x.kind==='지표'||/달러|환율|금리|외환|금융/.test(text);
  hits.social=x.kind==='행사';
  const keys=Object.keys(hits).filter(k=>hits[k]&&w[k]);
- const points=keys.reduce((n,k)=>n+w[k],0);
+ const total=Object.keys(factors).reduce((n,k)=>n+w[k],0);
+ const points=10*keys.reduce((n,k)=>n+w[k],0)/total;
  return {id,points,why:keys.map(k=>factors[k]+(hits[k]===true?'':' ('+hits[k]+')')+' +'+w[k]).join(' · ')};
 }
 function ranked(scope){
@@ -139,13 +140,13 @@ function ranked(scope){
   return {...x,matches,points:matches[0]?.points||0};
  }).sort((a,b)=>Number(ended(a))-Number(ended(b))||b.points-a.points||(ended(a)?b.date.localeCompare(a.date):a.date.localeCompare(b.date)));
 }
-const score=x=>`<b class="priority ${x.points>=5?'high':''}">${x.points}점</b>`;
+const score=x=>`<b class="priority ${x.points>=5?'high':''}">${x.points.toFixed(1)}</b>`;
 function preferences(){
  const id=signalCompany||'all', w=rules(id);
  return `<details class="prefs panel" ${location.hash==="#signals/settings"?"open":""}><summary>추천 설정 · ${signalCompany?name(id)+(state.preferences?.[id]?' 개별 설정':' (전체 기본값)'):'전체 기본값'}</summary>
  <form id="weights"><div class="weights">${Object.entries(factors).map(([k,label])=>`<label>${label}<select name="${k}">${['끄기','낮음 +1','보통 +2','높음 +3'].map((t,i)=>option(i,t,w[k])).join('')}</select></label>`).join('')}</div>
  <label>관심 지역<input name="regions" maxlength="120" placeholder="서울, 부산, 라스베이거스" value="${esc(w.regions)}"></label>
- <p class="hint">기업 연결, 관심 키워드, 지역, 기록 중 하나 이상 일치하면 금융·행사 가점을 더합니다. 접촉 기록은 자료 태그와 주요 주제어로 대조합니다. 5점 이상인 예정 행사와 지표는 ‘주목 행사’에 모으며 전체 목록에는 가장 높은 기업 점수를 표시합니다.</p>
+ <p class="hint">기업 연결, 관심 키워드, 지역, 기록 중 하나 이상 일치하면 금융·행사 가점을 더합니다. 접촉 기록은 자료 태그와 주요 주제어로 대조합니다. 일치한 가중치의 합을 전체 가중치의 합으로 나눠 10점 만점으로 환산합니다. 5.0 이상인 예정 행사와 지표는 ‘주목 행사’에 모으며 전체 목록에는 가장 높은 기업 점수를 표시합니다.</p>
  <div class="actions"><button class="btn primary">${signalCompany?name(id)+'에 적용':'전체 기본값 저장'}</button>${signalCompany?'<button type="button" class="btn" data-act="inherit">전체 기본값 사용</button>':'<label><input type="checkbox" name="overwrite"> 기업별 설정도 덮어쓰기</label>'}</div></form></details>`;
 }
 function weekly(){
@@ -276,7 +277,7 @@ function clientsPage(){
  <div class="actions">${button('+ 일정','new-event')}${button('+ 메모','new-note')}${button('+ 접촉 기록','new-log','primary')}</div></div>
  <nav class="account-tabs" aria-label="기업 프로필">${Object.entries(profileTabs).map(([key,label])=>`<a href="${route(key)}" ${key===section?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
  function overview(){
-  return `<div class="account-stats">
+  return `<div class="account-stats ${upcoming.length?'has-next':''}">
    ${card('다음 일정',upcoming.length?md(upcoming[0].date)+' '+(upcoming[0].time||'시간 미정'):'일정 없음',upcoming[0]?.title||'새 일정을 등록하세요','activity')}
    ${card('최근 접촉',last?.date||'기록 없음',last?[last.kind,last.owner].filter(Boolean).join(' · '):'접촉 기록을 추가하세요','activity')}
    ${card('USD 순잔액',balance,real?'2025년 말 · 원화 환산':c.period+' · '+c.scope,'disclosure')}
@@ -312,7 +313,7 @@ function clientsPage(){
  return `<div class="account">${header}${({overview,disclosure,activity,news})[section]()}<p class="hint">기록은 이 브라우저에만 저장됩니다. 실제 고객 정보나 민감한 내용은 입력하지 마세요.</p></div>`;
 }
 function evidence(item){
- return item.matches.map(m=>`<p>${profileLink(m.id)} · ${m.points}점<br>${esc(m.why)}</p>`).join('')||'<p>현재 설정과 일치하는 기업이 없습니다.</p>';
+ return item.matches.map(m=>`<p>${profileLink(m.id)} · ${m.points.toFixed(1)}<br>${esc(m.why)}</p>`).join('')||'<p>현재 설정과 일치하는 기업이 없습니다.</p>';
 }
 function signalBody(){
  const hits=ranked(signalCompany).filter(x=>
