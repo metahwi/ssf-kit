@@ -81,3 +81,5 @@ GitHub 푸시 후 Vercel에서 **Add New → Project → Import Git Repository**
 - 달러 환노출 탭은 별도 모의 자료입니다. 결산일 순노출액과 기간 수취액 및 지급액을 합산하지 않습니다.
 
 기업별 실적 추이는 네이버 금융 연간 확정 실적 202312, 202412, 202512를 사용합니다. 업종 내 순위는 KIT에 수록된 같은 업종 기업의 해당 지표를 내림차순으로 집계합니다. 상세 화면의 상장사 로고는 네이버 금융의 종목 이미지(https://ssl.pstatic.net/imgstock/fn/real/logo/png/stock/Stock{종목코드}.png)입니다.
+
+[기업 공시 프로필 구성 및 데이터 가이드](COMPANY_PROFILES.md)

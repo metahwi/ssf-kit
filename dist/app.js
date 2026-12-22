@@ -55,7 +55,27 @@ const profileLink=id=>active==='clients'&&clientId===id?esc(name(id)):`<a class=
 const completionLabel=r=>r.kind==='미팅'?'방문 완료':'완료';
 const completionButton=r=>button(r.done?'완료 취소':completionLabel(r),'toggle-done',r.done?'completed':'',r.id);
 const eventRow=r=>`<div class="desk-row"><div>${active==='clients'?'':profileLink(r.company)}<button class="row-title" data-act="edit-event" data-id="${esc(r.id)}">${esc(r.title)}</button><small>${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${r.done?completionLabel(r):esc(r.kind)}</small>${active==='clients'&&r.note?`<p>${esc(r.note)}</p>`:''}</div><div class="actions">${r.kind==='미팅'?`<a class="btn" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(r.id)}">미팅 준비</a>`:''}${completionButton(r)}${button('편집','edit-event','',r.id)}</div></div>`;
-const directory=[...window.KIT_ANNUAL.map(c=>({...c,id:c.code==='009150'?'sem':c.code,profile:c.market+" / "+c.code})),...companies];
+// Fictional scenarios are isolated from the listed-company data and rankings.
+const sampleAccounts={
+ c1:[[4310,318,238,9,89,104],[4870,402,311,11,83,113],[5430,471,356,12,79,124]],
+ c2:[[3600,195,131,7,115,76],[3850,207,148,8,108,86],[3720,178,108,6,121,78]],
+ c3:[[2980,127,72,5,143,69],[3230,93,46,3,152,62],[3510,164,99,6,137,74]],
+ c4:[[2830,148,112,7,105,92],[3140,214,159,9,92,106],[3290,225,166,9,96,109]],
+ c5:[[1880,103,78,6,81,95],[2040,137,98,8,78,105],[2280,148,106,8,76,111]]
+};
+function reportData(c){
+ const years={};
+ for(const year of [2023,2024,2025]){
+  let row=c[year];
+  if(!c.code){
+   const [매출액,영업이익,당기순이익,ROE,부채비율,당좌비율]=sampleAccounts[c.id][year-2023];
+   row={매출액,영업이익,당기순이익,영업이익률:100*영업이익/매출액,ROE,부채비율,당좌비율};
+  }
+  years[year]={...row,순이익률:row.매출액?100*row.당기순이익/row.매출액:null};
+ }
+ return {...c,...years};
+}
+const directory=[...window.KIT_ANNUAL.map(c=>({...c,id:c.code==='009150'?'sem':c.code,profile:c.market+" / "+c.code})),...companies].map(reportData);
 const industries=[...new Set(directory.map(c=>c.sector))];
 const favoritesKey='kit-public-favorites';
 const favorites=new Set();
@@ -263,7 +283,7 @@ function semCase(){
  const [first,second]=semSales.map(([,,n])=>100*n/total);
  const source=(p,l)=>`<a href="${semPdf}#page=${p}" target="_blank" rel="noopener noreferrer">${l}</a>`;
  return `<div class="evidence">
-  <section class="panel evidence-intro"><div><div><p class="eyebrow">공개 자료 / 전자부품</p><h2>삼성전기</h2><p>컴포넌트, 패키지 기판, 카메라 모듈을 제조해 판매합니다.</p></div></div><span class="badge">2025년 연결 감사보고서</span></section>
+
   <div class="evidence-grid">
   <section class="panel"><div class="panel-h"><h2>사업부문별 매출</h2>${source(37,'주석 3')}</div>
    <div class="sales-lead"><div class="sales-ring" aria-hidden="true" style="--first:${first}%;--second:${first+second}%"><span>2025년</span></div>
@@ -285,13 +305,6 @@ function semCase(){
   <details class="evidence-table"><summary>원문 수치와 자산과 부채 차이 계산 보기  단위 천 원</summary><div class="scroll"><table class="table"><thead><tr><th>통화</th><th>외화 자산</th><th>외화 부채</th><th>자산과 부채 차이</th></tr></thead><tbody>${semFx.map(([c,x,y])=>`<tr><th scope="row">${c}</th><td>${koNum(x)}</td><td>${koNum(y)}</td><td>${koNum(y===null?null:x-y)}</td></tr>`).join('')}</tbody></table></div></details>
   </section>
  </div>`;
-}
-function companyDetail(c){
- if(!c)return empty('검색 조건에 맞는 기업이 없어요.');
- return `<div class="panel-h"><h2>${esc(c.name)}  USD 잔액</h2><span class="badge">${c.sector}</span></div>
- <p class="hint">${c.period} 기준  ${c.scope}</p>
- ${balanceView('USD',c.asset,c.liability,n=>koNum(Number(n))+'백만 USD')}
- `;
 }
 let peerMode='annual',metric='영업이익률',shock=5;
 const financialMetrics=['매출액','영업이익','영업이익률','매출 증가율','영업이익 증감','당기순이익','ROE','부채비율','당좌비율'];
@@ -364,14 +377,15 @@ function peerView(){
 }
 const reportYears=[2023,2024,2025];
 let reportMetric='매출액';
-const reportUnit=k=>/[률율]$|ROE/.test(k)?'%':'억 원';
+const reportUnit=k=>['EPS','BPS','주당배당금'].includes(k)?'원':['PBR','PER'].includes(k)?'배':/[률율]$|ROE/.test(k)?'%':'억 원';
+const trendKeys=['매출액','영업이익','당기순이익','영업이익률','순이익률','ROE','부채비율','당좌비율'];
 function performance(c){
  const k=reportMetric,unit=reportUnit(k);
  const values=reportYears.map(y=>c[y][k]);
  const bottom=Math.min(...values,0),top=Math.max(...values,0);
  const y=v=>108-88*(v-bottom)/(top-bottom||1);
  const points=values.map((v,i)=>[50+i*125,y(v)]);
- const peers=directory.filter(d=>d.code&&d.sector===c.sector).sort((a,b)=>b[2025][k]-a[2025][k]);
+ const peers=directory.filter(d=>Boolean(d.code)===Boolean(c.code)&&d.sector===c.sector).sort((a,b)=>b[2025][k]-a[2025][k]);
  const low=Math.min(0,...peers.map(d=>d[2025][k]));
  const high=Math.max(0,...peers.map(d=>d[2025][k]));
  const position=value=>100*(value-low)/(high-low||1);
@@ -379,30 +393,46 @@ function performance(c){
  const dots=points.map(([x,h],i)=>`<circle cx="${x}" cy="${h}" r="4" fill="white" stroke="var(--blue)" stroke-width="2"/>
  <text x="${x}" y="${h-10}">${fmtPeer(values[i])}</text><text x="${x}" y="138">${reportYears[i]}</text>`).join('');
  return `<section class="panel performance"><div class="panel-h"><h2>실적 추이</h2>
- <select aria-label="분석 지표" id="report-metric">${Object.keys(c[2025]).map(key=>option(key,key,k)).join('')}</select></div>
+ <select aria-label="분석 지표" id="report-metric">${trendKeys.map(key=>option(key,key,k)).join('')}</select></div>
  <div class="performance-grid"><div><small>${k} / ${unit}</small>
  <svg viewBox="0 0 350 150" role="img" aria-label="${reportYears.map((yr,i)=>yr+'년 '+fmtPeer(values[i])+unit).join(', ')}">
  <path d="M25 ${y(0)}H325" stroke="#bccad9" stroke-dasharray="4 3"/>
  <polyline points="${points.join(' ')}" stroke="var(--blue)" stroke-width="2.8" fill="none"/>${dots}</svg></div>
- <div><small>${c.sector} / 수록 ${peers.length}개사 중 ${rank}위</small>
+ <div><small>${c.sector} / ${peers.length>1?'수록 '+peers.length+'개사 중 '+rank+'위':'비교 대상 없음'}</small>
  ${peers.map(d=>`<div class="sector-rank ${d.id===c.id?'mine':''}"><span>${d.name}</span><b>${fmtPeer(d[2025][k])}${unit}</b><i style="--zero:${position(0)}%"><i style="margin-left:${position(Math.min(0,d[2025][k]))}%;width:${Math.abs(position(d[2025][k])-position(0))}%"></i></i></div>`).join('')}</div></div></section>`;
 }
-function publicDetail(c){
- const head=`<section class="panel firm-summary"><header>${c.code?`<img width="46" height="46" src="assets/logos/${c.code}.png" alt="">`:''}<div><h2>${c.name}</h2><small>${c.sector} / ${c.profile}</small></div><small>${c.code?'2025년 결산':c.period}</small></header>`;
- if(!c.code){
-  const [received,paid]=window.KIT_FLOWS.usd(c.id);
-  const cards=[['USD 자산',c.asset],['USD 부채',c.liability],['순노출액',c.asset==null||c.liability==null?null:c.asset-c.liability],['순수취액',received==null||paid==null?null:received-paid]];
-  return head+`<div class="firm-kpi">${cards.map(([title,v])=>`<div>${title}<strong>${fmtPeer(v)}</strong>백만 USD</div>`).join('')}</div></section>`+window.KIT_FLOWS.render(c)+panel('외화 자산과 부채',companyDetail(c));
- }
- const cards=['매출액','영업이익','당기순이익','영업이익률'].map(k=>{
-  const delta=c[2025][k]-c[2024][k],pct=reportUnit(k)==='%';
-  return `<div>${k}<strong>${fmtPeer(c[2025][k])}<small>${reportUnit(k)}</small></strong><small>전년 대비 ${delta>0?'+':''}${fmtPeer(delta)}${pct?'%p':'억 원'}</small></div>`;
+function fxReport(c){
+ const sem=c.id==='sem';
+ const asset=sem?semFx[0][1]/100000:c.asset==null?null:Number(c.asset);
+ const debt=sem?semFx[0][2]/100000:c.liability==null?null:Number(c.liability);
+ const net=asset==null||debt==null?null:asset-debt;
+ const ratio=net==null?null:percent(Math.abs(net),asset+debt);
+ const unit=sem?'억 원':'백만 USD';
+ const summary=net==null?'<p class="hint">수록 자료에 달러 자산과 부채 금액이 없습니다.</p>':
+ `<small>${sem?'2025-12-31 연결':c.period+' '+c.scope} / ${unit}</small>
+ <div class="firm-kpi">${[['달러 자산',asset],['달러 부채',debt],['순노출액',net],['환노출 비율',ratio]].map(([label,v])=>`<div>${label}<strong>${fmtPeer(v)}${label==='환노출 비율'&&v!=null?'%':''}</strong></div>`).join('')}</div>
+ <details><summary>환율 변동 영향</summary><p>환노출 비율은 달러 자산과 부채 합계 대비 차액의 절댓값입니다.</p>
+ <div class="firm-kpi">${[-5,-1,1,5].map(n=>`<div>${Math.abs(n)}% ${n>0?'상승':'하락'}<strong>${fmtPeer(net*n/100)}</strong>${unit}${sem?'':' 환산'}</div>`).join('')}</div><small>잔액 고정 / 헤지와 세금 제외</small></details>`;
+ return panel('달러 환노출',summary);
+}
+function annualReport(c){
+ const keys=[...trendKeys,'유보율','EPS','BPS','PER','PBR','주당배당금'];
+ const metrics=keys.filter(k=>reportYears.some(y=>c[y][k]!=null)).map(k=>{
+  const unit=reportUnit(k),delta=c[2025][k]==null||c[2024][k]==null?null:c[2025][k]-c[2024][k];
+  return `<tr><th scope="row">${k}</th>${reportYears.map(y=>`<td>${c[y][k]==null?'—':fmtPeer(c[y][k])+unit}</td>`).join('')}<td>${delta==null?'—':(delta>0?'+':'')+fmtPeer(delta)+(unit==='%'?'%p':unit)}</td></tr>`;
  }).join('');
- const metrics=Object.keys(c[2025]).map(k=>`<tr><th>${k}</th>${reportYears.map(y=>`<td>${fmtPeer(c[y][k])}${reportUnit(k)}</td>`).join('')}</tr>`).join('');
- return head+`<div class="firm-kpi">${cards}</div></section>`+performance(c)+
- (c.id==='sem'?semCase():'')+
- panel('연간 재무지표',`<div class="scroll"><table class="table"><thead><tr><th>지표</th>${reportYears.map(y=>`<th>${y}년</th>`).join('')}</tr></thead><tbody>${metrics}</tbody></table></div>
- <a class="company-link" target="_blank" rel="noopener" href="https://m.stock.naver.com/domestic/stock/${c.code}/finance">네이버 금융 재무제표</a>`);
+ return panel('연간 재무지표',`<div class="scroll"><table class="table"><thead><tr><th>지표</th>${reportYears.map(y=>`<th>${y}년</th>`).join('')}<th>전년 대비</th></tr></thead><tbody>${metrics}</tbody></table></div>`);
+}
+function publicDetail(c){
+ const logo=c.code?`<img width="46" height="46" src="assets/logos/${c.code}.png" alt="">`:'';
+ const cards=trendKeys.slice(0,4).map(k=>{
+  const delta=c[2025][k]-c[2024][k],unit=reportUnit(k);
+  return `<div>${k}<strong>${fmtPeer(c[2025][k])}<small>${unit}</small></strong><small>전년 대비 ${delta>0?'+':''}${fmtPeer(delta)}${unit==='%'?'%p':unit}</small></div>`;
+ }).join('');
+ const source=c.code?`<a class="company-link" target="_blank" rel="noopener" href="https://m.stock.naver.com/domestic/stock/${c.code}/finance">네이버 금융 재무제표</a>`:'모의 자료';
+ const summary=`<section class="panel firm-summary"><header>${logo}<div><h2>${c.name}</h2><small>${c.sector} / ${c.profile}</small></div><small>2025년 결산 / ${source}</small></header><div class="firm-kpi">${cards}</div></section>`;
+ const detail=c.id==='sem'?semCase():window.KIT_FLOWS.render(c);
+ return summary+performance(c)+annualReport(c)+fxReport(c)+detail;
 }
 function publicRow(c){
  const saved=favorites.has(c.id);

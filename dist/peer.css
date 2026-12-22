@@ -70,3 +70,10 @@
 .sector-rank>i{position:relative}
 .sector-rank>i:after{content:"";position:absolute;left:var(--zero);top:-2px;height:10px;border-left:1px solid #677994}
 @container firm (max-width:330px){.firm-kpi strong small{display:block;margin:0}.firm-kpi strong{font-size:18px}}
+.filing-main>.panel{min-width:0}
+.filing-main .scroll{overflow:auto}
+.filing-main .table :is(th,td){white-space:nowrap;text-align:right;padding:12px}
+.filing-main .table th:first-child{position:sticky;left:0;background:white;text-align:left}
+.filing-main .table td:last-child{background:var(--wash)}
+.filing-main .firm-kpi+details{margin-top:16px}
+.filing-main .firm-kpi+details summary{cursor:pointer;font-weight:600}
