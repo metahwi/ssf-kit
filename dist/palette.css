@@ -142,7 +142,7 @@
 [data-palette=jang] .overview-head h1{color:white;margin:0}
 [data-palette=jang] main .overview-head .btn.primary{background:#003cdc;color:white;border:1px solid #ffffff80}
 :root[data-palette=jang] .account-stats.has-next>:first-child{background:linear-gradient(115deg,#21d5ff,#50ffc8)}
-[data-palette=jang] .kh-checks i i,[data-palette=jang] .fx-bar i{background:linear-gradient(90deg,#003cdc,#21d5ff)}
+[data-palette=jang] .kh-checks i i{background:linear-gradient(90deg,#003cdc,#21d5ff)}
 @media(max-width:720px){
  :root[data-palette=jang] main:has(kit-wire) .overview-head{margin:14px 0;min-height:112px;gap:10px;background:linear-gradient(110deg,#003cdc 35%,#21d5ff 90%,#50ffc8)}
 }
@@ -188,22 +188,24 @@
 /* Jang: pair each direction with the same hue from totals to counterparties. */
 :root[data-palette=jang] #main{
  --mint:#50ffc8;
- --paid:linear-gradient(100deg,#fcfbb8,#eeed79);
+ --paid:#e6da62;
+ --received:#38b9cb;
  & .fx-summary>div:first-child,& .fx-lane:first-child h4{border-top:4px solid var(--accent)}
  & .fx-summary>div:nth-child(2),& .fx-lane:last-child h4{border-top:4px solid #eeed79}
  & .fx-summary>div:last-child{background:#eff5ff}
  & .fx-summary strong,& .fx-counterparty strong,& .fx-panel h2{color:#202936}
  & .flow-ratio>div,& .fx-lane:last-child .fx-bar i,& .fx-company:after{background:var(--paid)}
- & .flow-ratio i,& .fx-lane:first-child .fx-bar i,& .fx-company:before{background:linear-gradient(90deg,#003cdc,#21d5ff)}
+ & .flow-ratio i{background:linear-gradient(90deg,#336bea,var(--received))}
+ & .fx-lane:first-child .fx-bar i,& .fx-company:before{background:var(--received)}
  & .flow-ratio>div,& .fx-bar{box-shadow:0 0 0 1px #17274317}
  & .fx-lane:first-child .fx-counterparty{border-left:4px solid var(--accent)}
  & .fx-lane:last-child .fx-counterparty{border-left:4px solid #eeed79}
- & .bridge{background:linear-gradient(115deg,#102657,#0c1c41);color:white}
- & .bridge .stream,& .bridge-foot b{color:white}
- & .bridge small,& .bridge-foot{color:#deebff;border-color:#ffffff40}
- & .streams strong{background:#ffffff16;box-shadow:inset 0 0 0 1px #ffffff55}
- & .stream:first-child svg{color:var(--accent)}
- & .stream:last-child svg{color:var(--notice)}
+ & .bridge{background:#f2f7fc;border:1px solid #dfe9f3;color:#202936}
+ & .bridge .stream,& .bridge-foot b,& .streams strong{color:#202936}
+ & .bridge small,& .bridge-foot{color:#51637a;border-color:#d6e1ed}
+ & .streams strong{background:white;box-shadow:inset 0 0 0 1px #d6e1ed}
+ & .stream:first-child svg{color:var(--received)}
+ & .stream:last-child svg{color:var(--paid)}
 
  & .agenda .now,& .day.today:not([aria-pressed=true]){
   background:#e2fff5;box-shadow:inset 0 4px var(--mint),inset 0 0 0 1px #50d8b2;
