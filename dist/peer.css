@@ -84,3 +84,12 @@
 .mix-line>div{position:relative;width:100%;height:8px;border-radius:3px;background:#edf2f7;overflow:hidden}
 .mix-line i,.mix-line em{position:absolute;height:100%;border-radius:3px}
 .mix-line em{width:1px;background:#55667b}
+.fx-impact{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.fx-impact small,.fx-sim small{color:var(--muted)}
+.sim-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:16px;margin:16px 0}
+.sim-fields input{display:block;width:100%;margin-top:8px}
+.fx-sim .fx-controls{align-items:center;gap:12px}
+.fx-sim select{width:auto}
+.operating .streams,.fx-sim .streams{overflow-wrap:anywhere}
+.operating .stream,.fx-sim .stream{min-width:0}
+.operating .firm-kpi strong,.fx-sim .fx-summary strong{overflow-wrap:anywhere}

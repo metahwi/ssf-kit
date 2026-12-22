@@ -10,12 +10,15 @@ const cases={
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=new Intl.NumberFormat('ko-KR');
 const sum=rows=>rows.every(([,,v])=>v!==null)?rows.reduce((n,[,,v])=>n+v,0):null;
-function flowBridge(i,o,company,code){
+function flowBridge(i,o,company,code,profit=null){
  if(i===null||o===null||!Math.max(i,o))return '';
  const peak=Math.max(i,o),offset=Math.min(i,o);
  const arrow=(amount,label)=>`<div class="stream"><span>${label}  ${nf.format(amount)}</span>
  <svg viewBox="0 0 200 54" preserveAspectRatio="none" aria-hidden="true">
  <path fill="currentColor" d="M0 ${27-20*amount/peak} H174 V${27-26*amount/peak} L200 27 L174 ${27+26*amount/peak} V${27+20*amount/peak} H0Z"/></svg></div>`;
+ if(profit!==null)return `<div class="bridge">
+ <div class="streams">${arrow(i,'매출')}<strong>${esc(company.name)}<small>억 원</small></strong>${arrow(o,'영업비용')}</div>
+ <div class="bridge-foot">${[['영업비용률',100*o/i],['영업이익률',100*profit/i],['순이익률',company[2025].순이익률]].map(([label,v])=>`<span>${label}<b>${nf.format(v)}%</b></span>`).join('')}</div></div>`;
  return `<div class="bridge">
  <div class="streams">${arrow(i,'수취')}<strong>${esc(company.name)}<small>백만 ${code}</small></strong>${arrow(o,'지급')}</div>
  <div class="bridge-foot"><span>서로 상쇄되는 금액 <b>${nf.format(offset)}백만 ${code}</b></span>
@@ -23,8 +26,8 @@ function flowBridge(i,o,company,code){
  <span>잔여 ${i>=o?'수취':'지급'} <b>${nf.format(Math.abs(i-o))}백만 ${code}</b></span></div>
  <small>결제일이 같을 때 기준</small></div>`;
 }
-function detail(company,code){
- const [profile,series]=cases[company.id], [incoming,outgoing]=series[code], i=sum(incoming),o=sum(outgoing);
+function detail(company,code,source=cases[company.id]){
+ const [profile,series]=source, [incoming,outgoing]=series[code], i=sum(incoming),o=sum(outgoing);
  const undisclosed=[...incoming,...outgoing].every(r=>r[2]===null);
  const peak=Math.max(1,...[...incoming,...outgoing].map(r=>r[2]??0));
  const money=n=>n===null?'—':nf.format(n)+' <small>백만 '+code+'</small>';
@@ -41,8 +44,39 @@ function detail(company,code){
   ${flowBridge(i,o,company,code)}<p class="flow-insight">${insight}</p>`;
  return `${summary}<div class="fx-map">${lane(incoming,false)}<div class="fx-company"><b>${esc(company.name)}</b><small>${code}</small></div>${lane(outgoing,true)}</div><p class="fx-profile"><strong>사업 구조</strong> ${esc(profile)}</p>`;
 }
+const topics={
+ 바이오:['의약품 수출','원료와 기술료'],반도체:['반도체와 장비 수출','장비와 소재 수입'],
+ 식품:['해외 판매','곡물과 포장재'],엔터테인먼트:['해외 공연과 음원 정산','현지 공연 제작비'],
+ 이차전지:['배터리와 소재 수출','광물과 원재료'],자동차:['완성차 수출','부품과 물류비'],
+ 전력기기:['해외 프로젝트 대금','구리와 부품'],전자부품:['부품 수출','소재와 장비'],
+ 화학:['화학제품 수출','원료 수입']
+};
+function scenario(c){
+ const labels=topics[c.sector]||['외화 매출','외화 매입'];
+ return `<section class="panel fx-panel fx-sim" data-name="${esc(c.name)}">
+ <div class="fx-header"><h2>외화 수급 흐름</h2><span class="badge">시뮬레이션</span></div>
+ <div class="fx-controls"><select aria-label="수급 통화">${['USD','EUR','JPY','CNY'].map(k=>`<option>${k}</option>`).join('')}</select><span>단위 백만</span></div>
+ <div class="sim-fields">${labels.map((label,i)=>`<label>${i?'지급':'수취'} <small>예시 / ${label}</small><input type="number" min="0" step="any" inputmode="decimal" placeholder="금액 입력"></label>`).join('')}</div>
+ <div class="fx-detail" aria-live="polite"></div></section>`;
+}
+document.addEventListener('input',e=>{
+ const box=e.target.closest('.fx-sim');
+ if(!box)return;
+ const values=Array.from(box.querySelectorAll('input'),x=>x.valueAsNumber);
+ const code=box.querySelector('select').value;
+ const rows=values.map((v,i)=>[[i?'지급 합계':'수취 합계','입력액',v]]);
+ box.querySelector('.fx-detail').innerHTML=values.every(v=>Number.isFinite(v)&&v>=0)?
+ detail({name:box.dataset.name},code,['입력한 수취액과 지급액 기준',{[code]:rows}]):'';
+});
+function operating(c){
+ const {매출액,영업이익}=c[2025];
+ return `<section class="panel operating"><div class="panel-h"><h2>매출과 영업비용</h2><small>2025년 / 억 원</small></div>
+ ${flowBridge(매출액,매출액-영업이익,c,'',영업이익)}
+ <div class="firm-kpi">${[['매출액',매출액],['영업비용',매출액-영업이익],['영업이익',영업이익],['당기순이익',c[2025].당기순이익]].map(([k,v])=>`<div>${k}<strong>${nf.format(v)}</strong><small>전년 대비 ${nf.format(v-(k==='영업비용'?c[2024].매출액-c[2024].영업이익:c[2024][k]))}억 원</small></div>`).join('')}</div></section>`;
+}
 function render(c){
- if(!c||!cases[c.id])return '';
+ if(!c)return '';
+ if(!cases[c.id])return scenario(c);
  const codes=Object.keys(cases[c.id][1]);
  return `<section class="panel fx-panel" data-fx-company="${esc(c.id)}" data-fx-name="${esc(c.name)}"><div class="fx-header"><div><h2>${esc(c.name)}  외화 수급 흐름</h2></div><span class="badge">2026년</span></div><div class="fx-controls" role="group" aria-label="조회 통화">${codes.map((k,i)=>`<button class="btn" type="button" data-fx-code="${k}" aria-pressed="${i===0}">${k}</button>`).join('')}</div><div class="fx-detail" aria-live="polite">${detail(c,codes[0])}</div></section>`;
 }
@@ -53,5 +87,5 @@ document.addEventListener('click',e=>{
  p.querySelectorAll('[data-fx-code]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
  p.querySelector('.fx-detail').innerHTML=detail({id,name},b.dataset.fxCode);
 });
-window.KIT_FLOWS={render,usd:id=>cases[id][1].USD.map(sum)};
+window.KIT_FLOWS={render,operating,scenario,usd:id=>cases[id][1].USD.map(sum)};
 })();

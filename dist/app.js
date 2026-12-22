@@ -438,12 +438,15 @@ function fxReport(c){
  const net=asset==null||debt==null?null:asset-debt;
  const ratio=net==null?null:percent(Math.abs(net),asset+debt);
  const unit=sem?'억 원':'백만 USD';
- const summary=net==null?'<p class="hint">수록 자료에 달러 자산과 부채 금액이 없습니다.</p>':
- `<small>${sem?'2025-12-31 연결':c.period+' '+c.scope} / ${unit}</small>
- <div class="firm-kpi">${[['달러 자산',asset],['달러 부채',debt],['순노출액',net],['환노출 비율',ratio]].map(([label,v])=>`<div>${label}<strong>${fmtPeer(v)}${label==='환노출 비율'&&v!=null?'%':''}</strong></div>`).join('')}</div>
- <details><summary>환율 변동 영향</summary><p>환노출 비율은 달러 자산과 부채 합계 대비 차액의 절댓값입니다.</p>
- <div class="firm-kpi">${[-5,-1,1,5].map(n=>`<div>${Math.abs(n)}% ${n>0?'상승':'하락'}<strong>${fmtPeer(net*n/100)}</strong>${unit}${sem?'':' 환산'}</div>`).join('')}</div><small>잔액 고정 / 헤지와 세금 제외</small></details>`;
- return panel('달러 환노출',summary);
+ const basis=net==null?'민감도 기준 / 달러 자산이 부채보다 100만 USD 많을 때':(sem?'2025-12-31 연결':c.period+' '+c.scope)+' / '+unit;
+ const balance=net==null?'':`<div class="firm-kpi">${[['달러 자산',asset],['달러 부채',debt],['순노출액',net],['환노출 비율',ratio]].map(([label,v])=>`<div>${label}<strong>${fmtPeer(v)}${label==='환노출 비율'&&v!=null?'%':''}</strong></div>`).join('')}</div>`;
+ const impact=[-5,-1,1,5].map(n=>{
+  const v=(net??1)*n/100;
+  return `<div>${Math.abs(n)}% ${n>0?'상승':'하락'}<strong>${v>0?'+':''}${v.toLocaleString('ko-KR',{maximumFractionDigits:4})}</strong>${sem?'억 원':'백만 USD 환산'}</div>`;
+ }).join('');
+ return panel(net==null?'환율 변동 영향 / 가정':'달러 환노출',`<small>${basis}</small>${balance}
+ <div class="fx-impact">${net==null?'':'<h3>환율 변동 영향</h3>'}<div class="firm-kpi">${impact}</div>
+ <small>${net==null?'기업별 잔액 미수록 / ':''}잔액 고정 / 헤지와 세금 제외</small></div>`);
 }
 function annualReport(c){
  const keys=[...trendKeys,'유보율','EPS','BPS','PER','PBR','주당배당금'];
@@ -461,8 +464,9 @@ function publicDetail(c){
  }).join('');
  const source=c.code?`<a class="company-link" target="_blank" rel="noopener" href="https://m.stock.naver.com/domestic/stock/${c.code}/finance">네이버 금융 재무제표</a>`:'모의 자료';
  const summary=`<section class="panel firm-summary"><header>${logo}<div><h2>${c.name}</h2><small>${c.sector} / ${c.profile}</small></div><small>2025년 결산 / ${source}</small></header><div class="firm-kpi">${cards}</div></section>`;
- const detail=c.id==='sem'?semCase():window.KIT_FLOWS.render(c);
- return summary+performance(c)+profileCharts(c)+annualReport(c)+fxReport(c)+detail;
+ const flows=window.KIT_FLOWS;
+ const detail=flows.render(c)+(c.id==='c5'?flows.scenario(c):'')+(c.id==='sem'?semCase():'');
+ return summary+performance(c)+flows.operating(c)+profileCharts(c)+annualReport(c)+fxReport(c)+detail;
 }
 function publicRow(c){
  const saved=favorites.has(c.id);
