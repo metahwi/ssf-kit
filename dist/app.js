@@ -95,14 +95,14 @@ function rateChart(){
  const line=pts.map(p=>p.join(',')).join(' ');
  const choices=(items,act,chosen)=>items.map(k=>`<button data-act="${act}" data-id="${k}" aria-pressed="${k===chosen}">${k}${act==='span'?'일':''}</button>`).join('');
  return `<div class="desk-head"><h2>환율 추이</h2><span class="badge">예시 · 실시간 아님</span></div>
- <div class="desk-head"><div class="switches">${choices(Object.keys(rates),'currency',currency)}</div><div class="switches">${choices([7,14],'span',span)}</div></div>
- <div class="quote">${last.toLocaleString('ko-KR')}<small>원 / ${currency==='JPY'?100:1} ${currency}　기간 변동 ${delta>0?'+':''}${delta}원</small></div>
+ ${quotes()}<div class="desk-head"><div class="switches">${choices([7,14],'span',span)}</div>
+ <small>${currency} · 기간 변동 ${delta>0?'+':''}${delta}원</small></div>
  <svg class="rates" viewBox="0 0 ${width} 186" role="img" aria-label="${currency} 최근 ${span}일 예시 환율, 원 단위 ${values.join(', ')}">
  <defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#5279D6" stop-opacity=".28"/><stop offset="1" stop-color="#5279D6" stop-opacity=".01"/></linearGradient></defs>
  ${[max,Math.round((max+min)/2),min].map(v=>`<path d="M10 ${y(v)}H${width-60}" stroke="#e2e7ef"/><text x="${width-2}" y="${y(v)+5}" text-anchor="end">${v}</text>`).join('')}
  <polygon points="10,156 ${line} ${width-70},156" fill="url(#shade)"/><polyline points="${line}" fill="none" stroke="#1428A0" stroke-width="3" stroke-linejoin="round"/>
  ${pts.map(([x,h],i)=>`<circle cx="${x}" cy="${h}" r="${i===span-1?5:3}" fill="#1428A0"><title>${md(dt(today,i-span+1))} · ${values[i]}원</title></circle>`).join('')}
- <text x="10" y="182">${md(dt(today,1-span))}</text><text x="${width-70}" y="182" text-anchor="end">${md(today)}</text></svg>`;
+ <text x="10" y="182">${md(dt(today,1-span))}</text><text x="${width-70}" y="182" text-anchor="end">${md(today)}</text></svg>${exposure(delta)}`;
 }
 const factors={base:'기업 연결',interest:'관심 키워드',local:'지역',history:'접촉 기록·메모',finance:'금융·외환',social:'행사·전시'};
 const defaults={base:3,interest:3,local:2,history:2,finance:1,social:2,regions:''};
@@ -154,10 +154,49 @@ function weekly(){
  return panel('이번 주 일정',`<div class="agenda">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} ${+d.slice(-2)}</strong>
  ${rows.filter(r=>r.date===d).map(r=>`<a href="#clients/${r.company}/activity/${encodeURIComponent(r.id)}" title="${esc(r.time)} ${esc(r.title)}" class="${r.done?'finished':''}">${name(r.company)}</a>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)} ↗</a>`);
 }
+function dailyBrief(){
+ const days=d=>Math.round((Date.parse(d)-Date.parse(today))/86400000);
+ const idle=clients.map(c=>{
+  const last=state.logs.filter(r=>r.company===c.id&&r.kind!=='내부 메모'&&r.date<=today).map(r=>r.date).sort().pop();
+  return {c,age:last?-days(last):null};
+ }).filter(r=>r.age>=30).sort((a,b)=>b.age-a.age);
+ const due=eventOrder().filter(r=>!r.done&&r.date<today);
+ const releases=signalSource.items.filter(r=>r.kind==='지표'&&r.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
+ const link=(href,title,value)=>`<a href="${href}"><span>${esc(title)}</span><b>${value}</b></a>`;
+ const block=(title,caption,items)=>`<section class="panel"><h2>${title}</h2><small>${caption}</small>
+ ${items.slice(0,2).join('')||'<p class="hint">해당 항목 없음</p>'}
+ ${items.length>2?`<details><summary>${items.length-2}건 더 보기</summary>${items.slice(2).join('')}</details>`:''}</section>`;
+ return `<div class="brief">
+ ${block('장기 미접촉','마지막 접촉 후 30일 이상',idle.map(({c,age})=>link('#clients/'+c.id+'/activity',c.name,age+'일')))}
+ ${block('후속 조치','기한이 지난 미완료 일정',due.map(r=>link('#clients/'+r.company+'/activity/'+encodeURIComponent(r.id),name(r.company)+' · '+r.title,-days(r.date)+'일 경과')))}
+ ${block('주요 경제지표','공개 일정 · 발표지 기준',releases.map(r=>link('#signals/all/'+encodeURIComponent(r.id),r.title,days(r.date)?'D-'+days(r.date):'오늘')))}
+ </div>`;
+}
+function quotes(){
+ return `<div class="quotes">${Object.entries(rates).map(([code,series])=>{
+  const last=series.at(-1),pct=100*(last/series.at(-2)-1);
+  return `<button data-act="currency" data-id="${code}" aria-pressed="${currency===code}">${code==='JPY'?'100 ':''}${code}/KRW <b>${last.toLocaleString('ko-KR')}</b><small>전일 ${pct>0?'+':''}${pct.toFixed(2)}%</small></button>`;
+ }).join('')}</div>`;
+}
+function exposure(delta){
+ const [,asset,debt]=semFx.find(([code])=>code===currency);
+ const balances=[{id:'sem',net:asset-debt}];
+ if(currency==='USD')for(const c of companies){
+  if(c.asset!=null&&c.liability!=null)balances.push({id:c.id,net:c.asset-c.liability});
+ }
+ const group=(sign,label)=>{
+  const links=balances.filter(c=>c.net*sign>0).map(c=>`<a data-act="exposure-link" class="company-link" href="#clients/${c.id}/disclosure">${name(c.id)}</a>`);
+  return links.length?`<div><strong>${label}</strong>${links.join('')}</div>`:'';
+ };
+ return `<div class="exposure"><h3>${currency} 환율 ${delta>0?'상승':delta<0?'하락':'보합'} 영향 · ${span}일</h3>
+ ${group(1,'순자산'+(delta>0?' · 환산액 증가':delta<0?' · 환산액 감소':''))}
+ ${group(-1,'순부채'+(delta>0?' · 부담 증가':delta<0?' · 부담 감소':''))}
+ <small>공시 잔액이 일정하다고 가정한 예시입니다. 헤지·결제 일정은 반영하지 않았으며 잔액 자료가 있는 기업만 표시합니다.</small></div>`;
+}
 function dashboard(){
  const picks=ranked('').filter(x=>x.kind!=='뉴스'&&!ended(x)&&x.points);
  return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
- <div class="desk-stack">${weekly()}<section class="panel" id="rates">${rateChart()}</section>
+ <div class="desk-stack">${weekly()}${dailyBrief()}<section class="panel" id="rates">${rateChart()}</section>
  <kit-wire><div class="picks">${picks.map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}${x.demo?' · 예시':''}</strong><span>${x.matches.map(m=>name(m.id)).join(' · ')}</span></a>`).join('')||empty('추천할 예정 행사가 없습니다. 뉴스와 행사에서 추천 설정을 확인하세요.')}</div></kit-wire></div>`;
 }
 function calendar(){
@@ -277,7 +316,7 @@ function clientsPage(){
  <div class="actions">${button('+ 일정','new-event')}${button('+ 메모','new-note')}${button('+ 접촉 기록','new-log','primary')}</div></div>
  <nav class="account-tabs" aria-label="기업 프로필">${Object.entries(profileTabs).map(([key,label])=>`<a href="${route(key)}" ${key===section?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
  function overview(){
-  return `<div class="account-stats ${upcoming.length?'has-next':''}">
+  return `<div class="account-stats">
    ${card('다음 일정',upcoming.length?md(upcoming[0].date)+' '+(upcoming[0].time||'시간 미정'):'일정 없음',upcoming[0]?.title||'새 일정을 등록하세요','activity')}
    ${card('최근 접촉',last?.date||'기록 없음',last?[last.kind,last.owner].filter(Boolean).join(' · '):'접촉 기록을 추가하세요','activity')}
    ${card('USD 순잔액',balance,real?'2025년 말 · 원화 환산':c.period+' · '+c.scope,'disclosure')}
@@ -333,7 +372,7 @@ const resizeRates=new ResizeObserver(()=>{
  const svg=$('#rates .rates');
  if(svg&&svg.viewBox.baseVal.width!==Math.max(370,Math.floor(svg.clientWidth))){
   const chart=rateChart();
-  svg.outerHTML=chart.slice(chart.indexOf('<svg'));
+  svg.outerHTML=chart.slice(chart.indexOf('<svg'),chart.indexOf('</svg>')+6);
  }
 });
 function render(){
@@ -401,6 +440,7 @@ document.addEventListener('click',e=>{
  if(act==='prev'||act==='next'){const [y,m]=month.split('-').map(Number);month=dayStr(y,m-1+(act==='prev'?-1:1),1).slice(0,7);selected=month+'-01';render();$(`[data-act=${act}]`)?.focus()}
  if(act==='company'){company=id;$('#demo-filings').innerHTML=filingBody();$(`[data-act=company][data-id="${id}"]`)?.focus()}
  if(act==='filing-mode'){filingMode=id;render();$(`[data-act=filing-mode][data-id="${id}"]`)?.focus()}
+ if(act==="exposure-link")semCcy=currency;
  if(act==='sem-ccy'){semCcy=id;$('#filing-body').innerHTML=semCase();$(`[data-act=sem-ccy][data-id="${id}"]`)?.focus()}
  if(act==='compare'){comparison=!comparison;render();$('[data-act=compare]')?.focus()}
  if(act==='signal-open'){signalFocus=id;history.replaceState(null,'','#signals/'+(signalCompany||'all')+'/'+encodeURIComponent(id));$('#signal-body').innerHTML=signalBody();$('[data-act=signal-open][aria-pressed=true]')?.focus({preventScroll:true});$('.wire-preview')?.scrollIntoView({block:'nearest'})}

@@ -90,5 +90,27 @@ main:has(kit-wire) .overview-head {min-height:110px;padding-block:18px}
  .account-head .actions button {flex:1;padding-inline:4px;white-space:nowrap}
  .picker h1 {font-size:28px}
 }
-.account-stats.has-next a:first-child b,
-.account-stats.has-next a:first-child small {color:var(--gold)}
+.account-stats{padding:0;overflow:hidden;row-gap:0}
+.account-stats a{padding-block:21px}
+.account-stats a:first-child{background:var(--gold)}
+.account-stats a:first-child :is(small,b,span){color:var(--blue-dark)}
+.brief,.quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+.brief section{min-width:0}
+.brief h2,.exposure h3{font-size:17px;margin:0 0 5px;color:var(--blue-dark)}
+.brief small,.exposure small,.quotes small{color:var(--muted);font-size:12px}
+.brief a,.exposure div{display:flex;gap:10px;align-items:center;padding:9px 0;flex-wrap:wrap;font-size:14px}
+.brief a{justify-content:space-between;border-top:1px solid var(--line);margin-top:6px;flex-wrap:nowrap;color:inherit}
+.brief a span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.brief b,.brief summary,.brief a:hover{color:var(--blue);white-space:nowrap;font-size:13px}
+.brief summary{cursor:pointer}
+.quotes{gap:7px;margin:15px 0}
+.quotes button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;border:1px solid transparent;background:var(--wash);color:var(--muted);padding:12px 3px;border-radius:10px;font-size:13px}
+.quotes button[aria-pressed=true]{border-color:var(--blue);background:#edf2ff;color:var(--blue)}
+.quotes b{font-size:20px;color:var(--blue-dark)}
+.exposure{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+@media(max-width:850px){
+ .brief{grid-template-columns:1fr}
+ .brief .panel{padding:14px}
+ .quotes button{flex-direction:column;font-size:11px;gap:4px}
+ .quotes small{font-size:10px}
+}
