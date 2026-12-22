@@ -115,3 +115,8 @@
 .visit-initial{display:grid;place-items:center;background:var(--wash)}
 .visit-profile span:last-child{color:var(--blue);font-size:26px}
 .visit-profile:hover span:nth-child(2){text-decoration:underline;text-underline-offset:4px}
+.client-meta,.client-filing{display:flex;align-items:center;gap:10px}
+.client-meta{flex-wrap:wrap}
+.client-filing{gap:6px;min-height:36px;padding:0 10px;border-radius:8px;background:var(--wash);color:var(--blue);font-size:15px;font-weight:650}
+.client-filing span{font-size:20px}
+.client-filing:is(:hover,:focus-visible){background:var(--selected);text-decoration:underline;text-underline-offset:3px}

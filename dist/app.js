@@ -640,11 +640,14 @@ function clientsPage(){
  const card=(label,value,caption,tab)=>`<a href="${route(tab)}"><small>${label}</small><b>${esc(value)}</b><span>${esc(caption)}</span></a>`;
  const last=contacts.find(r=>r.date<=today);
 
+ const filing=directory.find(d=>d.code===c.id);
  const header=`<div class="kit-tools"><form class="find-client" role="search" id="client-search">
  <input type="search" autocomplete="off" maxlength="60" placeholder="기업명 또는 업종 검색" aria-label="기업명 또는 업종 검색" aria-controls="client-results">
  <div id="client-results" hidden></div></form>${button('+ 기업 등록','register-client')}</div><div class="account-head"><div class="identity">
  <div><div class="picker"><h1>${esc(c.name)}</h1><select id="client-picker" aria-label="기업 전환">${clients.map(x=>option(x.id,x.name,clientId)).join('')}</select></div>
- <small>${esc(c.sector||'직접 등록')}</small></div></div>
+ <div class="client-meta"><small>${esc(c.sector||'직접 등록')}</small>
+ ${filing?`<a class="client-filing" href="#filings/overview/${filing.id}" aria-label="${esc(c.name)} 공시 데이터 보기">
+ <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2h8l4 4v12H4zM12 2v5h4M7 11h6M7 14h4"/></svg>공시 데이터 <span aria-hidden="true">›</span></a>`:''}</div></div></div>
  <div class="actions">${button('+ 일정','new-event')}${button('+ 메모','new-note')}${button('+ 접촉 기록','new-log','primary')}</div></div>
 `;
  function overview(){
