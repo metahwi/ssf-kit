@@ -298,14 +298,13 @@ function filingBody(){
  const groups=[...new Set(all.map(c=>c.sector))];
  if(comparison){
   const rows=all.filter(c=>c.asset!==null&&c.scope==='연결'&&c.period==='2026-09-30').sort((a,b)=>Math.abs(Number(b.asset)-Number(b.liability))-Math.abs(Number(a.asset)-Number(a.liability)));
-  return panel('기업별 비교',`<p class="hint">2026-09-30 / 연결 / 백만 USD</p>${peerChart(rows)}${rows.length?`<div class="scroll"><table class="table"><thead><tr><th>기업</th><th>업종</th><th>외화자산</th><th>외화부채</th><th>자산과 부채 차이</th></tr></thead><tbody>${rows.map(c=>`<tr><td>${c.name}</td><td>${c.sector}</td><td>${c.asset}</td><td>${c.liability}</td><td>${Number(c.asset)-Number(c.liability)}</td></tr>`).join('')}</tbody></table></div>`:empty('같은 기준으로 비교할 값이 없어요.')}${all.length>rows.length?`<p class="hint">비교 제외 ${all.length-rows.length}개 / 미공개 또는 기준 차이</p>`:''}`);
+  return panel('업종별 기업 비교',`<p class="hint">2026-09-30 / 연결 / 백만 USD</p>${peerChart(rows)}${rows.length?`<div class="scroll"><table class="table"><thead><tr><th>기업</th><th>업종</th><th>외화자산</th><th>외화부채</th><th>자산과 부채 차이</th></tr></thead><tbody>${rows.map(c=>`<tr><td>${c.name}</td><td>${c.sector}</td><td>${c.asset}</td><td>${c.liability}</td><td>${Number(c.asset)-Number(c.liability)}</td></tr>`).join('')}</tbody></table></div>`:empty('같은 기준으로 비교할 값이 없어요.')}${all.length>rows.length?`<p class="hint">비교 제외 ${all.length-rows.length}개 / 미공개 또는 기준 차이</p>`:''}`);
  }
  return `<div class="grid disc-layout">${panel('업종별 기업',groups.map(g=>`<div class="group-title"><strong>${g}</strong><small>${all.filter(c=>c.sector===g).length}개</small></div>${all.filter(c=>c.sector===g).map(c=>`<button type="button" class="row row-click disc-company ${c.id===company?'active':''}" aria-pressed="${c.id===company}" data-act="company" data-id="${c.id}">${industryMark(c.sector)}<span><b>${c.name}</b><small>${c.profile}</small></span><span class="badge">${c.asset===null?'미공개':'공개'}</span></button>`).join('')}`).join('')||empty('검색 결과가 없습니다.'))}<div class="filing-main">${window.KIT_FLOWS?.render(firm(company))??''}<section class="panel">${companyDetail(firm(company))}</section></div></div>`;
 }
 function filings(){
- const mode=`<div class="filing-mode" role="group" aria-label="공시 자료 구분">${[['demo','관심 기업'],['verified','삼성전기']].map(([id,label])=>`<button type="button" class="btn" data-act="filing-mode" data-id="${id}" aria-pressed="${filingMode===id}">${label}</button>`).join('')}</div>`;
- const demo=`<div class="filters"><input id="company-search" type="search" maxlength="60" placeholder="기업명 또는 업종 검색" aria-label="기업 검색" value="${esc(search)}"><select id="sector" aria-label="업종 필터">${option('','전체 업종',sector)}${industries.map(x=>option(x,x,sector)).join('')}</select>${button(comparison?'기업 상세 보기':'수치 비교 보기','compare')}</div><div id="demo-filings">${filingBody()}</div>`;
- return page('filings','기업별 외화 수급과 공시 내역',mode)+`<div id="filing-body">${filingMode==='verified'?semCase():demo}</div>`;
+ const demo=`<div class="filters"><input id="company-search" type="search" maxlength="60" placeholder="기업명 또는 업종 검색" aria-label="기업 검색" value="${esc(search)}"><select id="sector" aria-label="업종 필터">${option('','전체 업종',sector)}${industries.map(x=>option(x,x,sector)).join('')}</select></div><div id="demo-filings">${filingBody()}</div>`;
+ return page('filings','기업별 외화 수급과 공시 내역')+`<div id="filing-body">${filingMode==='verified'?semCase():demo}</div>`;
 }
 state.hedges??={
  c1:{currency:'USD',inflow:30000000,outflow:5000000,ratio:70,method:'은행 선물환',banks:'A은행, B은행',tenor:'3개월',target:1420,variability:'높음',margin:'',cycle:'월 1회',confirmed:dt(today,-12),source:'상담 기록'},
@@ -366,7 +365,7 @@ function radar(){
 function strategy(ctx){
  const {c,plays,questions}=ctx,p=state.pipeline[c.id]||{},r=opportunity(c);
  return `<div class="desk-stack"><div class="account-columns">
- <section class="panel play"><div class="panel-h"><h2>상담 전략</h2><a href="#clients/${c.id}/meeting" class="company-link">미팅 준비</a></div>
+ <section class="panel play"><div class="panel-h"><h2>상담 전략</h2></div>
  <label class="field strategy-text">상담 방향<textarea name="strategy" form="pipeline" rows="6" maxlength="3000">${esc(plays.join('\n'))}</textarea></label>
  ${button('추천 내용 불러오기','reset-strategy')}
  ${questions.length?`<details><summary>더 확인할 내용 ${questions.length}건</summary><ul>${questions.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></details>`:''}
@@ -398,12 +397,12 @@ document.addEventListener('input',e=>{
  save();$('#priority-list').innerHTML=priorityList();
 });
 let clientId='c1';
-const profileTabs={overview:'개요',disclosure:'공시 분석',activity:'일정과 이력',news:'뉴스와 행사',hedge:'환헤지',people:'주요 담당자',strategy:'영업 전략'};
+const profileTabs={overview:'개요',disclosure:'공시 분석',activity:'일정과 이력',news:'뉴스와 행사',hedge:'환헤지',people:'주요 담당자',strategy:'영업 전략',meeting:'미팅 준비',handoff:'인수인계'};
 function clientsPage(){
  const c=firm(clientId),real=c.id==='sem';
  const base='#clients/'+clientId;
  const requested=location.hash.split('/')[2];
- const section=Object.hasOwn(profileTabs,requested)||['meeting','handoff'].includes(requested)?requested:'overview';
+ const section=Object.hasOwn(profileTabs,requested)?requested:'overview';
  const ctx=context(c);
  const route=id=>base+(id==='overview'?'':'/'+id);
  const logs=state.logs.filter(r=>r.company===clientId).reverse().sort((a,b)=>b.date.localeCompare(a.date));
@@ -422,11 +421,11 @@ function clientsPage(){
  const balance=net===null?'미공개':(net>0?'+':'')+net.toLocaleString('ko-KR',{maximumFractionDigits:1})+(real?'억 원':'백만 USD');
  const header=`<div class="kit-tools"><form class="find-client" role="search" id="client-search">
  <input type="search" autocomplete="off" maxlength="60" placeholder="기업명 또는 업종 검색" aria-label="기업명 또는 업종 검색" aria-controls="client-results">
- <div id="client-results" hidden></div></form><div class="actions"><a class="btn" href="${base}/meeting">미팅 준비</a><a class="btn" href="${base}/handoff">인수인계</a></div></div><div class="account-head"><div class="identity">${industryMark(c.sector)}
+ <div id="client-results" hidden></div></form></div><div class="account-head"><div class="identity">${industryMark(c.sector)}
  <div><div class="picker"><h1>${c.name}</h1><select id="client-picker" aria-label="기업 전환">${clients.map(x=>option(x.id,x.name+'  '+x.sector,clientId)).join('')}</select></div>
  <small>${c.sector}  ${real?'상장사':c.profile}</small></div></div>
  <div class="actions">${button('+ 일정','new-event')}${button('+ 메모','new-note')}${button('+ 접촉 기록','new-log','primary')}</div></div>
- <nav class="account-tabs" aria-label="기업 프로필">${Object.entries(profileTabs).map(([key,label])=>`<a href="${route(key)}" ${key===section?'aria-current="page"':''}>${label}</a>`).join('')}</nav>`;
+`;
  function overview(){
   const next=upcoming[0];
   return `<div class="account-stats ${next?'has-next':''}" >
@@ -481,7 +480,7 @@ function signalBody(){
 }
 function signals(){
  return page('signals','고객별로 살펴볼 기사, 발표 일정, 산업 행사.')+
- `<div class="signal-note"><span><b>자료 기준일</b> / ${signalSource.checked} 확인</span><span><label><input type="checkbox" id="examples" ${state.hideExamples?"":"checked"}> 관심 행사 포함</label></span></div><div class="filters signal-filters"><select id="signal-company" aria-label="고객 필터">${option('','전체 고객',signalCompany)}${clients.map(c=>option(c.id,c.name,signalCompany)).join('')}</select><select id="signal-kind" aria-label="자료 종류">${option('','전체 유형',signalKind)}${['뉴스','지표','행사'].map(x=>option(x,x,signalKind)).join('')}</select><div class="seg" aria-label="보관함 범위"><button type="button" data-act="signal-filter" data-id="all" aria-pressed="${signalFilter==='all'}">전체</button><button type="button" data-act="signal-filter" data-id="priority" aria-pressed="${signalFilter==='priority'}">주목 행사</button><button type="button" data-act="signal-filter" data-id="saved" aria-pressed="${signalFilter==='saved'}">보관함 <b>${state.savedSignals.length}</b></button></div></div>${preferences()}<div id="signal-body">${signalBody()}</div>`;
+ `<div class="signal-note"><span><b>자료 기준일</b> / ${signalSource.checked} 확인</span><span><label><input type="checkbox" id="examples" ${state.hideExamples?"":"checked"}> 관심 행사 포함</label></span></div><div class="filters signal-filters"><select id="signal-company" aria-label="고객 필터">${option('','전체 고객',signalCompany)}${clients.map(c=>option(c.id,c.name,signalCompany)).join('')}</select><select id="signal-kind" aria-label="자료 종류">${option('','전체 유형',signalKind)}${['뉴스','지표','행사'].map(x=>option(x,x,signalKind)).join('')}</select></div>${preferences()}<div id="signal-body">${signalBody()}</div>`;
 }
 const resizeRates=new ResizeObserver(()=>{
  const svg=$('#rates .rates');
@@ -490,14 +489,45 @@ const resizeRates=new ResizeObserver(()=>{
   svg.outerHTML=chart.slice(chart.indexOf('<svg'),chart.indexOf('</svg>')+6);
  }
 });
+const filingTabs={overview:'관심 기업 공시',compare:'업종별 기업 비교',sem:'삼성전기 공시'};
+const signalTabs={all:'전체 뉴스와 행사',priority:'주목 행사',saved:'보관함'};
+const signalPath=(filter,id='')=>'#signals/'+(signalCompany||'all')+(id||filter!=='all'?'/'+encodeURIComponent(id):'')+(filter==='all'?'':'/'+filter);
+function navigation(){
+ const [,id,section]=location.hash.split('/');
+ const pages={
+  clients:[profileTabs,section,key=>'#clients/'+clientId+(key==='overview'?'':'/'+key)],
+  filings:[filingTabs,id,key=>'#filings'+(key==='overview'?'':'/'+key)],
+  signals:[signalTabs,signalFilter,key=>signalPath(key)]
+ };
+ const [items,requested,url]=pages[active]||[{}];
+ const keys=Object.keys(items);
+ const current=Object.hasOwn(items,requested)?requested:keys[0];
+ const links=keys.map(key=>`<a href="${url(key)}"${key===current?' aria-current="page"':''}>${items[key]}</a>`).join('');
+ const nav=$('#nav');
+ const scroll=nav.scrollTop;
+ nav.innerHTML=Object.entries(tabs).map(([key,[label]])=>{
+  const here=key===active;
+  const path='#'+key+(['clients','simulator'].includes(key)?'/'+clientId:'');
+  return `<a href="${path}"${here?' aria-current="'+(links?'location':'page')+'"':''}>${icon(key)}${label}</a>`+
+    (here&&links?`<div class="subnav" role="group" aria-label="${label} 하위 메뉴">${links}</div>`:'');
+ }).join('');
+ nav.scrollTop=scroll;
+ const selected=nav.querySelector('.subnav [aria-current]');
+ if(selected&&selected.offsetHeight){
+  const box=nav.getBoundingClientRect(),item=selected.getBoundingClientRect();
+  if(item.bottom>box.bottom)nav.scrollTop+=item.bottom-box.bottom;
+  if(item.top<box.top)nav.scrollTop+=item.top-box.top;
+ }
+ $('#breadcrumbs').innerHTML=['KIT',tabs[active][0],items[current]].filter(Boolean).join(' <span aria-hidden="true"> / </span> ');
+ return links?`<label class="subpage-picker">${tabs[active][0]}<select id="subpage">${keys.map(key=>option(url(key),items[key],url(current))).join('')}</select></label>`:'';
+}
 function render(){
  resizeRates.disconnect();
  const [route]=location.hash.slice(1).split('/');
  active=route==='journal'?'clients':Object.hasOwn(tabs,route)?route:'dashboard';
- $('#nav').innerHTML=Object.entries(tabs).map(([k,[label]])=>`<a href="#${k}${k==='simulator'?'/'+clientId:''}"${k===active?' aria-current="page"':''}>${icon(k)}${label}</a>`).join('');
- $('#breadcrumbs').innerHTML=`KIT <span aria-hidden="true"> / </span> <b>${tabs[active][0]}</b>`;
+ const switcher=navigation();
  $('#top-date').textContent=fmt(today);
- const view={dashboard,calendar,filings,clients:clientsPage,signals,simulator};$('#main').innerHTML=(warning?'<p role="status" class="hint">브라우저 저장이 차단되어 변경 내용은 새로고침 시 사라질 수 있습니다.</p>':'')+view[active]();
+ const view={dashboard,calendar,filings,clients:clientsPage,signals,simulator};$('#main').innerHTML=(warning?'<p role="status" class="hint">브라우저 저장이 차단되어 변경 내용은 새로고침 시 사라질 수 있습니다.</p>':'')+switcher+view[active]();
  if(active==='dashboard')resizeRates.observe($('#rates'));
  document.title=(active==='clients'?name(clientId)+'  ':'')+tabs[active][0]+' | 삼성선물 KIT';
 }
@@ -641,12 +671,12 @@ document.addEventListener('click',e=>{
  if(act==='today'){selected=today;month=today.slice(0,7);render();$('[data-act=today]')?.focus()}
  if(act==='prev'||act==='next'){const [y,m]=month.split('-').map(Number);month=dayStr(y,m-1+(act==='prev'?-1:1),1).slice(0,7);selected=month+'-01';render();$(`[data-act=${act}]`)?.focus()}
  if(act==='company'){company=id;$('#demo-filings').innerHTML=filingBody();$(`[data-act=company][data-id="${id}"]`)?.focus()}
- if(act==='filing-mode'){filingMode=id;render();$(`[data-act=filing-mode][data-id="${id}"]`)?.focus()}
+
  if(act==='sem-ccy'){semCcy=id;if(active==='clients')history.replaceState(null,'','#clients/sem/disclosure/'+id);$('#filing-body').innerHTML=semCase();$(`[data-act=sem-ccy][data-id="${id}"]`)?.focus()}
- if(act==='compare'){comparison=!comparison;render();$('[data-act=compare]')?.focus()}
- if(act==='signal-open'){signalFocus=id;history.replaceState(null,'','#signals/'+(signalCompany||'all')+'/'+encodeURIComponent(id));$('#signal-body').innerHTML=signalBody();$('[data-act=signal-open][aria-pressed=true]')?.focus({preventScroll:true});$('.wire-preview')?.scrollIntoView({block:'nearest'})}
+
+ if(act==='signal-open'){signalFocus=id;history.replaceState(null,'',signalPath(signalFilter,id));$('#signal-body').innerHTML=signalBody();$('[data-act=signal-open][aria-pressed=true]')?.focus({preventScroll:true});$('.wire-preview')?.scrollIntoView({block:'nearest'})}
  if(act==='signal-save'){const saved=state.savedSignals.includes(id);state.savedSignals=saved?state.savedSignals.filter(x=>x!==id):[...state.savedSignals,id];const ok=save();render();$('[data-act=signal-save]')?.focus();toast(ok?(saved?'보관을 해제했습니다.':'보관함에 넣었습니다.'):'이 화면에만 반영했습니다.')}
- if(act==='signal-filter'){signalFilter=id;if(id==='priority')signalKind='';render();$('[data-act=signal-filter][aria-pressed=true]')?.focus()}
+
 
 });
 document.addEventListener('input',e=>{
@@ -662,12 +692,13 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  if(e.target.id==='examples'){state.hideExamples=!e.target.checked;save();render()}
+ if(e.target.id==='subpage')location.hash=e.target.value;
  if(e.target.id==='sim-company')location.hash='simulator/'+e.target.value;
  if(e.target.id==='client-picker'){
   const section=location.hash.split('/')[2];
   location.hash='clients/'+e.target.value+(section?'/'+section:'');
  }
- if(e.target.id==='signal-company'){signalCompany=e.target.value;history.replaceState(null,'','#signals/'+(signalCompany||'all'));signalFocus='';render()}
+ if(e.target.id==='signal-company'){signalCompany=e.target.value;history.replaceState(null,'',signalPath(signalFilter));signalFocus='';render()}
  if(e.target.id==='signal-kind'){signalKind=e.target.value;$('#signal-body').innerHTML=signalBody()}
  if(e.target.id==='sector'){sector=e.target.value;$('#demo-filings').innerHTML=filingBody()}
 });
@@ -688,7 +719,7 @@ document.addEventListener('input',e=>{
  if(active==='signals'){
   signalFocus='';
   $('#signal-body').innerHTML=signalBody();
-  history.replaceState(null,'','#signals/'+scope);
+  history.replaceState(null,'',signalPath(signalFilter));
  }else{
   const temp=document.createElement('template');
   temp.innerHTML=clientsPage();
@@ -712,6 +743,10 @@ document.addEventListener('submit',e=>{
 });
 function readRoute(){
  const [route,id,focus]=location.hash.slice(1).split('/');
+ if(route==='filings'){
+  comparison=id==='compare';
+  filingMode=id==='sem'?'verified':'demo';
+ }
  if(route==='simulator'&&firm(id))clientId=id;
  if(route==='clients'||route==='journal'){
   if(firm(id))clientId=id;
@@ -724,7 +759,7 @@ function readRoute(){
  if(route==='calendar'&&daysOfWeek.includes(id)){selected=id;month=id.slice(0,7)}
  if(route==='signals'){
   signalCompany=firm(id)?id:'';
-  signalFocus=candidates().find(x=>encodeURIComponent(x.id)===focus)?.id||'';signalFilter='all';signalKind='';
+  signalFocus=candidates().find(x=>encodeURIComponent(x.id)===focus)?.id||'';const filter=location.hash.split('/')[3];signalFilter=Object.hasOwn(signalTabs,filter)?filter:'all';signalKind='';
  }
 }
 function showTabStart(){
