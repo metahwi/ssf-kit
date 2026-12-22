@@ -66,7 +66,9 @@ const panel=(title,content,link='')=>`<section class="panel"><div class="panel-h
 const empty=t=>`<p class="empty">${t}</p>`;
 const clients=[...companies,{id:'sem',name:'삼성전기',sector:'전자부품',profile:'실제 공시'}];
 const profileLink=id=>active==='clients'&&clientId===id?esc(name(id)):`<a class="company-link" href="#clients/${esc(id)}">${esc(name(id))}</a>`;
-const eventRow=r=>`<div class="desk-row"><div>${active==='clients'?'':profileLink(r.company)}<button class="row-title" data-act="edit-event" data-id="${esc(r.id)}">${esc(r.title)}</button><small>${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${r.done?'완료':esc(r.kind)}</small>${active==='clients'&&r.note?`<p>${esc(r.note)}</p>`:''}</div><div class="actions">${r.kind==='미팅'?`<a class="btn" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(r.id)}">미팅 준비</a>`:''}${button('편집','edit-event','',r.id)}</div></div>`;
+const completionLabel=r=>r.kind==='미팅'?'방문 완료':'완료';
+const completionButton=r=>button(r.done?'완료 취소':completionLabel(r),'toggle-done',r.done?'completed':'',r.id);
+const eventRow=r=>`<div class="desk-row"><div>${active==='clients'?'':profileLink(r.company)}<button class="row-title" data-act="edit-event" data-id="${esc(r.id)}">${esc(r.title)}</button><small>${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${r.done?completionLabel(r):esc(r.kind)}</small>${active==='clients'&&r.note?`<p>${esc(r.note)}</p>`:''}</div><div class="actions">${r.kind==='미팅'?`<a class="btn" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(r.id)}">미팅 준비</a>`:''}${completionButton(r)}${button('편집','edit-event','',r.id)}</div></div>`;
 const industries=['산업재','소재','식품'];
 const weekStart=dt(today,-((new Date(today+'T03:00:00Z').getUTCDay()+6)%7));
 const daysOfWeek=Array.from({length:7},(_,i)=>dt(weekStart,i));
@@ -220,7 +222,7 @@ function calendar(){
  const list=arr.filter(r=>r.date===selected);
  const counts=Object.groupBy?Object.groupBy(arr,r=>r.date):arr.reduce((a,r)=>((a[r.date]??=[]).push(r),a),{});
  return page('calendar','영업 약속, 자료 전달, 내부 준비',button('+ 일정 등록','new-event','primary'))+
- `<div class="grid cal-layout"><section class="panel calendar"><div class="cal-head"><h2>${y}년 ${m}월</h2><div class="actions">${button('‹','prev')}${button('오늘','today')}${button('›','next')}</div></div><div class="cal-grid">${['일','월','화','수','목','금','토'].map(d=>`<span class="weekday">${d}</span>`).join('')}${days.map(d=>{const hits=counts[d]||[];return `<button type="button" class="day ${d.slice(0,7)!==month?'other':''} ${d===today?'today':''}" data-act="day" data-id="${d}" aria-label="${d}, 일정 ${hits.length}건" aria-pressed="${d===selected}"><span>${Number(d.slice(-2))}</span>${hits.slice(0,2).map(r=>`<small>${esc(r.time)} ${esc(r.title)}</small>`).join('')}${hits.length>2?`<small>+${hits.length-2}건</small>`:''}</button>`}).join('')}</div></section>${panel(fmt(selected),list.map(eventRow).join('')||empty('등록된 일정이 없습니다.'),button('+ 추가','new-event'))}</div>`;
+ `<div class="grid cal-layout"><section class="panel calendar"><div class="cal-head"><h2>${y}년 ${m}월</h2><div class="actions">${button('‹','prev')}${button('오늘','today')}${button('›','next')}</div></div><div class="cal-grid">${['일','월','화','수','목','금','토'].map(d=>`<span class="weekday">${d}</span>`).join('')}${days.map(d=>{const hits=counts[d]||[];return `<button type="button" class="day ${d.slice(0,7)!==month?'other':''} ${d===today?'today':''}" data-act="day" data-id="${d}" aria-label="${d}, 일정 ${hits.length}건, 완료 ${hits.filter(r=>r.done).length}건" aria-pressed="${d===selected}"><span>${Number(d.slice(-2))}</span>${hits.slice(0,2).map(r=>`<small class="${r.done?'completed':''}">${r.done?'✓ ':''}${esc(r.time)} ${esc(r.title)}</small>`).join('')}${hits.length>2?`<small>+${hits.length-2}건</small>`:''}</button>`}).join('')}</div></section>${panel(fmt(selected),list.map(eventRow).join('')||empty('등록된 일정이 없습니다.'),button('+ 추가','new-event'))}</div>`;
 }
 const visible=()=>companies.filter(c=>(!sector||c.sector===sector)&&(!search||[c.name,c.sector,c.profile].join(' ').includes(search.trim())));
 const option=(k,v,s)=>`<option value="${esc(k)}" ${k===s?'selected':''}>${esc(v)}</option>`;
@@ -327,7 +329,8 @@ function context(c){
  if(h.inflow!=null&&h.outflow!=null&&Math.min(h.inflow,h.outflow)>0)plays.push('수취일과 지급일을 대조해 같은 통화로 바로 결제할 수 있는 금액을 확인하세요.');
  if(!h.currency||!h.confirmed)plays.push('주요 결제 통화와 최근 한 달간 실제 입출금액부터 확인하세요.');
  if(!plays.length)plays.push('예정된 결제일과 기존 헤지 만기를 대조하세요.');
- return {...ctx,plays,questions:Hedge.questions(ctx)};
+ const custom=state.pipeline[c.id]?.strategy;
+ return {...ctx,defaultPlays:plays,plays:custom?custom.split(/\n+/):plays,questions:Hedge.questions(ctx)};
 }
 function opportunity(c){
  const ctx=context(c),h=state.hedges[c.id]||{},p=state.pipeline[c.id]||{};
@@ -364,7 +367,8 @@ function strategy(ctx){
  const {c,plays,questions}=ctx,p=state.pipeline[c.id]||{},r=opportunity(c);
  return `<div class="desk-stack"><div class="account-columns">
  <section class="panel play"><div class="panel-h"><h2>상담 전략</h2><a href="#clients/${c.id}/meeting" class="company-link">미팅 준비</a></div>
- <ol>${plays.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+ <label class="field strategy-text">상담 방향<textarea name="strategy" form="pipeline" rows="6" maxlength="3000">${esc(plays.join('\n'))}</textarea></label>
+ ${button('추천 내용 불러오기','reset-strategy')}
  ${questions.length?`<details><summary>더 확인할 내용 ${questions.length}건</summary><ul>${questions.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></details>`:''}
  <form id="pipeline"><label>상담 단계<select name="stage">${stages.map((s,i)=>option(i,s,p.stage||0)).join('')}</select></label>
  <label>다음 행동<input name="next" maxlength="180" value="${esc(p.next)}" placeholder="다음 상담에서 제안할 내용"></label>
@@ -382,7 +386,9 @@ document.addEventListener('submit',e=>{
  if(e.target.id!=='pipeline')return;
  e.preventDefault();
  const data=new FormData(e.target);
- state.pipeline[clientId]={stage:Number(data.get('stage')),next:data.get('next').trim()};
+ const strategy=data.get('strategy').trim();
+ const defaults=context(clients.find(c=>c.id===clientId)).defaultPlays.join('\n');
+ state.pipeline[clientId]={strategy:strategy===defaults?'':strategy,stage:Number(data.get('stage')),next:data.get('next').trim()};
  const ok=save();render();toast(ok?'상담 계획을 저장했습니다.':'현재 화면에만 적용됩니다.');
 });
 document.addEventListener('input',e=>{
@@ -442,11 +448,10 @@ function clientsPage(){
  }
  function activity(){
   const target=events.find(r=>encodeURIComponent(r.id)===location.hash.split('/')[3]);
-  return `${target?panel('선택한 일정',eventRow(target)):''}<div class="account-columns"><div class="desk-stack">
+  return `<div class="desk-stack">${target?panel('선택한 일정',eventRow(target)):''}<div class="account-columns activity-grid">
    ${panel('접촉 이력  '+contacts.length,list(contacts,record,'접촉 이력이 없습니다.'))}
-   ${panel('기업 메모  '+notes.length,list(notes,record,'등록한 메모가 없습니다.'))}
-  </div><div class="desk-stack">
    ${panel('예정된 일정',list(upcoming.filter(r=>r!==target),eventRow,'예정된 일정이 없습니다.'))}
+   ${panel('기업 메모  '+notes.length,list(notes,record,'등록한 메모가 없습니다.'))}
    ${panel('완료 / 지난 일정',list(past.filter(r=>r!==target),eventRow,'지난 일정이 없습니다.'))}
   </div></div>`;
  }
@@ -503,11 +508,12 @@ function previewEvent(id){
  lastFocus=document.activeElement;
  modal.innerHTML=`<section class="event-preview">
   <div class="panel-h"><h2 id="dialog-title">${esc(name(r.company))}</h2>${button('닫기','close')}</div>
-  <p class="hint">${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${esc(r.kind)}${r.done?'  완료':''}</p>
+  <p class="hint">${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${esc(r.kind)}${r.done?'  '+completionLabel(r):''}</p>
   <h3>${esc(r.title)}</h3>
   ${r.note?`<p>${esc(r.note)}</p>`:''}
   ${r.question?`<p><b>미팅 질문</b><br>${esc(r.question)}</p>`:''}
-  <div class="actions"><a class="btn primary" data-act="close" href="#clients/${esc(r.company)}/activity/${encodeURIComponent(id)}">기업 관리에서 보기</a><a class="btn" data-act="close" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(id)}">미팅 준비</a></div>
+  ${completionButton(r)}
+  <div class="actions meeting-actions"><a class="btn" data-act="close" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(id)}">미팅 준비</a>${button('미팅 결과 기록','meeting-result','primary',id)}</div>
  </section>`;
  modal.showModal();
 }
@@ -547,23 +553,24 @@ function trackFixing(form,original){
  refresh();
  return ()=>pending;
 }
-function edit(type,id){
+function edit(type,id,event=null){
  const isEvent=type==='event', key=isEvent?'events':'logs', original=state[key].find(x=>x.id===id);
  const x=original||{company:active==='clients'?clientId:companies[0].id,date:isEvent&&active==='calendar'?selected:today,kind:isEvent?'미팅':type==='note'?'내부 메모':'전화',time:'09:00'};
  const field=(label,el,full=false)=>`<label class="field ${full?'full':''}">${label}${el}</label>`;
  const input=(name,type,v,more='')=>`<input name="${name}" type="${type}" value="${esc(v)}" ${more}>`;
  const area=(n,v,more='')=>`<textarea name="${n}" rows="3" maxlength="1000" ${more}>${esc(v)}</textarea>`;
- lastFocus=document.activeElement;
- modal.innerHTML=`<form method="dialog"><div class="panel-h"><h2 id="dialog-title">${isEvent?'일정':x.kind==='내부 메모'?'기업 메모':'접촉 기록'} ${original?'편집':'등록'}</h2>${button('닫기','close')}</div><div class="form-grid">
+ if(event)Object.assign(x,{company:event.company,date:original?.date||event.date,kind:event.kind==='전화'?'전화':'미팅'});
+ if(!modal.open)lastFocus=document.activeElement;
+ modal.innerHTML=`<form method="dialog"><div class="panel-h"><h2 id="dialog-title">${event?'미팅 결과':isEvent?'일정':x.kind==='내부 메모'?'기업 메모':'접촉 기록'} ${original?'편집':'등록'}</h2>${button('닫기','close')}</div><div class="form-grid">
  ${isEvent?field('일정 제목',input('title','text',x.title,'required maxlength="80"'),true):''}
- ${field('기업',`<select name="company" required>${clients.map(c=>option(c.id,c.name,x.company)).join('')}</select>`)}
+ ${field('기업',`<select name="company" required ${event?'disabled':''}>${clients.map(c=>option(c.id,c.name,x.company)).join('')}</select>`)}
  ${field('날짜',input('date','date',x.date,'required min="2000-01-01" max="2100-12-31"'))}
- ${field('구분',`<select name="kind">${(isEvent?kinds:logKinds).map(k=>option(k,k,x.kind)).join('')}</select>`)}
+ ${field('구분',`<select name="kind" ${event?'disabled':''}>${(isEvent?kinds:logKinds).map(k=>option(k,k,x.kind)).join('')}</select>`)}
  ${isEvent?field('시간',input('time','time',x.time)):field('담당자 (선택)',input('owner','text',x.owner,'maxlength="50"'))}
  ${isEvent?"":"<div class='full fixing' role='status'></div>"}
  ${field(isEvent?'일정 메모 (선택)':'기록 내용',area('note',x.note,isEvent?'':'required'),true)}
  ${isEvent?field('미팅 질문 (선택)',area('question',x.question),true):''}
- ${isEvent?`<label class="full"><input name="done" type="checkbox" ${x.done?'checked':''}> 완료</label>`:''}
+ ${isEvent?`<label class="full"><input name="done" type="checkbox" ${x.done?'checked':''}> ${completionLabel(x)}</label>`:event?`<label class="full"><input type="checkbox" name="complete" ${event.done||!original?'checked':''}> ${completionLabel(event)}</label>`:''}
  </div><div class="form-error" role="alert"></div><div class="actions">${original?button('삭제','delete','danger'):''}<button type="submit" class="btn primary">저장</button></div></form>`;
  modal.showModal();
  const form=modal.querySelector('form');
@@ -579,7 +586,14 @@ function edit(type,id){
    data.fixing=await getFixing();
    if(!modal.open||!form.isConnected)return;
   }
-  const item={...data,id:original?.id||(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2))};
+  if(event){
+   data.company=event.company;
+   data.kind=x.kind;
+   data.eventId=event.id;
+   event.done=Boolean(data.complete);
+   delete data.complete;
+  }
+  const item={...original,...data,id:original?.id||(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2))};
   state[key]=original?state[key].map(r=>r.id===id?item:r):[...state[key],item];
   if(active==='clients'&&item.company!==clientId){clientId=item.company;history.replaceState(null,'','#clients/'+clientId)}
 
@@ -597,6 +611,21 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const {act,id}=b.dataset;
  if(act==='override-all'&&confirm('기업별 추천 설정을 지우고 전체 기본값을 사용할까요?')){state.preferences={all:rules('all')};save();render()}
  if(act==='inherit'){delete state.preferences?.[$('#weights').dataset.scope];save();render()}
+ if(act==='reset-strategy'){
+  const field=$('.strategy-text textarea');
+  field.value=context(clients.find(c=>c.id===clientId)).defaultPlays.join('\n');
+  field.focus();
+ }
+ if(act==='toggle-done'||act==='meeting-result'){
+  const event=state.events.find(r=>r.id===id);
+  if(!event)return;
+  if(act==='meeting-result')return edit('log',state.logs.find(l=>l.eventId===id)?.id,event);
+  event.done=!event.done;
+  const ok=save();
+  if(modal.open)modal.close();
+  render();
+  toast(ok?(event.done?completionLabel(event):'완료를 취소했습니다.'):'현재 화면에만 적용됩니다.');
+ }
  if(act==='preview')previewEvent(id);
  if(act==='close')modal.close();
  if(act==='new-note')edit('note');

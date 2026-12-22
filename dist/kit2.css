@@ -51,3 +51,14 @@
  .sidebar #nav .ico{width:14px;height:14px}
 }
 .account .kit-tools{padding-top:clamp(18px,2vw,30px)}
+.account .activity-grid{align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr))}
+.account .activity-grid>.panel{margin:0;align-self:stretch}
+.activity-grid .desk-row,.cal-layout .desk-row{display:grid;grid-template-columns:1fr;gap:10px}
+.activity-grid .desk-row .actions,.cal-layout .desk-row .actions{max-width:none;justify-content:start;gap:6px}
+.strategy-text textarea{width:100%;resize:vertical;font:inherit;line-height:1.6;padding:12px;border:1px solid var(--line);border-radius:10px;margin:6px 0}
+.event-preview .meeting-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:18px}
+.meeting-actions .btn{padding-inline:5px;text-align:center;white-space:normal;word-break:keep-all}
+#main .calendar .day small.completed,#main .agenda button.finished,.btn.completed{color:#12543e;background:#cbf3e3;border-color:#23936e;opacity:1}
+#main .agenda button.finished:before{content:"✓ "}
+@media(max-width:850px){.account .activity-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){#main .calendar .day small.completed{background:#13865d;height:5px;color:transparent}}
