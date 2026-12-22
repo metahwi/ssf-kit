@@ -9,7 +9,7 @@
     ['cube','Cube Palette','Cube Palette','01428a 7cb6b2 fff7d6'],
     ['switch','Small Switch Palette','Small Switch Palette','01428a e3f1ef 418d89'],
     ['natural','Natural Palette','Natural Palette','01428a 858fbb f6f9ff f1f1e6'],
-    ['jang',"Samsung Futures 2026","Samsung Futures 2026",'003cdc 21d5ff 50ffc8 f9f871']
+    ['jang',"Samsung Futures 2026","Samsung Futures 2026",'003cdc 21d5ff 50ffc8 fff1ae']
   ];
   const key = 'kit-palette-preview';
   const root = document.querySelector('.palette');
