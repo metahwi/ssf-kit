@@ -1,10 +1,3 @@
-/* Temporary comparison controls. Classic uses the normal site styles. */
-.palette{display:inline-flex;align-items:center;padding:3px;background:#fff;border:1px solid #dcdde4;border-radius:24px;gap:3px}
-.palette button{display:flex;align-items:center;gap:6px;border:none;background:none;color:#565865;font-size:14px;font-weight:650;padding:7px 12px;border-radius:20px;cursor:pointer}
-.palette button::before{content:"";width:14px;height:14px;border-radius:50%;background:linear-gradient(120deg,#5071c0 50%,#d3a518 50%)}
-.palette [data-theme=classic]::before{background:linear-gradient(120deg,#01428a 50%,#bc5061 50%)}
-.palette [aria-pressed=true]{background:#eff0f3;color:#202533;box-shadow:inset 0 0 0 1px #a7aabc}
-.palette [data-theme=spot][aria-pressed=true]{background:#e8efff;color:#01428a;box-shadow:inset 0 0 0 1px #5071c0}
 @media(min-width:961px){
  .workspace .top{position:sticky;top:0;z-index:20;background:var(--bg)}
  html{scroll-padding-top:68px}
@@ -32,3 +25,73 @@
 [data-palette=spot] .bridge,[data-palette=spot] .fixing{background:var(--wash)}
 [data-palette=spot] .rates polyline{stroke:var(--blue-mid)}
 [data-palette=spot] .rates stop{stop-color:var(--blue-mid)}
+.palette{position:relative;display:flex;align-items:center;border-radius:22px;border:1px solid var(--line);background:white;padding:2px;box-shadow:0 2px 7px #132b4a08}
+.palette button{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:0;background:none;line-height:1.3;font-family:inherit;font-size:14px;font-weight:600;color:#132b4a;border-radius:18px;min-height:34px;padding:0 8px}
+.palette button:hover,.palette button[aria-expanded=true]{background:#f2f4f8}
+.palette [data-step]{font-size:23px;width:32px;font-weight:400}
+#palette-current{width:162px;white-space:nowrap}
+#palette-current:after{content:"";border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);width:5px;height:5px;margin-top:-3px}
+.samples{display:flex;width:44px;height:16px;border-radius:8px;overflow:hidden;outline:1px solid #14233a14}
+.samples i{flex:1}
+#palette-list{position:absolute;top:calc(100% + 7px);right:0;width:min(300px,94vw);padding:6px;background:white;box-shadow:0 12px 40px #132b4a23;border:1px solid #dcdde4;border-radius:16px;max-height:70vh;overflow:auto}
+#palette-list button{width:100%;justify-content:flex-start;padding:10px;gap:12px;border-radius:10px}
+#palette-list .samples{width:74px;height:23px;border-radius:5px}
+#palette-list [aria-pressed=true]{background:#eff2f7}
+#palette-list [aria-pressed=true]:after{content:"✓";margin-left:auto}
+@media(max-width:540px){
+ #palette-current{width:125px;gap:5px;font-size:12px}
+ .palette [data-step]{width:30px}
+ #palette-current .samples{width:32px;height:14px}
+}
+:root[data-palette=skip]{
+ --blue-mid:#0082be;--blue-low:#00c0d0;--selected:#d9f8f6;--wash:#effafa;--bg:#f3f9fb;--line:#cde3e9;
+ --action:#01428a;--accent:#00c0d0;--notice:#6ffacc;--subtle:#dafaf0;--detail:#005563;
+ --banner:linear-gradient(110deg,#01428a,#0082be);--banner-ink:white;
+ --series:linear-gradient(90deg,#01428a,#0082be,#00c0d0,#6ffacc);
+}
+:root[data-palette=highlight]{
+ --blue:#193c60;--blue-dark:#122338;--blue-mid:#69a7ff;--blue-low:#6ffacc;
+ --selected:#e1efff;--wash:#f1f1e6;--bg:#fafaf4;--line:#dfdfd2;
+ --action:#193c60;--accent:#69a7ff;--notice:#6ffacc;--subtle:#fff7d6;--detail:#614b16;
+ --banner:#69a7ff;--banner-ink:#122338;--series:linear-gradient(90deg,#69a7ff,#6ffacc);
+}
+:root[data-palette=twisted]{
+ --blue-mid:#867555;--blue-low:#d3a518;--selected:#ffeeca;--wash:#faf6ed;--bg:#f8f5ef;--line:#e1d9c8;
+ --action:#01428a;--accent:#d3a518;--notice:#d3a518;--subtle:#ffeeca;--detail:#584626;
+ --banner:#01428a;--banner-ink:white;--series:linear-gradient(90deg,#867555,#d3a518);
+}
+:root[data-palette=generic]{
+ --blue-mid:#d6598c;--blue-low:#ffba5e;--selected:#f2e8f6;--wash:#faf5fa;--bg:#faf8fb;--line:#e9dfea;
+ --action:#894b98;--accent:#ff8071;--notice:#ffba5e;--subtle:#ffeedf;--detail:#783746;
+ --banner:linear-gradient(105deg,#01428a,#894b98);--banner-ink:white;
+ --series:linear-gradient(90deg,#01428a,#894b98,#d6598c,#ff8071,#ffba5e,#f9f871);
+}
+:is([data-palette=skip],[data-palette=highlight],[data-palette=twisted],[data-palette=generic]) body{
+ --wine:var(--action);--rose:var(--accent);--ink:#122338;--muted:#495c6e;background:var(--bg);
+}
+:root[data-palette] .sidebar{--blue:#1428a0}
+:root[data-palette]:not([data-palette=classic],[data-palette=spot]){
+ & .workspace,& .workspace .top{background:var(--bg)}
+ & main .btn.primary:hover{background:var(--blue-dark)}
+ & .brief .countries>h2{background:var(--banner);color:var(--banner-ink)}
+ & .brief .panel:first-child>h2,& .bridge,& .fixing{background:var(--wash);color:var(--blue-dark)}
+ & .brief .panel:nth-child(2)>h2,& .exposure article>div.debt,& .fx-lane:last-child h4,& .wire-event{background:var(--subtle);color:var(--detail);border-color:var(--line)}
+ & .brief .panel:nth-child(2) b{color:var(--detail)}
+ & .account-stats.has-next>:first-child,& .priority.high{background:var(--notice);color:#122338}
+ & .account-stats.has-next>:first-child :is(small,b,span){color:#122338;text-shadow:none}
+ & .account-tabs a[aria-current]{border-color:var(--accent)}
+ & .agenda .now{box-shadow:inset 0 4px var(--accent)}
+ & .agenda button{border-left-color:var(--blue-mid)}
+ & .quotes button[aria-pressed=true],& .exposure article>div.asset{background:var(--selected);color:var(--blue)}
+ & .rates polyline{stroke:var(--action)}
+ & .rates stop{stop-color:var(--blue-mid)}
+ & .stream:last-child svg{color:var(--blue-mid)}
+ & .prefs .weights input[type=range]{background-image:linear-gradient(to right,var(--action) var(--fill),var(--line) var(--fill))}
+ & .panel>.desk-head:first-child{border-bottom:3px solid var(--accent);border-image:var(--series) 1}
+}
+[data-palette=highlight] main .btn.primary{background:#6ffacc;color:#122338;border-color:#6ffacc}
+[data-palette=highlight] main .btn.primary:hover{color:white}
+[data-palette=highlight] .agenda .now{background:#fff7d6}
+[data-palette=twisted] .brief .countries>h2{box-shadow:inset 0 -4px #d3a518}
+[data-palette=twisted] .exposure article>div.asset{border-left:5px solid #01428a}
+[data-palette=twisted] .exposure article>div.debt{border-left:5px solid #867555}
