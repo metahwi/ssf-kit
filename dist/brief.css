@@ -1,0 +1,39 @@
+.kit-brief,.kb-grid{display:grid;gap:var(--gap);min-width:0;overflow-wrap:anywhere}
+.kb-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.kit-brief :is(.kb-head,.kb-subject,.panel-h){display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.kit-brief .kb-head h2{font-size:28px;color:var(--blue-dark);margin:2px 0}
+.kit-brief small{font-size:15px;color:var(--muted)}
+.kit-brief a{font-weight:650;color:var(--blue)}
+.kit-brief a:hover{text-decoration:underline}
+.kit-brief .actions{align-items:center;gap:14px}
+.kit-brief .kb-subject{padding:16px 20px;border-left:4px solid var(--wine);border-radius:10px;background:var(--selected)}
+.kb-subject a{font-size:19px}
+.kb-subject select{min-width:0;width:min(100%,350px);text-overflow:ellipsis}
+.kit-brief p{margin:3px 0;white-space:pre-line}
+.kit-brief dl{grid-template-columns:minmax(70px,auto) minmax(0,1fr);margin:0}
+.kit-brief dd{text-align:right;font-weight:600}
+.kit-brief .kb-tick,.kit-brief .kb-note{color:var(--ink);font-size:16px;line-height:1.55}
+.kb-tick{display:flex;align-items:start;gap:11px;padding:8px 0;cursor:pointer}
+.kb-tick input[type=checkbox]{width:19px;height:19px;min-height:0;flex:none;margin:3px 0;accent-color:var(--wine)}
+.kb-tick input:checked+span{color:var(--muted);text-decoration:line-through}
+.kb-note{display:block;margin-top:10px;font-weight:650}
+.kb-note textarea{display:block;width:100%;margin-top:5px;padding:10px;resize:vertical;font:inherit;font-weight:400}
+.kb-line+.kb-line{padding-top:10px;margin-top:10px;border-top:1px solid var(--line)}
+.kit-brief kit-brief-rate{display:block;color:var(--blue);font-weight:650}
+.kb-paper{display:none}
+@media(max-width:840px){.kb-grid{grid-template-columns:minmax(0,1fr)}}
+@media print{
+ body:has(.kit-brief) :is(.sidebar,.top,.foot,.toast,.skip,.kit-brief .actions,.kb-subject select,.kit-brief textarea,.kit-brief .panel-h a){display:none!important}
+ body:has(.kit-brief) .account>:not(.kit-brief){display:none!important}
+ body:has(.kit-brief),body:has(.kit-brief) :is(.workspace,.shell,main,.account,.kit-brief){display:block!important;margin:0!important;padding:0!important;background:white!important;max-width:none!important;width:auto!important}
+ .kit-brief .kb-grid{display:block;columns:2;column-gap:5mm}
+ .kit-brief :is(.kb-line,.kb-note,.kb-tick,.kb-head,.kb-subject),.kb-grid .panel{break-inside:avoid}
+ .kit-brief .panel-h{break-after:avoid}
+ .kit-brief :is(.panel,.kb-head,.kb-subject){margin:0 0 3mm;box-shadow:none}
+ .kit-brief .panel:not(.agenda),.kit-brief .kb-subject{padding:3mm}
+ .kit-brief .panel>.panel-h:first-child{margin:0 0 2mm;padding:0 0 2mm}
+ .kit-brief .panel *,.kit-brief .kb-subject *,.kit-brief small{font-size:10pt!important;line-height:1.35!important}
+ .kit-brief .panel h2{font-size:12pt!important}
+ .kit-brief .kb-tick{padding:1mm 0}
+ .kit-brief .kb-paper{display:block;white-space:pre-wrap;font-weight:400}
+}
