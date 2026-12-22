@@ -34,13 +34,7 @@ main {padding:0 0 30px}
   position:relative;isolation:isolate;align-items:flex-start;justify-content:center;
   flex-direction:column;gap:22px;min-height:254px;margin:0;padding:14px 0 32px;
 }
-.overview-head::before,.page-head::before {
-  content:"";position:absolute;inset:-4% 3% -10% 40%;z-index:-1;
-  background:url(assets/kit.webp) center / contain no-repeat;
-  filter:saturate(.65) contrast(1.12) drop-shadow(4px 14px 10px #0A145A20);pointer-events:none;
-}
 .page-head {min-height:170px;gap:14px;padding-top:20px}
-.page-head::before {inset:0 0 0 60%}
 h1,.overview-head h1 {font-size:clamp(34px,3.6vw,54px);font-weight:570;letter-spacing:-.055em;line-height:1.16}
 .sub,.overview-head .sub {font-size:16px;color:var(--muted);margin-top:10px}
 .btn {border-radius:12px;padding:9px 16px;font-weight:570}
@@ -103,7 +97,6 @@ h1,.panel h2 {color:var(--blue-dark)}
  .sidebar nav a {flex-direction:column;font-size:11px;gap:4px;padding:7px 0;border-radius:18px}
  .sidebar nav {border-radius:22px;padding:4px}
  .overview-head,.page-head {min-height:183px;padding:18px 0;gap:15px}
- .overview-head::before,.page-head::before {inset:16% 0 16% 44%;background-size:contain;transform:rotate(-9deg)}
  .overview-head .sub,.sub {font-size:12px;margin-top:6px}
  .page-head .sub {max-width:38vw;word-break:keep-all}
  .page-head h1,.overview-head h1 {font-size:29px}
@@ -168,7 +161,6 @@ h1,.panel h2 {color:var(--blue-dark)}
     flex-direction:row;align-items:center;justify-content:space-between;
     min-height:146px;padding:24px 0;
   }
-  .overview-head::before,.page-head::before {inset:6px 18% 6px 43%;background-position:right center}
   h1,.overview-head h1 {font-size:34px;font-weight:650}
   .sub,.overview-head .sub {font-size:15px;margin-top:7px}
   .crm-metrics .crm-metric {
@@ -183,7 +175,6 @@ h1,.panel h2 {color:var(--blue-dark)}
 }
 @media (961px <= width < 1200px) {
   .shell {--gap:12px}
-  .overview-head::before,.page-head::before {right:22%;left:48%}
   .crm-metrics .crm-metric {padding:14px;gap:6px}
   .crm-metric>span:first-child {font-size:14px}
   .crm-metric>span:last-child {padding-left:0;font-size:12px}
@@ -192,7 +183,6 @@ h1,.panel h2 {color:var(--blue-dark)}
 }
 
 /* 공시 데이터 */
-.page-head:has(.filing-mode)::before {display:none}
 .page-head:has(.filing-mode) {min-height:0;padding:22px 0}
 .filing-mode {margin:0}
 .page-head .filing-mode .btn {padding:10px 14px;font-size:14px}

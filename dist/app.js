@@ -13,7 +13,7 @@ const symbols={
  signals:'<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path class="secondary" d="M7.5 9.5h4v4h-4zm7 0h2m-2 4h2"/>',
 };
 const icon=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${symbols[n]}</svg>`;
-const tabs={dashboard:['대시보드','OVERVIEW'],calendar:['캘린더','SCHEDULE'],filings:['공시 데이터','DISCLOSURES'],clients:['기업 관리','CLIENTS'],signals:['뉴스와 행사','SIGNALS']};
+const tabs={dashboard:['대시보드','OVERVIEW'],clients:['기업 관리','CLIENTS'],calendar:['캘린더','SCHEDULE'],filings:['공시 데이터','DISCLOSURES'],signals:['뉴스와 행사','SIGNALS']};
 const companies=[
 ['c1','가람정밀','산업재','수출 중심','120','45','대출 관계만 확인','재무담당 임원','샘플 A / 연결 외화주석','외화매출채권 잔액이 늘었지만 실제 수취 시기는 공개되지 않았습니다.'],
 ['c2','로움기계','산업재','혼합형','56','70','미공개','미공개','샘플 B / 연결 외화주석','USD 금전성 순부채입니다. 예상 지급액을 뜻하지 않습니다.'],
@@ -87,9 +87,10 @@ const rates={
  JPY:[915,918,920,916,919,917,914,919,922,927,925,924,928,926]
 };
 function rateChart(){
- const values=rates[currency].slice(-span),last=values.at(-1),delta=last-values[0];
+ const values=rates[currency].slice(-span);
+ const delta=values.at(-1)-values[0];
  const min=Math.min(...values)-2,max=Math.max(...values)+2;
- const y=v=>12+144*(max-v)/(max-min);
+ const y=v=>12+178*(max-v)/(max-min);
  const width=Math.max(370,Math.floor($("#rates .rates")?.clientWidth||580));
  const pts=values.map((v,i)=>[10+i*(width-80)/(span-1),y(v)]);
  const line=pts.map(p=>p.join(',')).join(' ');
@@ -97,12 +98,12 @@ function rateChart(){
  return `<div class="desk-head"><h2>환율 추이</h2><span class="badge">예시 · 실시간 아님</span></div>
  ${quotes()}<div class="desk-head"><div class="switches">${choices([7,14],'span',span)}</div>
  <small>${currency} · 기간 변동 ${delta>0?'+':''}${delta}원</small></div>
- <svg class="rates" viewBox="0 0 ${width} 186" role="img" aria-label="${currency} 최근 ${span}일 예시 환율, 원 단위 ${values.join(', ')}">
+ <svg class="rates" viewBox="0 0 ${width} 220" role="img" aria-label="${currency} 최근 ${span}일 예시 환율, 원 단위 ${values.join(', ')}">
  <defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#5279D6" stop-opacity=".28"/><stop offset="1" stop-color="#5279D6" stop-opacity=".01"/></linearGradient></defs>
  ${[max,Math.round((max+min)/2),min].map(v=>`<path d="M10 ${y(v)}H${width-60}" stroke="#e2e7ef"/><text x="${width-2}" y="${y(v)+5}" text-anchor="end">${v}</text>`).join('')}
- <polygon points="10,156 ${line} ${width-70},156" fill="url(#shade)"/><polyline points="${line}" fill="none" stroke="#1428A0" stroke-width="3" stroke-linejoin="round"/>
+ <polygon points="10,190 ${line} ${width-70},190" fill="url(#shade)"/><polyline points="${line}" fill="none" stroke="#1428A0" stroke-width="3" stroke-linejoin="round"/>
  ${pts.map(([x,h],i)=>`<circle cx="${x}" cy="${h}" r="${i===span-1?5:3}" fill="#1428A0"><title>${md(dt(today,i-span+1))} · ${values[i]}원</title></circle>`).join('')}
- <text x="10" y="182">${md(dt(today,1-span))}</text><text x="${width-70}" y="182" text-anchor="end">${md(today)}</text></svg>${exposure(delta)}`;
+ <text x="10" y="216">${md(dt(today,1-span))}</text><text x="${width-70}" y="216" text-anchor="end">${md(today)}</text></svg>`;
 }
 const factors={base:'기업 연결',interest:'관심 키워드',local:'지역',history:'접촉 기록·메모',finance:'금융·외환',social:'행사·전시'};
 const defaults={base:3,interest:3,local:2,history:2,finance:1,social:2,regions:''};
@@ -141,18 +142,18 @@ function ranked(scope){
  }).sort((a,b)=>Number(ended(a))-Number(ended(b))||b.points-a.points||(ended(a)?b.date.localeCompare(a.date):a.date.localeCompare(b.date)));
 }
 const score=x=>`<b class="priority ${x.points>=5?'high':''}">${x.points.toFixed(1)}</b>`;
-function preferences(){
- const id=signalCompany||'all', w=rules(id);
- return `<details class="prefs panel" ${location.hash==="#signals/settings"?"open":""}><summary>추천 설정 · ${signalCompany?name(id)+(state.preferences?.[id]?' 개별 설정':' (전체 기본값)'):'전체 기본값'}</summary>
- <form id="weights"><div class="weights">${Object.entries(factors).map(([k,label])=>`<label>${label}<select name="${k}">${['끄기','낮음 +1','보통 +2','높음 +3'].map((t,i)=>option(i,t,w[k])).join('')}</select></label>`).join('')}</div>
+function preferences(scope=signalCompany){
+ const id=scope||'all', w=rules(id);
+ return `<section class="prefs panel"><h2>추천 설정 · ${scope?name(id)+(state.preferences?.[id]?' 개별 설정':' (전체 기본값)'):'전체 기본값'}</h2>
+ <form id="weights" data-scope="${id}"><div class="weights">${Object.entries(factors).map(([k,label])=>`<label>${label}<select name="${k}">${['끄기','낮음 +1','보통 +2','높음 +3'].map((t,i)=>option(i,t,w[k])).join('')}</select></label>`).join('')}</div>
  <label>관심 지역<input name="regions" maxlength="120" placeholder="서울, 부산, 라스베이거스" value="${esc(w.regions)}"></label>
  <p class="hint">기업 연결, 관심 키워드, 지역, 기록 중 하나 이상 일치하면 금융·행사 가점을 더합니다. 접촉 기록은 자료 태그와 주요 주제어로 대조합니다. 일치한 가중치의 합을 전체 가중치의 합으로 나눠 10점 만점으로 환산합니다. 5.0 이상인 예정 행사와 지표는 ‘주목 행사’에 모으며 전체 목록에는 가장 높은 기업 점수를 표시합니다.</p>
- <div class="actions"><button class="btn primary">${signalCompany?name(id)+'에 적용':'전체 기본값 저장'}</button>${signalCompany?'<button type="button" class="btn" data-act="inherit">전체 기본값 사용</button>':'<label><input type="checkbox" name="overwrite"> 기업별 설정도 덮어쓰기</label>'}</div></form></details>`;
+ <div class="actions"><button class="btn primary">${scope?name(id)+'에 적용':'전체 기본값 저장'}</button>${scope?'<button type="button" class="btn" data-act="inherit">전체 기본값 사용</button>':'<label><input type="checkbox" name="overwrite"> 기업별 설정도 덮어쓰기</label>'}</div></form></section>`;
 }
 function weekly(){
  const rows=eventOrder();
  return panel('이번 주 일정',`<div class="agenda">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} ${+d.slice(-2)}</strong>
- ${rows.filter(r=>r.date===d).map(r=>`<a href="#clients/${r.company}/activity/${encodeURIComponent(r.id)}" title="${esc(r.time)} ${esc(r.title)}" class="${r.done?'finished':''}">${name(r.company)}</a>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)} ↗</a>`);
+ ${rows.filter(r=>r.date===d).map(r=>`<button type="button" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="${r.done?'finished':''}">${name(r.company)}</button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)} ↗</a>`);
 }
 function dailyBrief(){
  const days=d=>Math.round((Date.parse(d)-Date.parse(today))/86400000);
@@ -168,7 +169,7 @@ function dailyBrief(){
  ${items.length>2?`<details><summary>${items.length-2}건 더 보기</summary>${items.slice(2).join('')}</details>`:''}</section>`;
  return `<div class="brief">
  ${block('장기 미접촉','마지막 접촉 후 30일 이상',idle.map(({c,age})=>link('#clients/'+c.id+'/activity',c.name,age+'일')))}
- ${block('후속 조치','기한이 지난 미완료 일정',due.map(r=>link('#clients/'+r.company+'/activity/'+encodeURIComponent(r.id),name(r.company)+' · '+r.title,-days(r.date)+'일 경과')))}
+ ${block('미완료','기한이 지난 일정',due.map(r=>link('#clients/'+r.company+'/activity/'+encodeURIComponent(r.id),name(r.company)+' · '+r.title,-days(r.date)+'일 경과')))}
  ${block('주요 경제지표','공개 일정 · 발표지 기준',releases.map(r=>link('#signals/all/'+encodeURIComponent(r.id),r.title,days(r.date)?'D-'+days(r.date):'오늘')))}
  </div>`;
 }
@@ -178,7 +179,8 @@ function quotes(){
   return `<button data-act="currency" data-id="${code}" aria-pressed="${currency===code}">${code==='JPY'?'100 ':''}${code}/KRW <b>${last.toLocaleString('ko-KR')}</b><small>전일 ${pct>0?'+':''}${pct.toFixed(2)}%</small></button>`;
  }).join('')}</div>`;
 }
-function exposure(delta){
+function exposure(){
+ const delta=rates[currency].at(-1)-rates[currency].at(-span);
  const [,asset,debt]=semFx.find(([code])=>code===currency);
  const balances=[{id:'sem',net:asset-debt}];
  if(currency==='USD')for(const c of companies){
@@ -188,15 +190,15 @@ function exposure(delta){
   const links=balances.filter(c=>c.net*sign>0).map(c=>`<a class="company-link" href="#clients/${c.id}/disclosure${c.id==='sem'?'/'+currency:''}" >${name(c.id)}</a>`);
   return links.length?`<div><strong>${label}</strong>${links.join('')}</div>`:'';
  };
- return `<div class="exposure"><h3>${currency} 환율 ${delta>0?'상승':delta<0?'하락':'보합'} 영향 · ${span}일</h3>
+ return `<section class="panel exposure"><h2>${currency} 환율 ${delta>0?'상승':delta<0?'하락':'보합'} 영향 · ${span}일</h2>
  ${group(1,'순자산'+(delta>0?' · 환산액 증가':delta<0?' · 환산액 감소':''))}
  ${group(-1,'순부채'+(delta>0?' · 부담 증가':delta<0?' · 부담 감소':''))}
- <small>공시 잔액이 일정하다고 가정한 예시입니다. 헤지·결제 일정은 반영하지 않았으며 잔액 자료가 있는 기업만 표시합니다.</small></div>`;
+ <small>공시 잔액이 일정하다고 가정한 예시입니다. 헤지·결제 일정은 반영하지 않았으며 잔액 자료가 있는 기업만 표시합니다.</small></section>`;
 }
 function dashboard(){
  const picks=ranked('').filter(x=>x.kind!=='뉴스'&&!ended(x)&&x.points);
  return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
- <div class="desk-stack">${weekly()}${dailyBrief()}<section class="panel" id="rates">${rateChart()}</section>
+ <div class="desk-stack">${weekly()}${dailyBrief()}<section class="panel" id="rates">${rateChart()}</section>${exposure()}
  <kit-wire><div class="picks">${picks.map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}${x.demo?' · 예시':''}</strong><span>${x.matches.map(m=>name(m.id)).join(' · ')}</span></a>`).join('')||empty('추천할 예정 행사가 없습니다. 뉴스와 행사에서 추천 설정을 확인하세요.')}</div></kit-wire></div>`;
 }
 function calendar(){
@@ -346,6 +348,7 @@ function clientsPage(){
  function news(){
   return `<div class="desk-stack">${panel('관심 키워드',`<form id="interests" class="filters"><input id="topics" aria-label="관심 키워드" maxlength="120" placeholder="예: 금리, 곡물, 골프" value="${esc(state.interests?.[clientId])}"><button class="btn primary">저장</button></form>
   <p class="hint">쉼표로 구분하세요. 기존 공개자료에서 제목·요약·태그가 일치하는 자료를 기본 후보에 추가합니다. 대시보드 실시간 뉴스는 검색 범위에서 제외됩니다.</p>`)}
+  ${preferences(clientId)}
   ${panel('연결 자료 · '+items.length,stories(),`<a class="company-link" href="#signals/${clientId}">선정 근거 보기 ↗</a>`)}</div>`;
  }
  function disclosure(){
@@ -389,6 +392,20 @@ function render(){
  document.title=(active==='clients'?name(clientId)+' · ':'')+tabs[active][0]+' | 삼성선물 KIT';
 }
 const modal=$('#modal');
+function previewEvent(id){
+ const r=state.events.find(row=>row.id===id);
+ if(!r)return;
+ lastFocus=document.activeElement;
+ modal.innerHTML=`<section class="event-preview">
+  <div class="panel-h"><h2 id="dialog-title">${esc(name(r.company))}</h2>${button('닫기','close')}</div>
+  <p class="hint">${esc(r.date)} · ${esc(r.time||'시간 미정')} · ${esc(r.kind)}${r.done?' · 완료':''}</p>
+  <h3>${esc(r.title)}</h3>
+  ${r.note?`<p>${esc(r.note)}</p>`:''}
+  ${r.question?`<p><b>미팅 질문</b><br>${esc(r.question)}</p>`:''}
+  <div class="actions"><a class="btn primary" data-act="close" href="#clients/${esc(r.company)}/activity/${encodeURIComponent(id)}">기업 관리에서 보기 ↗</a></div>
+ </section>`;
+ modal.showModal();
+}
 function edit(type,id){
  const isEvent=type==='event', key=isEvent?'events':'logs', original=state[key].find(x=>x.id===id);
  const x=original||{company:active==='clients'?clientId:companies[0].id,date:isEvent&&active==='calendar'?selected:today,kind:isEvent?'미팅':type==='note'?'내부 메모':'전화',time:'09:00'};
@@ -427,12 +444,14 @@ function edit(type,id){
 modal.addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus();else $('#main').focus({preventScroll:true})});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const {act,id}=b.dataset;
- if(act==='inherit'){delete state.preferences?.[signalCompany];save();render()}
+ if(act==='inherit'){delete state.preferences?.[$('#weights').dataset.scope];save();render()}
+ if(act==='preview')previewEvent(id);
  if(act==='close')modal.close();
  if(act==='new-note')edit('note');
  if(act==='currency'||act==='span'){
   if(act==='currency')currency=id;else span=Number(id);
   $('#rates').innerHTML=rateChart();
+  $('.exposure').outerHTML=exposure();
   $(`#rates [data-act="${act}"][aria-pressed=true]`).focus({preventScroll:true});
  }
  if(act==='new-event'||act==='edit-event')edit('event',id);
@@ -469,7 +488,7 @@ document.addEventListener('submit',e=>{
   const prefs=data.has('overwrite')?{}:{...state.preferences};
   const values={regions:data.get('regions').trim()};
   for(const key in factors)values[key]=Number(data.get(key));
-  prefs[signalCompany||'all']=values;
+  prefs[e.target.dataset.scope]=values;
   state.preferences=prefs;
   signalFocus='';
   const ok=save();render();toast(ok?'추천 설정을 저장했습니다.':'이번 화면에만 적용됩니다.');return;

@@ -93,7 +93,7 @@ main:has(kit-wire) .overview-head {min-height:110px;padding-block:18px}
 .account-stats{padding:0;overflow:hidden;row-gap:0}
 .account-stats :is(a,button){padding-block:21px}
 .account-stats > :first-child{background:var(--gold)}
-.account-stats > :first-child :is(small,b,span){color:var(--blue-dark)}
+.account-stats > :first-child :is(small,b,span){color:#fff;font-weight:700}
 .brief,.quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
 .brief section{min-width:0}
 .brief h2,.exposure h3{font-size:17px;margin:0 0 5px;color:var(--blue-dark)}
@@ -107,7 +107,6 @@ main:has(kit-wire) .overview-head {min-height:110px;padding-block:18px}
 .quotes button{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;border:1px solid transparent;background:var(--wash);color:var(--muted);padding:12px 3px;border-radius:10px;font-size:13px}
 .quotes button[aria-pressed=true]{border-color:var(--blue);background:#edf2ff;color:var(--blue)}
 .quotes b{font-size:20px;color:var(--blue-dark)}
-.exposure{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
 @media(max-width:850px){
  .brief{grid-template-columns:1fr}
  .brief .panel{padding:14px}
@@ -116,3 +115,7 @@ main:has(kit-wire) .overview-head {min-height:110px;padding-block:18px}
 }
 
 .account-stats button{border:0;text-align:left;cursor:pointer;font:inherit}
+.event-preview{display:grid;gap:14px;overflow-wrap:anywhere}
+.event-preview p,.event-preview h3{margin:0;white-space:pre-wrap;line-height:1.55}
+.event-preview .actions{margin-top:8px}
+.agenda button{text-align:left;cursor:pointer}
