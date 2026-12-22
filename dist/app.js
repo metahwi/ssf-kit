@@ -186,13 +186,20 @@ function dailyBrief(){
   groups.get(country).push(r);
  }
  const link=(href,title,value)=>`<a href="${href}"><span>${esc(title)}</span><b>${value}</b></a>`;
- const block=(title,caption,items)=>`<section class="panel"><h2>${title}</h2><small>${caption}</small>
- ${items.slice(0,2).join('')||'<p class="hint">해당 항목 없음</p>'}
- ${items.length>2?`<details><summary>${items.length-2}건 더 보기</summary>${items.slice(2).join('')}</details>`:''}</section>`;
+ const checkins=idle.map(({c,age})=>link('#clients/'+c.id+'/activity',c.name,'마지막 교류 '+age+'일 전'));
+ const pending=due.map(r=>link('#clients/'+r.company+'/activity/'+encodeURIComponent(r.id),name(r.company)+'  '+r.title,-days(r.date)+'일 경과'));
+ const block=(title,rows,samples)=>{
+  const items=rows.length?rows:samples;
+  return `<section class="panel"><h2>${title}</h2>
+  ${items.slice(0,3).join('')}
+  ${items.length>3?`<details><summary>${items.length-3}건 더 보기</summary>${items.slice(3).join('')}</details>`:''}</section>`;
+ };
+ // Dashboard examples stay out of contact history, schedules and scoring.
+ const sample=(id,text)=>link('#clients/'+id+'/activity',name(id),text);
  return `<div class="brief">
- ${block('장기 미접촉','마지막 접촉 후 30일 이상',idle.map(({c,age})=>link('#clients/'+c.id+'/activity',c.name,age+'일')))}
- ${block('미완료','기한이 지난 일정',due.map(r=>link('#clients/'+r.company+'/activity/'+encodeURIComponent(r.id),name(r.company)+'  '+r.title,-days(r.date)+'일 경과')))}
- <section class="panel countries"><h2>주요 경제지표</h2><small>현지 날짜 기준</small>
+ ${block('체크인',checkins,[sample('005380','마지막 교류 45일 전'),sample('068270','마지막 교류 38일 전'),sample('011070','마지막 교류 32일 전')])}
+ ${block('미완료',pending,[sample('009150','미팅 후 후속 연락'),sample('352820','환헤지 제안서 발송'),sample('041510','다음 미팅 일정 확정')])}
+ <section class="panel countries"><h2>주요 경제지표</h2>
  ${[...groups].map(([country,events])=>{
   const row=r=>link('#signals/all/'+encodeURIComponent(r.id),r.title.replace(/^미국 /,''),days(r.date)?'D-'+days(r.date):'오늘');
   return `<div class="nation"><strong>${country}</strong><div>${row(events[0])}
