@@ -341,7 +341,7 @@ function relationCountdown(r){
 function alertFeed(){
  const due=relationRows().filter(r=>r.due);
  const rows=due.map(r=>`<button data-act="rel-record" data-id="${esc(r.id)}"><b class="${r.days<=3?'rel-now':''}">${relationCountdown(r)}</b><span>${esc(name(r.company))}</span><strong>${esc(r.title)}</strong><small>${md(r.date)}</small></button>`);
- return panel('관계 알림',`<div class="relation-feed">${limitedRows(rows,'다가온 알림이 없습니다.')}</div>`,'<a href="#signals/all//relations">관리 ›</a>');
+ return panel('관심 고객 알림',`<div class="relation-feed">${limitedRows(rows,'다가온 알림이 없습니다.')}</div>`,`<div class="actions">${button('+ 등록','rel-new')}<a href="#signals/all//relations">관리 ›</a></div>`);
 }
 function relationshipPage(company=''){
  const rows=relationRows(company);
@@ -355,7 +355,7 @@ function relationshipPage(company=''){
  <div class="actions">${button('연락 기록','rel-record','',r.id)}${button('편집','rel-edit','',r.id)}</div></article>`);
  const filter=active==='signals'?`<select id="signal-company" aria-label="고객 필터">${option('','전체 기업',company)}${clients.map(c=>option(c.id,c.name,company)).join('')}</select>`:'';
  const log=history.map(({on,note,r,occasion})=>`<article class="rel-row"><div>${on}</div><div>${companyLink(r)}<strong>${esc(r.title)}</strong><small>기념일 / 일정 ${occasion}</small><p>${esc(note)||'연락 완료'}</p></div>${r.closed?button('편집','rel-edit','',r.id):''}</article>`).join('');
- return `<div class="desk-stack">${panel('관계 알림',list.join('')||empty('등록된 일정이 없습니다.'),`<div class="actions">${filter}${button('+ 기념일 등록','rel-new','primary')}</div>`)}
+ return `<div class="desk-stack">${panel('관심 고객 알림',list.join('')||empty('등록된 일정이 없습니다.'),`<div class="actions">${filter}${button('+ 기념일 등록','rel-new','primary')}</div>`)}
  ${company&&active==='clients'?panel('관심사',`<form id="interests" class="filters"><input id="topics" aria-label="관심 키워드" maxlength="120" placeholder="골프, 와인, 클래식" value="${esc(state.interests?.[company])}"><button class="btn primary">저장</button></form>`,`<a href="#clients/${company}/news">관련 뉴스와 행사 ›</a>`):''}
  ${log?panel('연락 이력',log):''}</div>`;
 }
@@ -369,16 +369,22 @@ function nextAnniversary(r,after=date()){
  }while(next<=after);
  return next;
 }
-function relationDialog(act,id){
- const old=state.relations.find(r=>r.id===id);
+function relationDialog(act,id,item=null){
+ const old=id&&state.relations.find(r=>r.id===id);
  const record=act==='rel-record';
- const r=old||{company:active==='clients'?clientId:signalCompany,date:date(),annual:true,lead:14,history:[]};
+ const selected=active==='clients'?clientId:active==='signals'?signalCompany:'';
+ const r=old||(item?{
+  sourceId:item.id,company:selected||item.matches[0]?.id||'',date:item.date<today?today:item.date,
+  title:item.title.slice(0,80),memo:[item.summary,item.question].filter(Boolean).join('\n').slice(0,800),
+  annual:false,lead:7,history:[]
+ }:{company:selected,date:date(),annual:true,lead:14,history:[]});
+ const choices=item?[...item.matches.map(m=>firm(m.id)),...clients.filter(c=>!item.matches.some(m=>m.id===c.id))]:clients;
  lastFocus=document.activeElement;
- modal.innerHTML=`<form class="rel-form"><div class="panel-h"><h2 id="dialog-title">${record?'연락 기록':old?'관계 일정 편집':'기념일 등록'}</h2>${button('닫기','close')}</div>
+ modal.innerHTML=`<form class="rel-form"><div class="panel-h"><h2 id="dialog-title">${record?'연락 기록':old?'고객 알림 편집':item?'관심 고객 알림에 추가':'기념일 등록'}</h2>${button('닫기','close')}</div>
  ${record?`<strong>${esc(name(r.company))} / ${esc(r.title)}</strong><small>${r.date} ${esc(r.owner)}</small><p>${esc(r.memo)}</p>
  <label class="field">연락 내용<textarea name="note" maxlength="800" placeholder="축하 연락, 고객 반응 등"></textarea></label>`:`
- <label class="field">기업<select name="company" required ${old?'disabled':''}><option value="">기업 선택</option>${clients.map(c=>option(c.id,c.name,r.company)).join('')}</select></label>
- <label class="field">기념일 또는 연락 목적<input name="title" required pattern=".*\\S.*" maxlength="80" placeholder="대표이사 생일, 창립기념일 등" value="${esc(r.title)}"></label>
+ <label class="field">기업<select name="company" required ${old?'disabled':''}><option value="">기업 선택</option>${choices.map(c=>option(c.id,c.name+(item?.matches.some(m=>m.id===c.id)?' (추천)':''),r.company)).join('')}</select></label>
+ <label class="field">기념일 또는 연락 목적<input name="title" required pattern=".*\\S.*" maxlength="80" placeholder="자금팀장 생일, 대표 배우자 생일 등" value="${esc(r.title)}"></label>
  <label class="field">다음 일정<input type="date" required name="date" min="1900-01-01" max="2200-12-31" value="${r.date}"></label>
  <label><input type="checkbox" name="annual" ${r.annual?'checked':''}> 매년 반복</label>
  <label class="field">사전 알림<select name="lead">${[0,1,3,7,14,30,60].map(n=>option(n,n?n+'일 전':'당일',r.lead)).join('')}</select></label>
@@ -386,9 +392,15 @@ function relationDialog(act,id){
  <label class="field">메모<textarea name="memo" maxlength="800">${esc(r.memo)}</textarea></label>`}
  <div class="actions">${old&&!record?button('삭제','rel-delete','',id):''}<button class="btn primary">${record?'연락 완료':'저장'}</button></div></form>`;
  const form=modal.querySelector('form');
+ if(item)form.elements.company.onchange=()=>form.elements.company.setCustomValidity('');
  form.onsubmit=e=>{
   e.preventDefault();
   const data=Object.fromEntries(new FormData(form));
+  if(item&&state.relations.some(x=>x.sourceId===item.id&&x.company===data.company&&!x.closed)){
+   form.elements.company.setCustomValidity('이미 이 기업에 등록한 행사입니다.');
+   form.elements.company.reportValidity();
+   return;
+  }
   if(record){
    r.history.unshift({on:date(),occasion:r.date,note:data.note.trim()});
    if(r.annual)r.date=nextAnniversary(r);
@@ -1188,7 +1200,7 @@ function signalBody(){
  const current=hits.find(r=>r.id===signalFocus);
  const status=r=>r.kind==='뉴스'?'발표':ended(r)?'종료':r.date<=today?'진행일':'예정';
  return `<div class="grid signal-layout"><section class="panel signal-ledger"><div class="panel-h"><h2>뉴스와 행사</h2><span class="badge">${hits.length}건</span></div>${hits.map(x=>`<button type="button" class="wire-row ${isV3()&&x.points>=5&&!ended(x)&&x.kind!=='뉴스'?'notable':''} ${x.id===signalFocus?'selected':''}" data-act="signal-open" data-id="${x.id}" aria-pressed="${x.id===signalFocus}"><span class="wire-type wire-${x.kind==='행사'?'event':x.kind==='지표'?'metric':'news'}">${x.kind}</span><span><b>${esc(x.title)}</b><small>${esc(x.publisher)} / ${esc(x.label)}</small></span>${isV3()&&!signalCompany?matchMarks(x.matches):''}<span class="wire-status">${ended(x)?status(x):score(x)}</span></button>`).join('')||empty('표시할 후보가 없습니다.')}</section>
- <section class="panel wire-preview">${current?`<div class="panel-h"><span class="badge">${esc(current.kind)}</span>${button(state.savedSignals.includes(current.id)?'보관 해제':'보관','signal-save','',current.id)}</div><p class="eyebrow">${esc(current.publisher)}</p><h2>${esc(current.title)}</h2><p class="hint">${esc(current.label)} / ${status(current)}</p><p class="wire-summary">${esc(current.summary===current.title?'':current.summary)}</p>${salesNote(current)}<div class="wire-why"><h3>선정 근거</h3>${evidence(current)}<p>${esc(current.reason)}</p><div class="actions">${current.tags.map(t=>`<span class="badge">${esc(t)}</span>`).join('')}</div></div>${current.url?`<a class="btn source" href="${esc(current.url)}" target="_blank" rel="noopener noreferrer">공식 원문 열기</a>`:current.eventId?button('일정 편집','edit-event','',current.eventId):''}`:empty('필터를 변경하거나 기업 관리에서 관심 키워드를 추가하세요.')}</section></div>`;
+ <section class="panel wire-preview">${current?`<div class="panel-h"><span class="badge">${esc(current.kind)}</span>${button(state.savedSignals.includes(current.id)?'보관 해제':'보관','signal-save','',current.id)}</div><p class="eyebrow">${esc(current.publisher)}</p><h2>${esc(current.title)}</h2><p class="hint">${esc(current.label)} / ${status(current)}</p><p class="wire-summary">${esc(current.summary===current.title?'':current.summary)}</p>${current.kind==='행사'&&!ended(current)?`<div class="actions">${button('관심 고객 알림에 추가','event-remind','primary',current.id)}${state.relations.some(r=>r.sourceId===current.id&&!r.closed)?'<a class="btn" href="#signals/all//relations">등록한 알림 보기</a>':''}</div>`:''}${salesNote(current)}<div class="wire-why"><h3>선정 근거</h3>${evidence(current)}<p>${esc(current.reason)}</p><div class="actions">${current.tags.map(t=>`<span class="badge">${esc(t)}</span>`).join('')}</div></div>${current.url?`<a class="btn source" href="${esc(current.url)}" target="_blank" rel="noopener noreferrer">공식 원문 열기</a>`:current.eventId?button('일정 편집','edit-event','',current.eventId):''}`:empty('필터를 변경하거나 기업 관리에서 관심 키워드를 추가하세요.')}</section></div>`;
 }
 function signals(){
  if(signalFilter==='relations')return page('signals','')+relationshipPage(signalCompany);
@@ -1203,7 +1215,7 @@ const resizeRates=new ResizeObserver(()=>{
  }
 });
 const filingTabs={overview:'기업 공시',favorites:'관심 기업 공시',compare:'업종별 기업 비교'};
-const signalTabs={relations:'관계 알림',all:'전체 뉴스와 행사',priority:'주목 행사',saved:'보관함'};
+const signalTabs={relations:'관심 고객 알림',all:'전체 뉴스와 행사',priority:'주목 행사',saved:'보관함'};
 const signalPath=(filter,id='')=>'#signals/'+(signalCompany||'all')+(id||filter!=='all'?'/'+encodeURIComponent(id):'')+(filter==='all'?'':'/'+filter);
 function menuLinks(items,url,current){
  return Object.entries(items).map(([key,label])=>`<a href="${url(key)}"${key===current?' aria-current="page"':''}>${label}</a>`).join('');
@@ -1699,6 +1711,11 @@ document.addEventListener('click',e=>{
  }
  if(act==='go-prefs'){e.preventDefault();isV3()?$('.prefs').showPopover():$('.prefs').scrollIntoView({block:'center'});return}
  if(act==='signal-open'){signalFocus=id;history.replaceState(null,'',signalPath(signalFilter,id));$('#signal-body').innerHTML=signalBody();$('[data-act=signal-open][aria-pressed=true]')?.focus({preventScroll:true});$('.wire-preview')?.scrollIntoView({block:'nearest'})}
+ if(act==='event-remind'){
+  const item=ranked(signalCompany).find(x=>x.id===id&&x.kind==='행사'&&!ended(x));
+  if(item)relationDialog(act,'',item);
+  return;
+ }
  if(act==='signal-save'){const saved=state.savedSignals.includes(id);state.savedSignals=saved?state.savedSignals.filter(x=>x!==id):[...state.savedSignals,id];const ok=save();render();$('[data-act=signal-save]')?.focus();toast(ok?(saved?'보관을 해제했습니다.':'보관함에 넣었습니다.'):'이 화면에만 반영했습니다.')}
 
 });
