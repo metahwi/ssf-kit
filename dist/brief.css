@@ -37,3 +37,14 @@
  .kit-brief .kb-tick{padding:1mm 0}
  .kit-brief .kb-paper{display:block;white-space:pre-wrap;font-weight:400}
 }
+.handoff-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:var(--gap);align-items:start}
+.handoff-layout .panel{min-width:0}
+.handoff-layout .kb-note textarea{min-height:16rem;line-height:1.75;padding:1rem;border-radius:10px}
+.handoff-layout .actions{margin-top:12px;justify-content:space-between}
+.handoff-layout #staff-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(5rem,.65fr);gap:8px;margin:12px 0}
+.handoff-layout #staff-form>*{min-width:0;width:100%;padding:9px;border-radius:8px;font:inherit}
+.handoff-layout #staff-form button{grid-column:1/-1}
+.handoff-layout .mini-row{display:flex;gap:12px;align-items:center}
+.handoff-layout .mini-row small{margin-left:auto;white-space:nowrap}
+@media(max-width:1050px){.handoff-layout{grid-template-columns:minmax(0,1fr)}}
+@media print{.handoff-layout{display:block}.handoff-layout :is(form,.actions){display:none}}

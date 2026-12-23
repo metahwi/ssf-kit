@@ -1045,12 +1045,13 @@ function desk(id=clientId){
 }
 window.profileExamples(state,today,dt);
 window.profileFollowups(state,today,dt);
-function staffHistory(){
- return panel('담당자 히스토리',`<form id="staff-form" class="mini-form">
- <input required maxlength="50" name="staff" placeholder="영업 담당자" aria-label="영업 담당자">
- <select name="grade" required aria-label="기업 등급"><option value="">기업 등급</option>${['S','A','B','C'].map(g=>option(g,g,'')).join('')}</select>
- <button class="btn primary">기록</button></form>`+
- desk().owners.map(o=>`<div class="mini-row"><b>${esc(o.staff)}</b><span>${o.date}</span><strong>${esc(o.grade)}</strong></div>`).join(''));
+function gradePanel(){
+ const grades=[...(desk().grades||[]),...desk().owners.filter(o=>o.grade)];
+ return panel('기업 등급 평가',`<form id="staff-form">
+ <input required maxlength="50" name="staff" placeholder="평가자" aria-label="평가자">
+ <select name="grade" required aria-label="기업 등급"><option value="">등급</option>${['S','A','B','C'].map(g=>option(g,g,'')).join('')}</select>
+ <button class="btn">평가 저장</button></form>`+
+ grades.map((o,i)=>`<div class="mini-row"><b>${i===0?'현재 ':''}${esc(o.grade)}</b><span>${esc(o.staff)}</span><small>${esc(o.date)}</small></div>`).join(''));
 }
 const personFields=[['person','이름'],['team','팀'],['role','직책'],['contact','전화번호']];
 function personInfo(p){
@@ -1130,7 +1131,7 @@ document.addEventListener('submit',e=>{
  const id=crypto.randomUUID();
  if(!(task??note??staff).trim())return;
  if(form.id==='todo-form')desk().tasks.unshift({id,title:task.trim()});
- if(form.id==='staff-form')desk().owners.unshift({staff,grade,date:date()});
+ if(form.id==='staff-form')(desk().grades??=[]).unshift({staff:staff.trim(),grade,date:date()});
  if(form.id==='quick-note')state.logs.push({company:clientId,id,kind:'내부 메모',date:date(),note:note.trim()});
  if(save())render();else toast('저장 공간을 확인해 주세요.');
 });
@@ -1235,7 +1236,7 @@ function clientsPage(){
   ${isV3()?'<button class="btn" popovertarget="recommend">추천 설정</button>':''}${preferences(clientId)}
   </div></div>`;
  }
- return `<div class="account">${header}<nav class="context-links" aria-label="기업 세부 메뉴">${menuLinks(profileTabs,route,section)}</nav>${({overview,activity,people:companyPeople,relations:()=>relationshipPage(clientId),news,hedge:()=>Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx,staffHistory())})[section]()}</div>`;
+ return `<div class="account">${header}<nav class="context-links" aria-label="기업 세부 메뉴">${menuLinks(profileTabs,route,section)}</nav>${({overview,activity,people:companyPeople,relations:()=>relationshipPage(clientId),news,hedge:()=>Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx,gradePanel())})[section]()}</div>`;
 }
 function evidence(item){
  const rows=item.matches.map(m=>`<p>${isV3()?firmMark(m.id):''}${profileLink(m.id)}  ${m.points.toFixed(1)}<br>${esc(m.why)}</p>`);

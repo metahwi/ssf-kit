@@ -19,7 +19,7 @@
   const last=logs.find(r=>r.kind!=='내부 메모'&&(!selected||r.eventId!==selected.id&&r.date<=selected.date));
   const card=(label,body,path,text)=>`<section class="panel"><div class="panel-h"><h2>${label}</h2>${path?`<a href="${base}/${path}">${text}</a>`:''}</div>${body}</section>`;
   const rows=(items,show,empty)=>items.length?items.map(show).join(''):`<small>${empty}</small>`;
-  const field=(label,id,value,placeholder)=>`<label class="kb-note">${label}<textarea rows="${id==='handover'?10:2}" data-brief-field="${id}" maxlength="3000" placeholder="${placeholder}">${esc(value)}</textarea><span class="kb-paper">${esc(value)||'—'}</span></label>`;
+  const field=(label,id,value,placeholder)=>`<label class="kb-note">${label}<textarea ${id==='handover'?'aria-label="인수인계 메모"':''} rows="${id==='handover'?10:2}" data-brief-field="${id}" maxlength="3000" placeholder="${placeholder}">${esc(value)}</textarea><span class="kb-paper">${esc(value)||'—'}</span></label>`;
   const row=(heading,body)=>`<div class="kb-line"><small>${heading}</small><p>${body}</p></div>`;
   const record=r=>row([r.date,r.kind,r.owner].filter(Boolean).map(esc).join(' / '),esc(r.note));
   const check=(label,group)=>{
@@ -40,10 +40,13 @@
   const strategy=card('영업 전략',(nextStep?row('다음 상담 계획',esc(nextStep)):'')+rows(plays,p=>`<p class="kb-line">${esc(p)}</p>`,'확인된 고객 정보를 먼저 기록하세요.'),'strategy','수정');
   const title=transfer?'인수인계':'미팅 준비';
   const header=`<div class="kb-head"><div><h2>${title}</h2></div>
-   <div class="actions"><small role="status"></small><button class="btn primary" type="button" data-brief-print>인쇄 / PDF 저장</button></div></div>`;
+   <div class="actions">${transfer?'':'<small role="status"></small>'}<button class="btn primary" type="button" data-brief-print>인쇄 / PDF 저장</button></div></div>`;
   let body='';
   if(transfer){
-   body=`<div class="kb-grid">${transfer}${card('인수인계 메모',field('','handover',saved.handover??[saved.opportunity,saved.next].filter(Boolean).join('\n'),'다음 담당자에게 전달할 내용'))}</div>`;
+   const note=saved.handover??[saved.opportunity,saved.next].filter(Boolean).join('\n');
+   const editor=field('','handover',note,'진행 중인 안건과 다음 담당자가 확인할 내용을 적어 주세요')+
+    `<div class="actions"><small role="status">${saved.handoverAt?'마지막 저장 '+esc(saved.handoverAt):'입력 시 자동 저장'}</small><button type="button" class="btn primary" data-note-save>메모 저장</button></div>`;
+   body=`<div class="handoff-layout">${card('인수인계 메모',editor)}${transfer}</div>`;
   }else{
    const select=events.length>1?`<select aria-label="준비할 일정" data-brief-event>
     ${!selected?'<option value="">일정 선택</option>':''}
@@ -64,10 +67,22 @@
   }
   return `<article class="kit-brief">${header}${body}</article>`;
  }
+ function saveHandoff(root,field,manual){
+  const {ctx}=current;
+  const company=ctx.state.briefs[ctx.c.id]??={};
+  company.handover=field.value;
+  field.nextElementSibling.textContent=field.value||'—';
+  const previous=company.handoverAt;
+  company.handoverAt=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const ok=ctx.save();
+  if(!ok)company.handoverAt=previous;
+  root.querySelector('[role=status]').textContent=ok?(manual?'저장 완료 · ':'자동 저장 · ')+company.handoverAt:'저장 실패 · 브라우저 저장 공간을 확인해 주세요.';
+ }
  document.addEventListener('input',e=>{
   const field=e.target;
   const root=field.closest('.kit-brief');
   if(!root||!current||!field.matches('[data-brief-check],[data-brief-field]'))return;
+  if(field.dataset.briefField==='handover')return saveHandoff(root,field,false);
   const {ctx,key}=current;
   const company=ctx.state.briefs[ctx.c.id]??={};
   const meetings=company.meetings??={};
@@ -95,6 +110,8 @@
   const button=e.target.closest('[data-note-save]');
   if(button&&current){
    const root=button.closest('.kit-brief');
+   const handoff=root.querySelector('[data-brief-field="handover"]');
+   if(handoff)return saveHandoff(root,handoff,true);
    const {ctx}=current;
    const company=ctx.state.briefs[ctx.c.id]??={};
    for(const key of ['promises','issues'])company[key]=root.querySelector('[data-brief-field="'+key+'"]').value;
