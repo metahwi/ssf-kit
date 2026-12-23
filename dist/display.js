@@ -32,3 +32,19 @@
     try { localStorage.setItem(key, picker.value); } catch {}
   });
 })();
+
+(() => {
+  const dialog = document.getElementById('settings');
+  const root = document.documentElement;
+  const modes = dialog.querySelector('form').elements.mode;
+  modes.value = root.dataset.mode || 'light';
+  document.getElementById('settings-open').addEventListener('click', () => dialog.showModal());
+  dialog.addEventListener('change', event => {
+    if (event.target.name !== 'mode') return;
+    root.dataset.mode = modes.value;
+    try { localStorage.setItem('kit-mode', modes.value); } catch {}
+  });
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+})();
