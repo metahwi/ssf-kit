@@ -54,7 +54,16 @@ const clientKey=value=>String(value||'').replace(/\s/g,'').toUpperCase();
 const profileLink=id=>active==='clients'&&clientId===id?esc(name(id)):`<a class="company-link" href="#clients/${esc(id)}">${esc(name(id))}</a>`;
 const completionLabel=r=>r.kind==='미팅'?'방문 완료':'완료';
 const completionButton=r=>button(r.done?'완료 취소':completionLabel(r),'toggle-done',r.done?'completed':'',r.id);
-const eventRow=r=>`<div class="desk-row"><div>${active==='clients'?'':profileLink(r.company)}<button class="row-title" data-act="edit-event" data-id="${esc(r.id)}">${esc(r.title)}</button><small>${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${r.done?completionLabel(r):esc(r.kind)}</small>${active==='clients'&&r.note?`<p>${esc(r.note)}</p>`:''}</div><div class="actions">${r.kind==='미팅'?`<a class="btn" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(r.id)}">미팅 준비</a>`:''}${completionButton(r)}${button('편집','edit-event','',r.id)}</div></div>`;
+const teammates=r=>[...new Set((r.assignees||'').split(/[,，]/).map(n=>n.trim()).filter(Boolean))];
+function teamField(x){
+ const names=[...new Set(state.events.flatMap(teammates))];
+ return `<div class="field full"><label for="attendees">참석자 (선택)</label><input id="attendees" name="assignees" maxlength="120" value="${esc(x.assignees||'')}" placeholder="이름을 쉼표로 구분">${names.length?`<span class="team-choices">${names.map(n=>`<button type="button" data-person="${esc(n)}" aria-pressed="${teammates(x).includes(n)}">${esc(n)}</button>`).join('')}</span>`:''}</div>`;
+}
+function teamLabel(r){
+ const names=teammates(r);
+ return names.length?`<small class="team-label" title="${esc(names.join(', '))}">${esc(names[0])}${names.length>1?' +'+(names.length-1):''}</small>`:'';
+}
+const eventRow=r=>`<div class="desk-row"><div>${active==='clients'?'':profileLink(r.company)}<button class="row-title" data-act="edit-event" data-id="${esc(r.id)}">${esc(r.title)}</button><small>${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${r.done?completionLabel(r):esc(r.kind)} ${esc(r.assignees||'')}</small>${active==='clients'&&r.note?`<p>${esc(r.note)}</p>`:''}</div><div class="actions">${r.kind==='미팅'?`<a class="btn" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(r.id)}">미팅 준비</a>`:''}${completionButton(r)}${button('편집','edit-event','',r.id)}</div></div>`;
 // Fictional scenarios are isolated from the listed-company data and rankings.
 const sampleAccounts={
  c1:[[4310,318,238,9,89,104],[4870,402,311,11,83,113],[5430,471,356,12,79,124]],
@@ -199,7 +208,7 @@ function matchMarks(matches){
 function weekly(){
  const rows=eventOrder();
  return panel('이번 주 일정',`<div class="agenda">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} <span>${+d.slice(-2)}</span></strong>
- ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.done?'finished':''}">${isV3()?firmMark(r.company):''}<span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time></button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
+ ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} ${esc(r.assignees||'')} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.done?'finished':''}">${isV3()?firmMark(r.company):''}<span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time>${teamLabel(r)}</button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
 }
 function dailyBrief(picks){
  const days=d=>Math.round((Date.parse(d)-Date.parse(today))/86400000);
@@ -534,7 +543,7 @@ function publicDetail(c){
   return `<div>${k}<strong>${fmtPeer(c[2025][k])}<small>${unit}</small></strong><small>전년 대비 ${delta>0?'+':''}${fmtPeer(delta)}${unit==='%'?'%p':unit}</small>${isV3()?spark(c,k):''}</div>`;
  }).join('');
  const source=c.code?`<a class="company-link" target="_blank" rel="noopener" href="https://m.stock.naver.com/domestic/stock/${c.code}/finance">네이버 금융 재무제표</a>`:'모의 자료';
- const summary=`<section class="panel firm-summary"><header>${logo}<div><h2>${c.name}</h2><small>${c.sector} / ${c.profile}</small></div><small>2025년 결산 / ${source}</small></header><div class="firm-kpi">${cards}</div></section>`;
+ const summary=`<section class="panel firm-summary"><header>${logo}<div><h2>${c.code?`<a class="firm-return" href="#clients/${c.code}" aria-label="${esc(c.name)} 기업 관리">${esc(c.name)} <span aria-hidden="true">›</span></a>`:esc(c.name)}</h2><small>${c.sector} / ${c.profile}</small></div><small>2025년 결산 / ${source}</small></header><div class="firm-kpi">${cards}</div></section>`;
  const flows=window.KIT_FLOWS;
  const detail=flows.render(c)+(c.id==='c5'?flows.scenario(c):'')+(c.id==='sem'?semCase():'');
  if(isV3()){
@@ -779,7 +788,7 @@ function clientsPage(){
   ${isV3()?'<button class="btn" popovertarget="recommend">추천 설정</button>':''}${preferences(clientId)}
   </div></div>`;
  }
- return `<div class="account">${header}${({overview,activity,news,hedge:()=>Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx)})[section]()}</div>`;
+ return `<div class="account">${header}<nav class="context-links" aria-label="기업 세부 메뉴">${menuLinks(profileTabs,route,section)}</nav>${({overview,activity,news,hedge:()=>Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx)})[section]()}</div>`;
 }
 function evidence(item){
  const rows=item.matches.map(m=>`<p>${isV3()?firmMark(m.id):''}${profileLink(m.id)}  ${m.points.toFixed(1)}<br>${esc(m.why)}</p>`);
@@ -809,34 +818,47 @@ const resizeRates=new ResizeObserver(()=>{
 const filingTabs={overview:'기업 공시',favorites:'관심 기업 공시',compare:'업종별 기업 비교'};
 const signalTabs={all:'전체 뉴스와 행사',priority:'주목 행사',saved:'보관함'};
 const signalPath=(filter,id='')=>'#signals/'+(signalCompany||'all')+(id||filter!=='all'?'/'+encodeURIComponent(id):'')+(filter==='all'?'':'/'+filter);
+function menuLinks(items,url,current){
+ return Object.entries(items).map(([key,label])=>`<a href="${url(key)}"${key===current?' aria-current="page"':''}>${label}</a>`).join('');
+}
+function expandMenu(link){
+ const nav=$('#nav');
+ for(const a of nav.querySelectorAll('a[aria-controls]')){
+  a.setAttribute('aria-expanded',String(a===link));
+  a.nextElementSibling.hidden=a!==link;
+ }
+ if(link)link.nextElementSibling.scrollIntoView({block:'nearest'});
+}
+$('#nav').addEventListener('keydown',e=>{
+ if(e.key!=='Escape')return;
+ const parent=$('#nav a[aria-expanded=true]');
+ if(parent){expandMenu(null);parent.focus()}
+});
 function navigation(){
  const [,id,section]=location.hash.split('/');
  const pages={
   clients:[profileTabs,section,key=>'#clients/'+clientId+(key==='overview'?'':'/'+key)],
   filings:[filingTabs,id,key=>'#filings'+(key==='overview'?'':'/'+key)],
-  signals:[signalTabs,signalFilter,key=>signalPath(key)]
+  signals:[signalTabs,signalFilter,key=>active==='signals'?signalPath(key):'#signals/all'+(key==='all'?'':'//'+key)]
  };
  const [items,requested,url]=pages[active]||[{}];
  const keys=Object.keys(items);
  const current=Object.hasOwn(items,requested)?requested:keys[0];
- const links=keys.map(key=>`<a href="${url(key)}"${key===current?' aria-current="page"':''}>${items[key]}</a>`).join('');
+ const links=menuLinks(items,url,current);
  const nav=$('#nav');
  const scroll=nav.scrollTop;
  nav.innerHTML=Object.entries(tabs).map(([key,[label]])=>{
   const here=key===active;
   const path='#'+key+(['clients','simulator'].includes(key)?'/'+clientId:'');
-  return `<a href="${path}"${here?' aria-current="'+(links?'location':'page')+'"':''}>${icon(key)}${label}</a>`+
-    (here&&links?`<div class="subnav" role="group" aria-label="${label} 하위 메뉴">${links}</div>`:'');
+  const children=pages[key];
+  const group=children?menuLinks(children[0],children[2],here?current:null):'';
+  const attrs=group?`aria-controls="menu-${key}" aria-expanded="false"`:'';
+  return `<a href="${path}" ${attrs}${here?' aria-current="'+(group?'location':'page')+'"':''}>${icon(key)}${label}</a>`+
+   (group?`<div id="menu-${key}" class="subnav" role="group" aria-label="${label} 하위 메뉴" hidden>${group}</div>`:'');
  }).join('');
  nav.scrollTop=scroll;
- const selected=nav.querySelector('.subnav [aria-current]');
- if(selected&&selected.offsetHeight){
-  const box=nav.getBoundingClientRect(),item=selected.getBoundingClientRect();
-  if(item.bottom>box.bottom)nav.scrollTop+=item.bottom-box.bottom;
-  if(item.top<box.top)nav.scrollTop+=item.top-box.top;
- }
  $('#breadcrumbs').innerHTML=['KIT',tabs[active][0],items[current]].filter(Boolean).join(' <span aria-hidden="true"> / </span> ');
- return links?`<label class="subpage-picker">${tabs[active][0]}<select id="subpage">${keys.map(key=>option(url(key),items[key],url(current))).join('')}</select></label>`:'';
+ return links&&active!=='clients'?`<nav class="context-links" aria-label="${tabs[active][0]} 세부 메뉴">${links}</nav>`:'';
 }
 function render(){
  $('#main').dataset.v3=String(isV3());
@@ -886,6 +908,7 @@ function previewEvent(id){
   <div class="panel-h"><h2 id="dialog-title"><a class="visit-profile" data-act="close" href="#clients/${esc(r.company)}" aria-label="${esc(name(r.company))} 기업 정보">${mark}<span>${esc(name(r.company))}</span><span aria-hidden="true">›</span></a></h2>${button('닫기','close')}</div>
   <p class="hint">${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${esc(r.kind)}${r.done?'  '+completionLabel(r):''}</p>
   <h3>${esc(r.title)}</h3>
+  <div class="attendees">${r.assignees?`<span>참석자　${esc(r.assignees)}</span>`:''}${button(r.assignees?'일정 편집':'참석자 추가','edit-event','',r.id)}</div>
   ${r.note?`<p>${esc(r.note)}</p>`:''}
   ${r.question?`<p><b>미팅 질문</b><br>${esc(r.question)}</p>`:''}
   ${eventMap(r)}
@@ -945,6 +968,7 @@ function edit(type,id,event=null){
  ${field('날짜',input('date','date',x.date,'required min="2000-01-01" max="2100-12-31"'))}
  ${field('구분',`<select name="kind" ${event?'disabled':''}>${(isEvent?kinds:logKinds).map(k=>option(k,k,x.kind)).join('')}</select>`)}
  ${isEvent?field('시간',input('time','time',x.time)):field('담당 부서 (선택)',input('owner','text',x.owner,'maxlength="50"'))}
+ ${isEvent?teamField(x):''}
  ${isEvent?"":"<div class='full fixing' role='status'></div>"}
  ${field(isEvent?'일정 메모 (선택)':'기록 내용',area('note',x.note,isEvent?'':'required'),true)}
  ${isEvent?field('미팅 질문 (선택)',area('question',x.question),true):''}
@@ -952,11 +976,26 @@ function edit(type,id,event=null){
  </div><div class="form-error" role="alert"></div><div class="actions">${original?button('삭제','delete','danger'):''}<button type="submit" class="btn primary">저장</button></div></form>`;
  modal.showModal();
  const form=modal.querySelector('form');
+ if(isEvent){
+  const input=form.elements.assignees;
+  const sync=()=>form.querySelectorAll('[data-person]').forEach(b=>b.setAttribute('aria-pressed',String(teammates({assignees:input.value}).includes(b.dataset.person))));
+  input.addEventListener('input',sync);
+  form.addEventListener('click',e=>{
+   const b=e.target.closest('[data-person]');
+   if(!b)return;
+   e.preventDefault();
+   const names=new Set(teammates({assignees:input.value}));
+   const n=b.dataset.person;
+   if(names.has(n))names.delete(n);else names.add(n);
+   input.value=[...names].join(', ');
+   sync();
+  });
+ }
  const getFixing=isEvent?null:trackFixing(form,original);
  form.addEventListener('submit',async e=>{
   e.preventDefault();const data=Object.fromEntries(new FormData(form));for(const k of Object.keys(data)) if(typeof data[k]==='string')data[k]=data[k].trim();
   if(isEvent?!data.title:!data.note){modal.querySelector('.form-error').textContent=isEvent?'일정 제목을 입력해 주세요.':'기록 내용을 입력해 주세요.';return}
-  if(isEvent)data.done=Boolean(data.done);
+  if(isEvent){data.done=Boolean(data.done);data.assignees=teammates(data).join(', ')}
   else{
    if(form.dataset.saving)return;
    form.dataset.saving='1';
@@ -1112,7 +1151,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  if(e.target.id==='examples'){state.hideExamples=!e.target.checked;save();render()}
- if(e.target.id==='subpage')location.hash=e.target.value;
+
  if(e.target.id==='sim-company')location.hash='simulator/'+e.target.value;
  if(e.target.id==='client-picker'){
   const section=location.hash.split('/')[2];
@@ -1223,6 +1262,14 @@ window.addEventListener('hashchange',()=>{
 // Selecting the current tab does not fire hashchange.
 document.querySelector('.sidebar').addEventListener('click',e=>{
  const link=e.target.closest('a[href]');
+ if(link?.hasAttribute('aria-controls')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+  if(link.getAttribute('aria-expanded')==='false'){
+   e.preventDefault();
+   expandMenu(link);
+   return;
+  }
+ }
+ if(link&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)expandMenu(null);
  if(link && link.hash===location.hash && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
   e.preventDefault();
   showTabStart();
