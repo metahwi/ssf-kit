@@ -92,3 +92,24 @@
   return null;
  };
 })();
+
+// Supplement existing example accounts without replacing staff edits.
+window.extendSales=(s,today,dt)=>{
+ if(s.outreachV2)return;
+ s.outreachV2=true;
+ const rows=[
+ ['011070',52,'USD',4600000,1700000,35,'전자부품, 달러, CES','북미 고객 검수 후 잔금이 들어온다. 지난달엔 검수가 2주 밀려 만기 연장 비용이 발생했다.','검수 전후로 만기를 나눈 견적을 요청하셨다.','CES 협력사 수출 상담회',4,'신제품 납품 계약을 앞두고 검수 조건을 협의하는 자리다. 납기보다 잔금 확정 시점을 먼저 물어볼 것.','검수가 늦어져도 예정일에 받는 계약금은 얼마인가요?'],
+ ['003230',41,'USD',3400000,950000,60,'곡물, 수출, 달러','미국 유통사에서 대금을 분기 말에 몰아 보낸다. 밀 구매 대금은 매달 초에 나가 일시적으로 달러가 부족하다고 함.','다음 분기 송금일 전에 주별 잔액표 공유.','식품 수출기업 물류 간담회',7,'운임 정산 시점이 바뀐 사례를 다룬다. 선적일부터 입금일까지 운임을 먼저 내는 구간을 표시해 보내자.','운임까지 포함하면 월초에 필요한 달러가 얼마인가요?'],
+ ['051910',64,'USD',2200000,5900000,30,'원재료, 수입, 달러','납사 가격을 고정한 뒤에도 송금 전까지 환율이 열려 있다. 구매팀은 예산을 넘기는 환율부터 보고 싶어 한다.','다음 선적분으로 손익분기 환율을 계산해 드리기로 함.','석유화학 원료 조달 포럼',6,'원유 가격과 달러 결제 조건을 함께 다룬다. 단가가 이미 정해진 발주서 한 건으로 환율 효과만 분리해 설명할 기회다.','이번 발주에서 원화 예산을 넘기는 환율을 정해 두셨나요?'],
+ ['267260',36,'EUR',2800000,610000,45,'유로, 설비, 유럽','유럽 변압기 공정 대금은 단계별로 받는다. 마지막 잔금은 설치 승인 뒤라 입금일 편차가 크다고 함.','확정된 중도금만 먼저 헤지하는 안을 검토 중.','유럽 전력망 수주 설명회',11,'설치 승인 지연 사례가 안건이다. 잔금이 한 달 늦어졌을 때 필요한 증거금과 연장 비용을 따로 정리해 가자.','중도금 중 지급일이 확정된 비율은 얼마인가요?'],
+ ['035900',48,'JPY',90000000,140000000,25,'엔화, 일본, 공연','일본 대관료를 먼저 송금하고 공연 후 현지 정산액을 받는다. 취소 가능한 회차는 아직 환율을 고정하기 어렵다.','확정 회차의 선지급액부터 매수 비용 비교.','일본 공연 정산 실무 워크숍',8,'공연 취소 시 환불 규정을 다룬다. 대관료를 돌려받기 어려운 회차부터 엔화 매수 시점을 논의하자.','취소 수수료가 확정되는 날짜는 언제인가요?']
+ ];
+ for(const [company,age,currency,inflow,outflow,ratio,terms,note,request,title,days,summary,question] of rows){
+  const date=dt(today,-age);
+  if(!s.logs.some(l=>l.company===company))s.logs.push({company,date,id:'outreach-'+company,kind:'전화',note,discussion:note,request});
+  s.interests[company]??=terms;
+  s.hedges[company]??={currency,inflow,outflow,ratio,confirmed:date,source:'상담 메모'};
+  s.pipeline[company]??={stage:2,materials:request};
+  s.events.push({company,id:'forum-'+company,date:dt(today,days),time:'14:00',kind:'기타 행사',title,note:summary,question,demo:true,done:false});
+ }
+};

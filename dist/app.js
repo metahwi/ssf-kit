@@ -217,22 +217,38 @@ function candidates(){
  return [...signalSource.items.map(x=>({...x,companies:[]})),...entries.map(e=>({...e,kind:e.topic==='환율'?'지표':'행사',
   tags:[e.topic],label:[e.date,e.time].filter(Boolean).join(' '),reason:e.demo?'관심사와 상담 메모를 기준으로 연결했습니다.':'직접 등록한 기업 일정입니다.'}))];
 }
+const industryTags={
+ '식품':['곡물','원재료','수입'],'전자부품':['해외 전시','수출'],'반도체':['설비','수출'],
+ '전력기기':['설비'],'자동차':['수출'],'화학':['원재료','수입'],'이차전지':['원재료']
+};
 function fit(x,id){
  if(x.eventId&&!x.companies.includes(id))return;
- const w=rules(id), text=[x.title,x.label,x.summary,...x.tags].join(' ').toLowerCase();
+ const weights={...defaults,...rules(id)},w={...weights}, text=[x.title,x.label,x.summary,...x.tags].join(' ').toLowerCase();
  const local=w.regions.split(/[,，]/).map(s=>s.trim()).filter(s=>s&&text.includes(s.toLowerCase()));
  const terms=matched(x,id);
- const notes=state.logs.filter(r=>r.company===id).map(r=>r.note).join(' ').toLowerCase();
+ const notes=state.logs.filter(r=>r.company===id).map(r=>[r.note,r.discussion,r.request].join(' ')).join(' ').toLowerCase();
  const shared=[...new Set([...x.tags,...topics,'달러','금리','수출','수입','곡물','반도체','전시','물가','환율','설비'])]
   .filter(t=>text.includes(t.toLowerCase())&&notes.includes(t.toLowerCase()));
  const hits={base:x.companies.includes(id),interest:terms.join(', '),history:shared.join(', '),local:local.join(', ')};
+ const sector=firm(id)?.sector;
+ const industry=industryTags[sector]?.find(tag=>x.tags.includes(tag));
+ const units={달러:'USD',엔화:'JPY',유로:'EUR'};
+ const code=units[x.tags.find(tag=>Object.hasOwn(units,tag))];
+ const disclosed=code&&(fxSensitivity[id]?.[code]!=null||id==='009150'&&semFx.some(r=>r[0]===code));
+ const currencyBasis=code&&(state.hedges[id]?.currency===code?'상담 통화 '+code:disclosed?'공시 통화 '+code:'');
+ if(!hits.interest&&(industry||currencyBasis)){
+  hits.interest=currencyBasis||sector+' 업종 / '+industry;
+  const direct=currencyBasis?x.tags.includes('금리'):/곡물|원재료|설비/.test(industry);
+  const strength=currencyBasis?.startsWith('상담') ? 0.8 : direct ? 0.65 : 0.5;
+  w.interest=Number((w.interest*strength).toFixed(2));
+ }
  if(!Object.keys(hits).some(k=>hits[k]&&w[k]))return;
  hits.finance=x.kind==='지표'||/달러|환율|금리|외환|금융/.test(text);
  hits.social=x.kind==='행사';
  const keys=Object.keys(hits).filter(k=>hits[k]&&w[k]);
- const total=Object.keys(factors).reduce((n,k)=>n+w[k],0);
+ const total=Object.keys(factors).reduce((n,k)=>n+weights[k],0);
  const points=10*keys.reduce((n,k)=>n+w[k],0)/total;
- return {id,points,why:keys.map(k=>factors[k]+(hits[k]===true?'':' ('+hits[k]+')')+' +'+w[k]).join('  ')};
+ return {id,points,why:keys.map(k=>(k==='interest'&&!terms.length?'거래 / 업종 연관':factors[k])+(hits[k]===true?'':' ('+hits[k]+')')+' +'+w[k]).join('  ')};
 }
 function ranked(scope){
  return candidates().map(x=>{
@@ -246,7 +262,7 @@ function preferences(scope=signalCompany){
  return `<section class="prefs panel" ${isV3()?'popover="auto" id="recommend" aria-label="추천 설정"':''}>${isV3()?'<button class="btn drawer-close" popovertarget="recommend" popovertargetaction="hide">닫기</button>':''}<h2>추천 설정 / ${scope?esc(name(id))+(state.preferences?.[id]?' 개별 설정':' (전체 기본값)'):'전체 기본값'}</h2>
  <form id="weights" data-scope="${id}"><div class="weights">${Object.entries(factors).map(([k,label])=>`<label>${label}<output>${w[k].toFixed(1)}</output><input type="range" min="0" max="3" step="0.1" name="${k}" aria-label="${label}" value="${w[k]}" style="--fill:${w[k]/3*100}%"></label>`).join('')}</div>
  <label>관심 지역<input name="regions" maxlength="120" placeholder="서울, 부산, 라스베이거스" value="${esc(w.regions)}"></label>
- <p class="hint">5.0 이상이면 주목 행사에 표시됩니다.</p>
+ <p class="hint">관심 키워드가 없으면 거래 통화와 업종에 따라 해당 가중치의 50~80%를 반영합니다. 5.0 이상은 주목 행사에 표시됩니다.</p>
  <div class="actions"><small role="status">0은 제외  최대 3.0  변경 즉시 저장</small>${scope?'<button type="button" class="btn" data-act="inherit">전체 기본값 사용</button>':'<button type="button" class="btn" data-act="override-all">기업별 설정도 전체 기본값으로 변경</button>'}</div></form></section>`;
 }
 if(demo)$('#breadcrumbs').parentElement.insertAdjacentHTML('beforeend','<span class="sales-mode">영업 사례</span>');
@@ -439,9 +455,16 @@ function exposure(){
  if(currency==='USD')for(const c of companies){
   if(c.asset!=null&&c.liability!=null)balances.push({id:c.id,net:c.asset-c.liability});
  }
- const group=sign=>{
-  const label=!delta?(sign>0?'외화 순자산':'외화 순부채'):sign>0?'환산이익 예상':'환산손실 예상';
-  const links=balances.filter(c=>c.net*(Math.sign(delta)||1)*sign>0).map(({id})=>
+ const flows=clients.flatMap(c=>{
+  const h=state.hedges[c.id];
+  if(h?.currency!==currency||![h.inflow,h.outflow].every(v=>v!=null&&v!==''&&Number.isFinite(+v)))return [];
+  return [{id:c.id,net:h.inflow-h.outflow}];
+ });
+ const group=(sign,flow=false)=>{
+  const rows=flow?flows:balances;
+  const label=flow?(sign>0?'월 순수취':'월 순지급'):!delta?(sign>0?'외화 순자산':'외화 순부채'):sign>0?'환산이익 예상':'환산손실 예상';
+  const links=rows.filter(c=>c.net*(flow?1:Math.sign(delta)||1)*sign>0).map(({id,net})=>flow?
+   `<a class="company-link" href="#clients/${esc(id)}">${esc(name(id))} ${delta?Math.round(net*delta/(currency==='JPY'?100:1)/10000).toLocaleString('ko-KR',{signDisplay:'exceptZero'})+'만원':''}</a>`:
    `<a class="company-link" href="#filings/overview/${id}/${currency}">${esc(directory.find(c=>c.id===id).name)}</a>`);
   if(!links.length)return '';
   const extra=links.length-2;
@@ -450,7 +473,8 @@ function exposure(){
  };
  return `<section class="panel exposure"><h2>${currency} 환율 영향 <span>${periods[span]} ${won(Math.abs(delta))}원 ${delta>0?'상승':delta<0?'하락':'보합'}</span></h2>
  <article>${group(1)}${group(-1)}</article>
- <small>결산일 잔액 및 공시 민감도 기준${currency==='USD'?' / 모의 기업 포함':''}</small></section>`;
+ <small>결산일 잔액 및 공시 민감도 기준${currency==='USD'?' / 모의 기업 포함':''}</small>
+ ${flows.some(r=>r.net)?`<h3>월 결제액 원화 환산 영향</h3><article>${group(1,true)}${group(-1,true)}</article><small>월 수취액과 지급액의 차이 × 기간 환율 변동폭 / 헤지 전</small>`:''}</section>`;
 }
 function dashboard(){
  const {work,outreach}=dailyBrief();
@@ -756,7 +780,9 @@ state.hedges??={};
 state.calcs??={};
 state.briefs??={};
 state.pipeline??={};
-const priorities={size:'월 달러 규모',ratio:'헤지 여지',contact:'고객 접점',market:'시장 이슈',stage:'상담 단계'};
+state.interests??={};
+if(demo)window.extendSales(state,today,dt);
+const priorities={size:'월 결제 차액',ratio:'헤지 여지',contact:'연락 시급성',market:'시장 이슈',stage:'상담 단계'};
 state.priorityWeights??={size:2,ratio:1,contact:2,market:1,stage:3};
 const stages=['미확인','상품 소개','조건 비교','내부 검토','거래 준비','거래 진행','보류'];
 const reviewFields={process:'거래 검토 절차',issues:'추가 검토 사항',materials:'준비 자료'};
@@ -781,14 +807,22 @@ function context(c){
 function opportunity(c){
  const h=state.hedges[c.id]||{},p=state.pipeline[c.id]||{};
  const known=x=>x!==''&&x!=null;
- const amount=h.currency==='USD'&&known(h.inflow)&&known(h.outflow)?Math.abs(h.inflow-h.outflow):null;
- const recent=contactHistory(c.id).filter(r=>r.date>=dt(today,-30)&&r.date<=today).length;
- const signal=ranked(c.id).find(r=>r.kind==='지표'&&r.points>0&&r.date>=today&&r.date<=dt(today,30));
+ const rate=rates[h.currency]?.at(-1)/(h.currency==='JPY'?100:1);
+ const amount=rate&&known(h.inflow)&&known(h.outflow)?Math.abs(h.inflow-h.outflow)*rate:null;
+ const last=contactHistory(c.id).find(r=>r.date<=today);
+ const age=last?Math.round((Date.parse(today)-Date.parse(last.date))/86400000):0;
+ const pending=eventOrder().filter(e=>e.company===c.id&&!e.done&&!topics.includes(e.kind));
+ const urgent=pending.find(e=>e.date<=dt(today,3));
+ const tasks=state.desks[c.id]?.tasks?.filter(t=>!t.done)||[];
+ const contact=urgent?[10,urgent.date<today?'기한 경과 '+urgent.title:md(urgent.date)+' '+urgent.title]:
+  tasks.length?[8,'할 일 '+tasks.length+'건 / '+tasks[0].title]:
+  [Math.min(7,age/7),last?'마지막 교류 '+age+'일 전':'접촉 기록 없음'];
+ const signal=ranked(c.id).find(r=>r.kind==='지표'&&!ended(r)&&r.points>0&&r.date>=today&&r.date<=dt(today,30));
  const scores={
-  size:[Math.min(10,(amount||0)/1000000),amount===null?'달러 수급 미확인':'월 차액 '+amount.toLocaleString('ko-KR')+' USD'],
+  size:[Math.min(10,(amount||0)/1e9),amount===null?'월 결제액 미확인':'월 차액 '+(amount/1e8).toFixed(1)+'억원'],
   ratio:[known(h.ratio)?(100-h.ratio)/10:0,known(h.ratio)?'헤지 비율 '+h.ratio+'%':'헤지 비율 미확인'],
-  contact:[Math.min(10,recent*5),'30일 내 접촉 '+recent+'건'],
-  market:[signal?.points||0,signal?.title||'30일 내 연관 지표 없음'],
+  contact,
+  market:[signal?.points||0,signal?md(signal.date)+' '+signal.title:'30일 내 연관 지표 없음'],
   stage:[[0,2,4,6,8,10,0][p.stage||0],stages[p.stage||0]],
 
  };
@@ -827,7 +861,7 @@ document.addEventListener('click',e=>{
 function radar(){
  return `<section class="panel radar"><div class="panel-h"><h2>영업 우선순위</h2><small>10점 기준</small></div>
  <details><summary>평가 기준 조정</summary><div class="weights">${Object.entries(priorities).map(([k,label])=>`<label>${label}<output>${state.priorityWeights[k]}</output><input type="range" min="0" max="3" name="${k}" value="${state.priorityWeights[k]}"></label>`).join('')}</div>
- <p class="hint">월 달러 차액 100만 달러당 1점, 미헤지 비율 10%당 1점, 최근 30일 접촉당 5점입니다. 향후 30일 지표의 최고 적합도와 상담 단계를 더해 가중평균을 냅니다. 각 항목은 최대 10점이며 미확인은 0점입니다.</p></details>
+ <p class="hint">월 결제 차액 10억원당 1점, 미헤지 10%당 1점입니다. 연락 시급성은 기한 경과 또는 3일 이내 일정 10점, 남은 할 일 8점, 그 외 마지막 교류 후 7일당 1점(최대 7점)입니다. 향후 30일 지표의 최고 적합도와 상담 단계를 더해 가중평균을 냅니다. 각 항목은 최대 10점이며 미확인은 0점입니다.</p></details>
  <div id="priority-list">${priorityList()}</div>
  ${clients.length>priorityLimit?`<button type="button" class="btn priority-more" aria-controls="priority-list" aria-expanded="false">더 보기 (${clients.length-priorityLimit}개사)</button>`:''}</section>`;
 }
@@ -1256,6 +1290,7 @@ function companyPeek(id,trigger){
  const next=key&&eventOrder().find(e=>e.company===key&&!e.done&&e.date>=today);
  const memo=key&&state.logs.filter(l=>l.company===key&&l.kind==='내부 메모').reverse().sort((a,b)=>b.date.localeCompare(a.date))[0];
  const h=state.hedges[key];
+ const rank=key&&trigger.closest('#priority-list')?opportunity(customer):null;
  const row=(label,text)=>`<div><dt>${label}</dt><dd>${esc(text||'—')}</dd></div>`;
  const results=filing?.[2025];
  const source=filing?.code?`<a href="https://m.stock.naver.com/domestic/stock/${filing.code}/finance" target="_blank" rel="noopener noreferrer">네이버 금융</a>`:'';
@@ -1266,6 +1301,7 @@ function companyPeek(id,trigger){
   <header>${key?firmMark(key):''}<div><h2 id="dialog-title">${esc((customer||filing).name)}</h2>
   <small>${esc([filing?.sector||customer?.sector,filing?.market,filing?.code].filter(Boolean).join(' / '))}</small></div>
   <button type="button" data-act="close" aria-label="닫기" autofocus>×</button></header>
+  ${rank?`<details open><summary>영업 우선순위 ${rank.score?.toFixed(1)??'—'}</summary><dl class="peek-list">${Object.entries(rank.scores).map(([k,[v,why]])=>row(priorities[k],state.priorityWeights[k]?why+' ('+v.toFixed(1)+'점 × '+state.priorityWeights[k]+')':'제외')).join('')}</dl></details>`:''}
   ${results?`<div class="peek-year">2025년 결산 ${source}</div><dl class="peek-kpis">${['매출액','영업이익','영업이익률'].map(k=>row(k,results[k]==null?'—':fmtPeer(results[k])+reportUnit(k))).join('')}</dl>`:''}
   ${key?`<dl class="peek-list">
    ${row('최근 접촉',last?[last.date,last.kind,last.discussion||last.note].filter(Boolean).join('  '):'기록 없음')}
