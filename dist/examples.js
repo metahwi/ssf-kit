@@ -234,3 +234,44 @@ window.profileExamples=(s,today,dt)=>{
  }
  s.profileWalkthroughV1=true;
 };
+
+// Incremental additions for browsers that already saved the first walkthrough.
+window.profileFollowups=(s,today,dt)=>{
+ if(s.profileFollowupsV2)return;
+ const businessDay=n=>{
+  let date=dt(today,n);
+  while([0,6].includes(new Date(date).getUTCDay()))date=dt(date,1);
+  return date;
+ };
+ for(const id of ['041510','068270']){
+  const sm=id==='041510';
+  const d=s.desks[id],manager=sm?'오현우':'윤지수';
+  const person=sm?
+   {person:'김하린',team:'글로벌사업팀',role:'대리',contact:'010-0000-0416',memo:'북미 프로모터 계약 변경과 공연별 입금 예정일 취합. 변경된 정산서에는 버전 날짜를 표시해 달라고 요청.'}:
+   {person:'최민재',team:'자금운용팀',role:'과장',contact:'010-0000-0683',memo:'본사 유로 잔액과 만기별 선물환 관리. 금요일 자금회의 전날 오후까지 비교표 수신 희망.'};
+  const add=(list,key,data)=>list.push({...data,id:'profile2-'+id+'-'+key,company:id,kitSample:true});
+  if(!d.people.some(p=>p.person===person.person))add(d.people,'contact',{...person,history:[{...person,date:dt(today,-28),memo:sm?'북미 투어 계약 변경 업무 인수':'본사 유로화 자금 담당으로 변경'}]});
+  if(!d.owners.length)d.owners.push({staff:manager,date:dt(today,-42),grade:'A'});
+  if(!d.owners.some(o=>o.staff==='이수현'))d.owners.push({staff:'이수현',date:dt(today,-270),grade:'C'});
+  const notes=sm?[
+   '미국 공연 매출이 140만 달러에서 20% 줄고 현지 비용이 90만 달러로 유지되면 순수취액은 22만 달러다. 기존 매도분 20만 달러를 빼면 추가로 매도할 수 있는 금액은 2만 달러뿐이다.',
+   '재무팀은 선물 평가손실만 따로 보고하기 어렵다고 했다. 다음 자료에는 같은 날짜의 공연대금 환산액과 선물 손익을 한 줄에 나란히 표시할 것.'
+  ]:[
+   '월초 지급액 80만 유로 중 50만 유로가 첫 주에 집중된다. 현지 가용 잔액이 30만 유로라면 첫 입금 전까지 20만 유로가 부족하다. 실제 잔액은 목요일에 확인 예정.',
+   '해외재무팀 요청으로 회수표에 계약상 입금일과 실제 입금일을 따로 표시했다. 월말에 몰리는 두 거래처는 다음 회의에서 지연 일수를 비교하기로 했다.'
+  ];
+  notes.forEach((note,i)=>add(s.logs,'memo'+i,{kind:'내부 메모',date:dt(today,-1-i*5),note}));
+  const plans=sm?[
+   [1,'16:30','전화','북미 공연 정산서 변경분 확인','김하린 대리와 광고비 차감 내역 및 변경된 입금일 대조','추가 광고비 차감 후에도 최소 보장액이 유지되나요?'],
+   [11,'15:00','미팅','재무팀 월말 보고 양식 검토','한유진 팀장과 공연대금 및 헤지 합산 손익표 검토','정산액 감소 시 어떤 기준으로 매도 계약을 줄일까요?']
+  ]:[
+   [1,'10:30','전화','유럽 법인 가용 잔액 확인','최민재 과장과 본사 송금 가능액 및 첫 주 지급액 대조','현지 운영비를 제외하고 즉시 이체 가능한 잔액은 얼마인가요?'],
+   [12,'14:30','미팅','매출 회수 지연 시나리오 검토','조하늘 차장과 7일 및 14일 지연 시 유로 조달 비용 비교','입금이 2주 지연되면 기존 선물환 인도일을 조정해야 하나요?']
+  ];
+  plans.forEach(([offset,time,kind,title,note,question],i)=>add(s.events,'plan'+i,{date:businessDay(offset),time,kind,title,note,question,manager,done:false}));
+  const brief=s.briefs[id]??={};
+  const extra=sm?'김하린 대리에게 최신 정산서를 받아 서지안 과장과 공제 내역을 대조한다. 한유진 팀장에게는 매출 20% 감소 시 남는 달러와 기존 매도 계약을 함께 표시한 표를 보낸다.':'목요일 오후 이도윤 차장에게 회수 예정표를 받고 최민재 과장에게 본사 가용액을 확인한다. 금요일 자금회의 전 조하늘 차장에게 7일과 14일 지연안을 함께 전달한다.';
+  brief.handover=[brief.handover||[brief.opportunity,brief.next].filter(Boolean).join('\n'),extra].filter(Boolean).join('\n\n');
+ }
+ s.profileFollowupsV2=true;
+};

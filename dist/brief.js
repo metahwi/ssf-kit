@@ -19,7 +19,7 @@
   const last=logs.find(r=>r.kind!=='내부 메모'&&(!selected||r.eventId!==selected.id&&r.date<=selected.date));
   const card=(label,body,path,text)=>`<section class="panel"><div class="panel-h"><h2>${label}</h2>${path?`<a href="${base}/${path}">${text}</a>`:''}</div>${body}</section>`;
   const rows=(items,show,empty)=>items.length?items.map(show).join(''):`<small>${empty}</small>`;
-  const field=(label,id,value,placeholder)=>`<label class="kb-note">${label}<textarea rows="2" data-brief-field="${id}" maxlength="3000" placeholder="${placeholder}">${esc(value)}</textarea><span class="kb-paper">${esc(value)||'—'}</span></label>`;
+  const field=(label,id,value,placeholder)=>`<label class="kb-note">${label}<textarea rows="${id==='handover'?10:2}" data-brief-field="${id}" maxlength="3000" placeholder="${placeholder}">${esc(value)}</textarea><span class="kb-paper">${esc(value)||'—'}</span></label>`;
   const row=(heading,body)=>`<div class="kb-line"><small>${heading}</small><p>${body}</p></div>`;
   const record=r=>row([r.date,r.kind,r.owner].filter(Boolean).map(esc).join(' / '),esc(r.note));
   const check=(label,group)=>{

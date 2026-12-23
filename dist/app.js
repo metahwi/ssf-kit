@@ -1018,6 +1018,7 @@ function desk(id=clientId){
  return state.desks[id]??={owners:[],people:[],tasks:[]};
 }
 window.profileExamples(state,today,dt);
+window.profileFollowups(state,today,dt);
 function staffHistory(){
  return panel('담당자 히스토리',`<form id="staff-form" class="mini-form">
  <input required maxlength="50" name="staff" placeholder="영업 담당자" aria-label="영업 담당자">
