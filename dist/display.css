@@ -250,3 +250,54 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
  #main .account .account-stats{grid-template-columns:1fr}
  #main .account .context-links{flex-wrap:nowrap;overflow:auto}
 }
+
+@media screen {
+ #main .account {
+  & .context-links{margin-bottom:16px}
+  & :is(.compact-profile,.kit-brief) .panel{
+   padding:clamp(16px,1.5vw,24px);border-radius:16px;
+   border:1px solid color-mix(in srgb,var(--line) 60%,transparent);
+   box-shadow:0 4px 16px #17325509,0 1px 3px #17325506;
+  }
+  & :is(.compact-profile,.kit-brief) .panel-h{
+   padding:0;margin:0 0 14px;border:0;background:none;
+  }
+  & :is(.compact-profile,.kit-brief) .panel-h h2{margin:0;padding:0;border:0;font-size:19px}
+  & .mini-form{padding:0;gap:10px}
+  & :is(.mini-form,.kb-note,#interests) :is(input,textarea,select){
+   font:inherit;font-size:15px;color:var(--ink);background:var(--wash);
+   border:1px solid transparent;border-radius:11px;padding:11px 14px;min-height:44px;
+   line-height:1.5;transition:border-color .15s,box-shadow .15s;
+  }
+  & :is(.mini-form,.kb-note,#interests) :is(input,textarea,select):focus{
+   outline:none;border-color:#709bd7;box-shadow:0 0 0 3px #528bde1c;
+  }
+  & :is(.mini-form,.kb-note,#interests) ::placeholder{color:var(--muted);opacity:.88}
+  & .mini-form .btn{padding:0 20px;min-height:46px;border:0;border-radius:11px;background:#203b62;color:white}
+  & .mini-form .btn:hover{background:#305487}
+  & .mini-form textarea{resize:vertical}
+  & .mini-form input[name=task]{flex-grow:4}
+  & #todo-form input[name=staff]{max-width:220px}
+  & .compact-profile .panel:has(#todo-form){background:var(--mist)}
+  & #todo-form input{background:color-mix(in srgb,var(--surface,#fff) 87%,transparent)}
+  & .mini-row{padding:12px 0;border:0;border-top:1px solid var(--line)}
+  & .mini-form+.mini-row{margin-top:14px}
+  & .mini-row label{display:flex;align-items:center;gap:10px;cursor:pointer}
+  & .mini-row input[type=checkbox]{flex:none;accent-color:#305487}
+  & .mini-row [data-act=drop-task]{background:transparent;border:0;color:var(--muted);font-size:14px}
+  & .compact-profile .empty{padding:6px 0;margin:0}
+  & .compact-profile .panel-h+.desk-row{border-top:0;padding-top:0}
+ }
+ @media(max-width:640px){
+  #main .account #todo-form input[name=task]{flex-basis:100%}
+  #main .account #todo-form input[name=staff]{max-width:none;flex-basis:90px}
+  #main .account .mini-form .btn{padding-inline:14px}
+ }
+}
+@media screen {
+ #main .account .compact-profile .desk-row .actions .btn{
+  min-height:36px;padding:7px 12px;border:0;border-radius:9px;
+  font-size:14px;background:var(--wash);color:var(--ink)
+ }
+ #main .account .compact-profile .desk-row .actions .btn:hover{background:var(--selected)}
+}
