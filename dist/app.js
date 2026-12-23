@@ -258,16 +258,15 @@ function openTasks(due){
  return [...due,...manual];
 }
 function contactCards(idle,due,days){
- const checks=idle.length?idle:[['005380',45],['068270',38],['011070',32]].map(([id,age])=>({c:firm(id),age}));
  const tasks=openTasks(due);
- const section=(title,items)=>`<section class="panel v3-brief"><h2>${title}${title==='해야 할 일'?`<span>${items.length}</span>`:''}</h2>
- ${items.slice(0,3).join('')||'<p class="hint">모두 완료했습니다.</p>'}
- ${items.length>3?`<details><summary>외 ${items.length-3}건</summary>${items.slice(3).join('')}</details>`:''}</section>`;
- return section('체크인',checks.map(({c,age})=>`<a class="check-row" href="#clients/${c.id}/activity">
- ${firmMark(c.id)}<span>${esc(c.name)}</span><i aria-hidden="true" style="--age:${Math.min(100,age/90*100)}%"></i><small>마지막 교류 <b>${age}일 전</b></small></a>`))+
- section('해야 할 일',tasks.map(r=>`<div class="task-row">
+ const section=(title,items)=>`<section class="panel v3-brief"><div class="panel-h"><h2>${title}${title==='해야 할 일'&&items.length?`<span>${items.length}</span>`:''}</h2></div>
+ ${limitedRows(items,title==='해야 할 일'?'모두 완료했습니다.':'30일 이상 연락이 뜸한 기업이 없습니다.')}</section>`;
+ const outreach=section('연락이 뜸한 기업',idle.map(({c,age})=>`<a class="check-row" href="#clients/${c.id}/activity">
+ ${firmMark(c.id)}<span>${esc(c.name)}</span><i aria-hidden="true" style="--age:${Math.min(100,age/90*100)}%"></i><small>마지막 교류 <b>${age}일 전</b></small></a>`));
+ const work=section('해야 할 일',tasks.map(r=>`<div class="task-row">
  <button type="button" data-act="${r.manual?'finish-task':'toggle-done'}"  data-id="${esc(r.id||'')}" data-company="${esc(r.company)}" aria-label="${esc(name(r.company)+' '+r.title)} 완료"></button>
  <a href="#clients/${r.company}/activity${r.manual?'':'/'+encodeURIComponent(r.id)}"><span>${esc(name(r.company))}</span><b>${esc(r.title)}</b><small>${esc([r.staff||r.manager,r.date&&(-days(r.date)+'일 경과')].filter(Boolean).join(' / '))}</small></a></div>`));
+ return {work,outreach};
 }
 function matchMarks(matches){
  const names=matches.map(m=>name(m.id)).join(', ');
@@ -275,7 +274,7 @@ function matchMarks(matches){
 }
 function weekly(){
  const rows=eventOrder();
- return panel('이번 주 일정',`<div class="agenda">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} <span>${+d.slice(-2)}</span></strong>
+ return panel('이번 주 팀 일정',`<div class="agenda">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} <span>${+d.slice(-2)}</span></strong>
  ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} ${esc(r.assignees||'')} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.done?'finished':''}">${isV3()?firmMark(r.company):''}<span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time>${teamLabel(r)}</button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
 }
 state.relations??=[];
@@ -302,9 +301,8 @@ function relationCountdown(r){
 }
 function alertFeed(){
  const due=relationRows().filter(r=>r.due);
- return `<div class="relation-feed" data-count="${due.length}" hidden>
- ${due.map(r=>`<button data-act="rel-record" data-id="${esc(r.id)}"><b class="${r.days<=3?'rel-now':''}">${relationCountdown(r)}</b><span>${esc(name(r.company))}</span><strong>${esc(r.title)}</strong><small>${md(r.date)}</small></button>`).join('')||empty('다가온 알림이 없습니다.')}
- <a href="#signals/all//relations">관계 알림 관리 ›</a></div>`;
+ const rows=due.map(r=>`<button data-act="rel-record" data-id="${esc(r.id)}"><b class="${r.days<=3?'rel-now':''}">${relationCountdown(r)}</b><span>${esc(name(r.company))}</span><strong>${esc(r.title)}</strong><small>${md(r.date)}</small></button>`);
+ return panel('관계 알림',`<div class="relation-feed">${limitedRows(rows,'다가온 알림이 없습니다.')}</div>`,'<a href="#signals/all//relations">관리 ›</a>');
 }
 function relationshipPage(company=''){
  const rows=relationRows(company);
@@ -378,16 +376,22 @@ function commitRelation(){
  render();
  toast(ok?'저장했습니다.':'현재 화면에만 반영했습니다.');
 }
-function dailyBrief(picks){
+function limitedRows(rows,message){
+ return rows.slice(0,3).join('')+(rows.length>3?`<details><summary>외 ${rows.length-3}건</summary>${rows.slice(3).join('')}</details>`:'')||empty(message);
+}
+function dailyBrief(){
  const days=d=>Math.round((Date.parse(d)-Date.parse(today))/86400000);
  const idle=clients.map(c=>{
   const last=contactHistory(c.id).find(r=>r.date<=today)?.date;
   return {c,age:last?-days(last):null};
  }).filter(r=>r.age>=30).sort((a,b)=>b.age-a.age);
  const due=eventOrder().filter(r=>!r.done&&r.date<today);
- return `<div class="brief">
- ${contactCards(idle,due,days)}
- <kit-wire>${alertFeed()}<div class="picks">${picks.map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${isV3()?`<b class="score-ring" style="--score:${x.points*10}%" aria-label="적합도 ${x.points.toFixed(1)}">${x.points.toFixed(1)}</b>`:score(x)}<strong>${esc(x.title)}</strong>${isV3()?matchMarks(x.matches):`<span>${x.matches.slice(0,2).map(m=>esc(name(m.id))).join(', ')}${x.matches.length>2?' 외 '+(x.matches.length-2)+'개사':''}</span>`}</a>`).join('')||empty('추천할 예정 행사가 없습니다. 뉴스와 행사에서 추천 설정을 확인하세요.')}</div></kit-wire></div>`;
+ return contactCards(idle,due,days);
+}
+function customerEvents(){
+ const rows=ranked('').filter(x=>x.kind==='행사'&&!ended(x)&&!x.done&&x.points)
+  .map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong>${matchMarks(x.matches)}</a>`);
+ return panel('고객 맞춤 행사',`<div class="client-events">${limitedRows(rows,'예정된 맞춤 행사가 없습니다.')}</div>`,'<a href="#signals/settings">추천 설정 ›</a>');
 }
 function economicCalendar(){
  const releases=signalSource.items.filter(r=>r.kind==='지표'&&(r.end||r.date)>=today).sort((a,b)=>a.date.localeCompare(b.date));
@@ -406,9 +410,9 @@ function economicCalendar(){
  };
  const row=r=>`<a href="#signals/all/${encodeURIComponent(r.id)}"><time datetime="${r.date}">${md(r.date)}${r.end?' – '+md(r.end):''}</time><b>${esc(r.title.replace(/^미국 /,''))}</b><p>${esc(focus[r.id]||r.summary)}</p></a>`;
  return panel('주요 경제지표',`<div class="macro-grid">${[...groups].map(([country,events])=>`
-  <section><h3>${esc(country)}</h3>${events.slice(0,2).map(row).join('')}
-  ${events.length>2?`<div hidden>${events.slice(2).map(row).join('')}</div>
-  <button type="button" class="macro-toggle" aria-expanded="false"><span>추가 일정 ${events.length-2}건</span><span>접기</span></button>`:''}</section>`).join('')||'예정된 발표 없음'}</div>`);
+  <section><h3>${esc(country)}</h3>${events.slice(0,1).map(row).join('')}
+  ${events.length>1?`<div hidden>${events.slice(1).map(row).join('')}</div>
+  <button type="button" class="macro-toggle" aria-expanded="false"><span>추가 일정 ${events.length-1}건</span><span>접기</span></button>`:''}</section>`).join('')||'예정된 발표 없음'}</div>`);
 }
 function quotes(){
  return `<div class="quotes">${Object.entries(rates).map(([code,series])=>{
@@ -445,10 +449,16 @@ function exposure(){
  <small>결산일 잔액 및 공시 민감도 기준${currency==='USD'?' / 모의 기업 포함':''}</small></section>`;
 }
 function dashboard(){
- const picks=ranked('').filter(x=>x.kind!=='뉴스'&&!ended(x)&&x.points);
+ const {work,outreach}=dailyBrief();
+ const areas={work:'업무 관리',market:'시장 동향',sales:'영업 기회'};
+ const heading=id=>`<h2 tabindex="-1" class="flow-title" id="area-${id}">${areas[id]}</h2>`;
  return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
- <div class="desk-stack">${weekly()}${dailyBrief(picks)}<section class="panel" id="rates">${rateChart()}</section>${exposure()}
- ${economicCalendar()}${radar()}</div>`;
+ <nav class="flow-links" aria-label="대시보드 바로가기">${Object.entries(areas).map(([id,label])=>`<button data-act="jump" aria-controls="area-${id}">${label}</button>`).join('')}</nav>
+ <div class="desk-stack flow">
+ ${heading('work')}${weekly()}<div class="flow-pair">${work}${alertFeed()}</div>
+ ${heading('market')}<section class="panel" id="rates">${rateChart()}</section>
+ <div class="flow-pair">${economicCalendar()}<kit-wire></kit-wire></div>
+ ${heading('sales')}${exposure()}<div class="flow-pair">${outreach}${customerEvents()}</div>${radar()}</div>`;
 }
 function calendar(){
  const [y,m]=month.split('-').map(Number),f=dayStr(y,m-1,1),start=dt(f,-new Date(f+'T03:00:00Z').getUTCDay());
@@ -1340,6 +1350,12 @@ modal.addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus();
 document.addEventListener('click',e=>{
  if($('#client-results')&&!e.target.matches('#client-search input'))$('#client-results').hidden=true;
  const b=e.target.closest('[data-act]');if(!b)return;const {act,id}=b.dataset;
+ if(act==='jump'){
+  const title=document.getElementById(b.getAttribute('aria-controls'));
+  title.focus({preventScroll:true});
+  title.scrollIntoView({block:'start'});
+  return;
+ }
  if(act==='person')return personEditor(id);
  if(act==='drop-task'){
   desk().tasks=desk().tasks.filter(t=>t.id!==id);

@@ -301,3 +301,37 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
  }
  #main .account .compact-profile .desk-row .actions .btn:hover{background:var(--selected)}
 }
+
+#main .flow-links{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#main .flow-links button{font:inherit;font-size:15px;font-weight:600;border:1px solid var(--line);background:var(--surface,#fff);color:var(--ink);border-radius:10px;padding:9px 14px;cursor:pointer}
+#main .flow-links button:hover{background:var(--wash)}
+#main .flow-title{display:flex;align-items:center;gap:18px;margin:22px 0 0;scroll-margin-top:16px;font-size:23px;letter-spacing:-.04em}
+#main .flow-title:after{content:'';height:1px;background:var(--line-strong,#c6d4e3);flex:1}
+#main .flow-title:first-child{margin-top:10px}
+#main .flow-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+#main .flow-pair>*{min-width:0}
+#main .flow-pair .panel-h a{color:var(--muted);font-size:14px}
+#main .flow-pair .relation-feed{padding:0;max-height:none}
+#main .flow-pair summary{cursor:pointer}
+#main .flow-pair .v3-brief :is(.check-row,.task-row a){display:flex;align-items:center;gap:10px;flex-wrap:wrap;overflow-wrap:anywhere}
+#main .flow-pair .check-row i{flex:1}
+#main .flow-pair .v3-brief small{margin-left:auto}
+#main .flow-pair .v3-brief a+ a,#main .flow-pair .task-row+.task-row{border-top:1px solid var(--line)}
+#main .client-events a{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px;color:inherit;padding:10px 0;border-bottom:1px solid var(--line)}
+#main .client-events .match-marks{grid-column:auto;white-space:nowrap}
+#main .client-events time{font-size:14px;color:var(--muted)}
+#main .flow-pair .macro-grid{grid-template-columns:1fr;gap:14px;max-height:390px;overflow:auto}
+#main .flow-pair .macro-grid h3{font-size:15px;padding:5px 10px}
+#main .flow-pair .macro-grid a{padding:8px 4px}
+#main .flow-pair .macro-toggle{padding:6px}
+#main .flow-pair kit-wire{display:flex;flex-direction:column;padding:18px}
+#main .flow-pair kit-wire h2{margin:0 0 12px;font-size:20px}
+#main .flow-pair .wire-head{padding:5px 0;flex-wrap:wrap;gap:6px}
+#main .flow-pair .wire-list{height:335px;flex:auto}
+@media(max-width:1100px){#main .flow-pair{grid-template-columns:1fr}}
+@media(max-width:600px){
+ #main .flow-links button{padding:8px;font-size:14px}
+ #main .client-events a{grid-template-columns:auto auto 1fr}
+ #main .client-events .match-marks{grid-column:3}
+ #main .flow-pair kit-wire{padding:12px}
+}
