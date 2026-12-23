@@ -225,3 +225,28 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
  #main .relation-feed button{grid-template-columns:auto 1fr}
  #main .rel-row .actions{justify-content:flex-start}
 }
+
+#main .account .account-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+#main .account .account-columns{align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}
+#main .compact-profile .panel,#main .kit-brief .panel{min-width:0;padding:16px}
+#main .compact-profile .desk-row{padding:12px 0;overflow-wrap:anywhere}
+#main .account .mini-form,#main .account .mini-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0}
+#main .account .mini-form :is(input,textarea,select){flex:1 1 130px;min-width:0;max-width:100%}
+#main .mini-form input[name=task]{flex-grow:3}
+#main .mini-row>:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+#main .mini-row,.person-row{border-bottom:1px solid var(--line)}
+#main .mini-row input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+#main .person-row{padding:10px 0;overflow-wrap:anywhere}
+.person-row img{width:min(100%,480px);height:auto}
+.person-row details{margin:8px 0}
+#main .selected-event{background:var(--wash)}
+#main .account .context-links{flex-wrap:wrap;gap:4px 16px}
+#main .account .context-links a{white-space:nowrap}
+#main .kit-brief .kb-subject select{max-width:100%}
+@media(max-width:1100px){
+ #main .account .account-columns,#main .account .kb-grid{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+ #main .account .account-stats{grid-template-columns:1fr}
+ #main .account .context-links{flex-wrap:nowrap;overflow:auto}
+}

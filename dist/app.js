@@ -79,7 +79,7 @@ function teamLabel(r){
  const names=teammates(r);
  return names.length?`<small class="team-label" title="${esc(names.join(', '))}">${esc(names[0])}${names.length>1?' +'+(names.length-1):''}</small>`:'';
 }
-const eventRow=r=>`<div class="desk-row event-entry"><div>${active==='clients'?'':profileLink(r.company)}<button class="row-title" data-act="edit-event" data-id="${esc(r.id)}">${esc(r.title)}</button><small class="event-meta"><time>${esc(r.date)} ${esc(r.time||'시간 미정')}</time><span>${esc(r.kind)}${r.done?' 완료':''}</span>${r.assignees?`<span>참석자 ${esc(r.assignees)}</span>`:''}</small>${active==='clients'&&r.note?`<p>${esc(r.note)}</p>`:''}</div><div class="actions">${r.kind==='미팅'?`<a class="btn" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(r.id)}">미팅 준비</a>`:''}${active==='clients'&&r.done&&r.kind==='내부 준비'&&!state.logs.some(l=>l.eventId===r.id)?button('미팅 기록 추가','meeting-result','',r.id):''}${completionButton(r)}${button('편집','edit-event','',r.id)}</div></div>`;
+const eventRow=r=>`<div class="desk-row event-entry"><div>${active==='clients'?'':profileLink(r.company)}<button class="row-title" data-act="edit-event" data-id="${esc(r.id)}">${esc(r.title)}</button><small class="event-meta"><time>${esc(r.date)} ${esc(r.time||'시간 미정')}</time><span>${esc(r.kind)}${r.done?' 완료':''}</span>${r.manager?`<span>담당자 ${esc(r.manager)}</span>`:''}${r.assignees?`<span>참석자 ${esc(r.assignees)}</span>`:''}</small>${active==='clients'&&r.note?`<p>${esc(r.note)}</p>`:''}</div><div class="actions">${!r.done?`<a class="btn" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(r.id)}">미팅 준비</a>`:''}${active==='clients'&&r.done&&r.kind==='내부 준비'&&!state.logs.some(l=>l.eventId===r.id)?button('미팅 기록 추가','meeting-result','',r.id):''}${completionButton(r)}${button('편집','edit-event','',r.id)}</div></div>`;
 // Fictional scenarios are isolated from the listed-company data and rankings.
 const sampleAccounts={
  c1:[[4310,318,238,9,89,104],[4870,402,311,11,83,113],[5430,471,356,12,79,124]],
@@ -473,7 +473,7 @@ function calendar(){
 
  const counts=Object.groupBy?Object.groupBy(arr,r=>r.date):arr.reduce((a,r)=>((a[r.date]??=[]).push(r),a),{});
  return page('calendar','영업 약속, 자료 전달, 내부 준비',button('+ 일정 등록','new-event','primary'))+
- `<div class="grid cal-layout"><section class="panel calendar"><div class="cal-head"><h2>${y}년 ${m}월</h2><div class="actions">${button('‹','prev')}${button('오늘','today')}${button('›','next')}</div></div>${summary}<div class="cal-grid">${['일','월','화','수','목','금','토'].map(d=>`<span class="weekday">${d}</span>`).join('')}${days.map(d=>{const hits=counts[d]||[];return `<button type="button" class="day ${d.slice(0,7)!==month?'other':''} ${d===today?'today':''}" data-act="day" data-id="${d}" aria-label="${d}, 일정 ${hits.length}건, 완료 ${hits.filter(r=>r.done).length}건" aria-pressed="${d===selected}"><span>${Number(d.slice(-2))}</span>${hits.slice(0,2).map(r=>`<small class="${r.done?'completed':''}">${isV3()&&r.company?firmMark(r.company):''}${r.done?'✓ ':''}${esc(r.time)} ${esc(isV3()&&r.company?name(r.company):r.title)}</small>`).join('')}${hits.length>2?`<small>+${hits.length-2}건</small>`:''}</button>`}).join('')}</div></section>${panel(fmt(selected),list.map(r=>eventRow(r)+(isV3()&&r.company&&r.kind!=='미팅'&&!r.done?`<a class="prep-link" href="#clients/${r.company}/meeting/${encodeURIComponent(r.id)}">미팅 준비</a>`:'')).join('')||empty('등록된 일정이 없습니다.'),button('+ 추가','new-event'))}</div>`;
+ `<div class="grid cal-layout"><section class="panel calendar"><div class="cal-head"><h2>${y}년 ${m}월</h2><div class="actions">${button('‹','prev')}${button('오늘','today')}${button('›','next')}</div></div>${summary}<div class="cal-grid">${['일','월','화','수','목','금','토'].map(d=>`<span class="weekday">${d}</span>`).join('')}${days.map(d=>{const hits=counts[d]||[];return `<button type="button" class="day ${d.slice(0,7)!==month?'other':''} ${d===today?'today':''}" data-act="day" data-id="${d}" aria-label="${d}, 일정 ${hits.length}건, 완료 ${hits.filter(r=>r.done).length}건" aria-pressed="${d===selected}"><span>${Number(d.slice(-2))}</span>${hits.slice(0,2).map(r=>`<small class="${r.done?'completed':''}">${isV3()&&r.company?firmMark(r.company):''}${r.done?'✓ ':''}${esc(r.time)} ${esc(isV3()&&r.company?name(r.company):r.title)}</small>`).join('')}${hits.length>2?`<small>+${hits.length-2}건</small>`:''}</button>`}).join('')}</div></section>${panel(fmt(selected),list.map(eventRow).join('')||empty('등록된 일정이 없습니다.'),button('+ 추가','new-event'))}</div>`;
 }
 let market='';
 const marketFilter=()=>`<select id="market" aria-label="상장 시장">${option('','전체 시장',market)}${['코스피','코스닥'].map(v=>option(v,v,market)).join('')}</select>`;
@@ -764,7 +764,7 @@ function review(c){
  return `<dl class="review-list">${Object.entries(reviewFields).map(([key,label])=>`<dt>${label}</dt><dd>${esc(plan[key]||'—')}</dd>`).join('')}</dl>`;
 }
 function context(c){
- const ctx={c,clients,state,contactHistory,today,esc,save,render,toast,ranked,filingId:directory.find(d=>d.code===c.id)?.id};
+ const ctx={c,clients,state,completionButton,button,contactHistory,today,esc,save,render,toast,ranked,filingId:directory.find(d=>d.code===c.id)?.id};
  const h=state.hedges[c.id]||{};
  const plays=[];
  if(h.margin!=='충분')plays.push(h.margin?'증거금 부담을 먼저 점검하고 자금 한도를 확인하세요.':'증거금으로 쓸 수 있는 자금과 추가 납입 한도를 확인하세요.');
@@ -867,24 +867,116 @@ document.addEventListener('input',e=>{
  save();$('#priority-list').innerHTML=priorityList();
 });
 let clientId=clients[0].id;
-const profileTabs={overview:'개요',activity:'일정과 이력',relations:'관계 관리',news:'뉴스와 행사',hedge:'환헤지',strategy:'영업 전략',meeting:'미팅 준비',handoff:'인수인계'};
-function accountTasks(id){
- const rows=openTasks(eventOrder().filter(r=>!r.done&&r.date<today)).filter(r=>r.company===id);
- return rows.length?panel('미완료',rows.map(r=>`<div class="task-row"><button type="button" data-act="finish-task" data-company="${esc(id)}" data-id="${esc(r.id||'')}" aria-label="${esc(r.title)} 완료"></button><b>${esc(r.title)}</b></div>`).join(''),`<b class="lemon">${rows.length}</b>`):'';
+const profileTabs={overview:'개요',activity:'일정과 이력',people:'기업 담당자',relations:'관계 관리',news:'뉴스와 행사',hedge:'환헤지',strategy:'영업 전략',meeting:'미팅 준비',handoff:'인수인계'};
+// Consolidate legacy preparation questions on their calendar events.
+for(const event of state.events){
+ const prior=state.briefs[event.company]?.meetings?.['event:'+event.id];
+ if(prior?.memo){
+  event.question=[...new Set([event.question,prior.memo].filter(Boolean))].join('\n');
+  delete prior.memo;
+ }
 }
+state.desks??={};
+function desk(id=clientId){
+ return state.desks[id]??={owners:[],people:[],tasks:[]};
+}
+function staffHistory(){
+ return panel('담당자 히스토리',`<form id="staff-form" class="mini-form">
+ <input required maxlength="50" name="staff" placeholder="영업 담당자" aria-label="영업 담당자">
+ <select name="grade" required aria-label="기업 등급"><option value="">기업 등급</option>${['S','A','B','C'].map(g=>option(g,g,'')).join('')}</select>
+ <button class="btn primary">기록</button></form>`+
+ desk().owners.map(o=>`<div class="mini-row"><b>${esc(o.staff)}</b><span>${o.date}</span><strong>${esc(o.grade)}</strong></div>`).join(''));
+}
+function companyPeople(){
+ return panel('기업 담당자',desk().people.map(p=>`<div class="person-row">
+ <div class="mini-row"><strong>${esc(p.person)}　${esc(p.role)}</strong>${button('수정','person', '',p.id)}</div>
+ <p>${esc(p.contact)}</p><p>${esc(p.memo)}</p>
+ ${p.image?`<details><summary>명함 보기</summary><img src="${esc(p.image)}" alt="명함"></details>`:''}
+ <details><summary>변경 이력 ${p.history.length}건</summary>${p.history.map(h=>`<p>${h.date}　${esc([h.person,h.role,h.contact,h.memo].filter(Boolean).join(' / '))}</p>`).join('')}</details></div>`).join('')||empty('등록된 담당자가 없습니다.'),button('+ 담당자 등록','person','primary'));
+}
+async function cardImage(file){
+ if(!file?.size)return '';
+ const bitmap=await createImageBitmap(file);
+ const canvas=document.createElement('canvas');
+ const ratio=Math.min(1,1100/Math.max(bitmap.width,bitmap.height));
+ canvas.width=Math.max(1,Math.round(bitmap.width*ratio));
+ canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
+ const context=canvas.getContext('2d');
+ context.fillStyle='white';
+ context.fillRect(0,0,canvas.width,canvas.height);
+ context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+ bitmap.close();
+ return canvas.toDataURL('image/jpeg',.8);
+}
+function personEditor(id){
+ const store=desk();
+ const old=store.people.find(p=>p.id===id);
+ lastFocus=document.activeElement;
+ modal.innerHTML=`<form class="rel-form"><div class="panel-h"><h2 id="dialog-title">기업 담당자</h2>${button('닫기','close')}</div>
+ ${[['person','이름'],['role','직책'],['contact','연락처']].map(([k,label])=>`<label class="field">${label}<input name="${k}" value="${esc(old?.[k])}" maxlength="100" ${k==='person'?'required':''}></label>`).join('')}
+ <label class="field">메모<textarea name="memo" maxlength="800">${esc(old?.memo)}</textarea></label>
+ <label class="field">명함 이미지<input type="file" name="card" accept="image/jpeg,image/png,image/webp"></label>
+ ${old?.image?'<label><input type="checkbox" name="remove"> 기존 명함 삭제</label>':''}
+ <div role="alert"></div><div class="actions">${old?'<button type="button" class="btn" data-remove>삭제</button>':''}<button class="btn primary">저장</button></div></form>`;
+ const form=modal.querySelector('form');
+ const error=form.querySelector('[role=alert]');
+ const update=people=>{
+  const before=store.people;
+  store.people=people;
+  if(!save()){store.people=before;error.textContent='저장 공간을 확인해 주세요.';return}
+  modal.close();render();
+ };
+ form.querySelector('[data-remove]')?.addEventListener('click',()=>{
+  if(confirm('담당자와 변경 이력을 삭제할까요?'))update(store.people.filter(p=>p!==old));
+ });
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  const {card,remove,...data}=Object.fromEntries(new FormData(form));
+  if(!data.person.trim()){error.textContent='이름을 입력해 주세요.';return}
+  const submit=form.querySelector('.primary');
+  submit.disabled=true;
+  try{
+   const image=await cardImage(card)||(remove?'':old?.image||'');
+   if(!modal.open||!form.isConnected)return;
+   const person={...data,id:id||crypto.randomUUID(),image,history:[{...data,date:date()},...old?.history||[]]};
+   update(old?store.people.map(p=>p===old?person:p):[person,...store.people]);
+  }catch{error.textContent='명함 이미지를 읽을 수 없습니다.'}
+  finally{submit.disabled=false}
+ };
+ modal.showModal();
+}
+function todos(overdue){
+ const tasks=desk().tasks;
+ const draw=t=>`<div class="mini-row"><label><input type="checkbox" data-todo="${t.id}" ${t.done?'checked':''}> ${esc(t.title)}</label><small>${esc(t.staff)}</small>${button('삭제','drop-task','',t.id)}</div>`;
+ const done=tasks.filter(t=>t.done);
+ return panel('해야 할 일',`<form id="todo-form" class="mini-form"><input name="task" aria-label="할 일" maxlength="200" placeholder="할 일 입력" required><input name="staff" maxlength="60" placeholder="담당자" aria-label="담당자" value="${esc(desk().owners[0]?.staff)}"><button class="btn">추가</button></form>`+
+ tasks.filter(t=>!t.done).map(draw).join('')+overdue.map(eventRow).join('')+
+ (done.length?`<details><summary>완료 ${done.length}건</summary>${done.map(draw).join('')}</details>`:''));
+}
+document.addEventListener('submit',e=>{
+ const form=e.target;
+ if(!['todo-form','staff-form','quick-note'].includes(form.id))return;
+ e.preventDefault();
+ const {staff,grade,task,note}=Object.fromEntries(new FormData(form));
+ const id=crypto.randomUUID();
+ if(!(task??note??staff).trim())return;
+ if(form.id==='todo-form')desk().tasks.unshift({id,title:task.trim(),staff});
+ if(form.id==='staff-form')desk().owners.unshift({staff,grade,date:date()});
+ if(form.id==='quick-note')state.logs.push({company:clientId,id,kind:'내부 메모',date:date(),note:note.trim()});
+ if(save())render();else toast('저장 공간을 확인해 주세요.');
+});
+document.addEventListener('change',e=>{
+ if(!e.target.matches('[data-todo]'))return;
+ const item=desk().tasks.find(t=>t.id===e.target.dataset.todo);
+ item.done=e.target.checked;
+ if(!save())toast('저장 실패');
+ render();
+});
 function spark(c,k){
  const vals=reportYears.map(y=>c[y]?.[k]).filter(Number.isFinite);
  if(vals.length<2)return '';
  const lo=Math.min(...vals),range=Math.max(...vals)-lo;
  return `<svg class="mini-line" viewBox="0 0 96 24" role="img" aria-label="${k} 추이 ${vals.join(', ')}"><polyline fill="none" stroke="#448ab7" stroke-width="2" points="${vals.map((v,i)=>[2+92*i/(vals.length-1),range?21-18*(v-lo)/range:12].join(',')).join(' ')}"/></svg>`;
-}
-function clientFigures(c){
- if(!c)return '';
- const fx=fxSensitivity[c.id]?.USD;
- const net=c.id==='sem'?(semFx[0][1]-semFx[0][2])/100000:null;
- return `<a class="figure-strip" href="#filings/overview/${c.id}">${['매출액','영업이익',fx==null&&net==null?'영업이익률':'USD'].map(k=>k==='USD'?
- `<div>${net==null?'USD 5% 상승 시 세전손익':'USD 순노출액'}<b>${fmtPeer(net??fx/100)}억 원</b></div>`:
- `<div>2025년 ${k}<b>${fmtPeer(c[2025][k])}${reportUnit(k)}</b>${spark(c,k)}</div>`).join('')}</a>`;
 }
 function clientsPage(){
  const c=firm(clientId);
@@ -905,7 +997,7 @@ function clientsPage(){
   [['상담 내용',r.discussion],['고객 요청',r.request],['후속 조치',r.followUp]].filter(([,v])=>v)
    .map(([label,v])=>`<div class="log-detail"><strong>${label}</strong><p>${esc(v)}</p></div>`).join('');
  const record=r=>`<div class="desk-row history-entry"><div>
-  <small>${esc(r.date)} ${esc(r.event?.time)}　${esc(r.kind)}　${esc(r.owner)}</small>
+  <small>${esc(r.date)} ${esc(r.event?.time)}　${esc(r.kind)}　${esc(r.owner)} ${r.event?.manager?'담당자 '+esc(r.event.manager):''}</small>
   ${r.event?`<h3>${esc(r.event.title)}</h3>${r.event.assignees?`<small>참석자 ${esc(r.event.assignees)}</small>`:''}`:''}
   ${r.automatic?'':recordBody(r)}
   ${r.fixing?`<div class="fixing">${esc(fixingText(r.fixing,r.date))}</div>`:''}</div>
@@ -934,38 +1026,23 @@ function clientsPage(){
    ${next?card('다음 일정',md(next.date)+' '+(next.time||'시간 미정'),next.title,'activity/'+encodeURIComponent(next.id)):
    '<button type="button" data-act="new-event"><small>다음 일정 ＋</small><b>일정 없음</b><span>새 일정 등록</span></button>'}
    ${card('최근 접촉',last?.date||'기록 없음',last?[last.kind,last.event?.title||last.owner].filter(Boolean).join('  '):'접촉 기록을 추가하세요','activity')}
-   ${card('거래 검토 단계',stages[state.pipeline[c.id]?.stage||0],state.pipeline[c.id]?.next||'다음 상담 계획','strategy')}
+
    ${card('관련 자료',items.length+'건',keywords(clientId).join('  ')||'관심 키워드 설정','news')}
   </div>
-  ${isV3()?clientFigures(filing):''}
-  <div class="account-columns"><div class="desk-stack">
-   ${isV3()&&!Object.keys(reviewFields).some(k=>state.pipeline[c.id]?.[k])?'':panel('거래 검토 사항',review(c),more('strategy','수정'))}
-   ${isV3()&&!contacts.length?'':panel('최근 접촉 이력',list(contacts,record,'접촉 이력이 없습니다.',3),more('activity'))}
-   ${isV3()?panel('기업 메모',notes.length?record(notes[0])+(notes.length>1?`<details><summary>이전 메모 ${notes.length-1}건</summary>${notes.slice(1).map(record).join('')}</details>`:''):button('+ 메모 작성','new-note')):panel('기업 메모',list(notes,record,'등록한 메모가 없습니다.',2),more('activity'))}
-   ${isV3()?panel('다음 상담',`<p>${esc(state.pipeline[c.id]?.next||ctx.plays[0])}</p>`,more('strategy','영업 전략')):''}
-  </div><div class="desk-stack">
-   ${isV3()?accountTasks(c.id):''}
-   ${panel('예정된 일정',list(upcoming,eventRow,'예정된 일정이 없습니다.',2),more('activity'))}
-   ${past.length?panel('지난 일정',list(past,eventRow,'',1),more('activity')):''}
-   ${isV3()?'':panel('다음 상담',`<p>${esc(state.pipeline[c.id]?.next||ctx.plays[0])}</p>`,more('strategy','영업 전략'))}
-   ${panel('관련 뉴스와 행사',stories(2),more('news'))}
-  </div></div>`;
+  <div class="account-columns compact-profile">
+   ${panel('기업 메모',`<form id="quick-note" class="mini-form"><textarea name="note" aria-label="기업 메모" placeholder="메모 입력" rows="2" maxlength="1000" required></textarea><button class="btn">추가</button></form>`+notes.map(record).join(''))}
+   ${panel('예정된 일정',list(upcoming,eventRow,'예정된 일정이 없습니다.',4),more('activity'))}
+  </div>`;
  }
  function activity(){
   const target=events.find(r=>encodeURIComponent(r.id)===location.hash.split('/')[3]);
-  const pending=overdue.filter(r=>r!==target);
-  return `<div class="desk-stack">${target&&!covered.has(target.id)?panel('선택한 일정',eventRow(target)):''}
-  <div class="account-columns activity-grid">
-   <div class="desk-stack">
-    ${panel('지난 상담',list(contacts,record,'접촉 이력이 없습니다.'),button('+ 접촉 기록','new-log'))}
-    ${panel('기업 메모',list(notes,record,'등록한 메모가 없습니다.'),button('+ 메모','new-note'))}
-   </div>
-   <div class="desk-stack">
-    ${panel('예정된 일정',list(upcoming.filter(r=>r!==target),eventRow,'예정된 일정이 없습니다.'))}
-    ${pending.length?panel('기한이 지난 미완료 일정',pending.map(eventRow).join('')):''}
-    ${panel('지난 일정',list(past.filter(r=>r!==target),eventRow,'완료한 기타 일정이 없습니다.'))}
-   </div>
-  </div></div>`;
+  const schedule=rows=>rows.map(r=>r===target?`<div class="selected-event">${eventRow(r)}</div>`:eventRow(r)).join('');
+  return `<div class="desk-stack compact-profile">
+   ${todos(overdue)}
+   <div class="account-columns">
+    ${panel('과거 미팅 내역',contacts.map(record).join('')+schedule(past)||empty('기록이 없습니다.'))}
+    ${panel('예정된 일정',schedule(upcoming)||empty('예정된 일정이 없습니다.'))}
+   </div></div>`;
  }
  function news(){
   return `<div class="desk-stack company-news">
@@ -975,7 +1052,7 @@ function clientsPage(){
   ${isV3()?'<button class="btn" popovertarget="recommend">추천 설정</button>':''}${preferences(clientId)}
   </div></div>`;
  }
- return `<div class="account">${header}<nav class="context-links" aria-label="기업 세부 메뉴">${menuLinks(profileTabs,route,section)}</nav>${({overview,activity,relations:()=>relationshipPage(clientId),news,hedge:()=>Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx)})[section]()}</div>`;
+ return `<div class="account">${header}<nav class="context-links" aria-label="기업 세부 메뉴">${menuLinks(profileTabs,route,section)}</nav>${({overview,activity,people:companyPeople,relations:()=>relationshipPage(clientId),news,hedge:()=>Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx,staffHistory())})[section]()}</div>`;
 }
 function evidence(item){
  const rows=item.matches.map(m=>`<p>${isV3()?firmMark(m.id):''}${profileLink(m.id)}  ${m.points.toFixed(1)}<br>${esc(m.why)}</p>`);
@@ -1104,7 +1181,7 @@ function previewEvent(id){
   <div class="panel-h"><h2 id="dialog-title"><a class="visit-profile" data-act="close" href="#clients/${esc(r.company)}" aria-label="${esc(name(r.company))} 기업 정보">${mark}<span>${esc(name(r.company))}</span><span aria-hidden="true">›</span></a></h2>${button('닫기','close')}</div>
   <p class="hint">${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${esc(r.kind)}${r.done?'  '+completionLabel(r):''}</p>
   <h3>${esc(r.title)}</h3>
-  <div class="attendees">${r.assignees?`<span>참석자　${esc(r.assignees)}</span>`:''}${button(r.assignees?'일정 편집':'참석자 추가','edit-event','',r.id)}</div>
+  <div class="attendees">${r.manager?`<span>담당자 ${esc(r.manager)}</span>`:''}${r.assignees?`<span>참석자　${esc(r.assignees)}</span>`:''}${button(r.assignees?'일정 편집':'참석자 추가','edit-event','',r.id)}</div>
   ${r.note?`<p>${esc(r.note)}</p>`:''}
   ${r.question?`<p><b>미팅 질문</b><br>${esc(r.question)}</p>`:''}
   ${eventMap(r)}
@@ -1149,6 +1226,13 @@ function trackFixing(form,original){
  refresh();
  return ()=>pending;
 }
+function attachDraft(item){
+ const meetings=state.briefs[item.company]?.meetings;
+ if(!meetings?.draft)return;
+ item.question=[meetings.draft.memo,item.question].filter(Boolean).join('\n');
+ meetings['event:'+item.id]={checked:meetings.draft.checked||[]};
+ delete meetings.draft;
+}
 function finishMeeting(event){
  const log=state.logs.find(l=>l.eventId===event.id);
  edit('log',log?.id,event,true);
@@ -1169,8 +1253,8 @@ function edit(type,id,event=null,finishing=false){
  ${field('기업명',`<select name="company" required ${event?'disabled':''}>${clients.map(c=>option(c.id,c.name,x.company)).join('')}</select>`)}
  ${field('날짜',input('date','date',x.date,'required min="2000-01-01" max="2100-12-31"'))}
  ${field('구분',`<select name="kind" ${event?'disabled':''}>${(isEvent?kinds:logKinds).map(k=>option(k,k,x.kind)).join('')}</select>`)}
- ${isEvent?field('시간',input('time','time',x.time)):field('담당 부서 (선택)',input('owner','text',x.owner,'maxlength="50"'))}
- ${isEvent?teamField(x):''}
+ ${isEvent?field('시간',input('time','time',x.time)):field('담당자 / 부서 (선택)',input('owner','text',x.owner,'maxlength="50"'))}
+ ${isEvent?field('담당자',input('manager','text',x.manager??desk(x.company).owners[0]?.staff,'maxlength="60"'))+teamField(x):''}
  ${isEvent?"":"<div class='full fixing' role='status'></div>"}
  ${!isEvent?`<div class="full journal-fields">
  ${field('상담 내용',area('discussion',x.discussion??x.note,'placeholder="논의한 내용과 고객 반응"'),true)}
@@ -1200,7 +1284,7 @@ function edit(type,id,event=null,finishing=false){
  function commitMeeting(){
   const i=state.events.findIndex(r=>r.id===event.id);
   const completed={...event,done:true,completedOn:form.elements.date.value&&form.elements.date.value<=today?form.elements.date.value:today};
-  if(i<0)state.events.push(completed);else state.events[i]=completed;
+  if(i<0){attachDraft(completed);state.events.push(completed)}else state.events[i]=completed;
   if(active==='calendar'){selected=event.date;month=selected.slice(0,7)}
  }
  form.querySelector('[data-skip-log]')?.addEventListener('click',()=>{
@@ -1242,8 +1326,18 @@ function edit(type,id,event=null,finishing=false){
    delete data.complete;
   }
   const item={...original,...data,id:original?.id||(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2))};
+  if(isEvent&&original&&original.company!==item.company){
+   const k='event:'+item.id;
+   const before=state.briefs[original.company]?.meetings;
+   if(before?.[k]){
+    const next=state.briefs[item.company]??={};
+    (next.meetings??={})[k]=before[k];
+    delete before[k];
+   }
+  }
   if(isEvent&&!item.done)delete item.completedOn;
   if(isEvent&&item.kind==='미팅'&&item.done&&!original?.done)return finishMeeting(item);
+  if(isEvent&&!original)attachDraft(item);
   state[key]=original?state[key].map(r=>r.id===id?item:r):[...state[key],item];
   if(active==='clients'&&item.company!==clientId){clientId=item.company;history.replaceState(null,'','#clients/'+clientId)}
 
@@ -1259,6 +1353,12 @@ modal.addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus();
 document.addEventListener('click',e=>{
  if($('#client-results')&&!e.target.matches('#client-search input'))$('#client-results').hidden=true;
  const b=e.target.closest('[data-act]');if(!b)return;const {act,id}=b.dataset;
+ if(act==='person')return personEditor(id);
+ if(act==='drop-task'){
+  desk().tasks=desk().tasks.filter(t=>t.id!==id);
+  if(!save())toast('저장 실패');
+  return render();
+ }
  if(act==='rel-delete'){
   if(confirm('이 일정과 해당 연락 이력을 삭제할까요?')){
    state.relations=state.relations.filter(r=>r.id!==id);
@@ -1488,7 +1588,7 @@ function readRoute(){
   else history.replaceState(null,'','#clients/'+clientId);
 
  }
- if(route==='calendar'&&daysOfWeek.includes(id)){selected=id;month=id.slice(0,7)}
+ if(route==='calendar'&&/^20\d{2}-\d{2}-\d{2}$/.test(id)&&Number.isFinite(Date.parse(id))&&dt(id,0)===id){selected=id;month=id.slice(0,7)}
  if(route==='signals'){
   signalCompany=firm(id)?id:'';
   signalFocus=candidates().find(x=>encodeURIComponent(x.id)===focus)?.id||'';const filter=location.hash.split('/')[3];signalFilter=Object.hasOwn(signalTabs,filter)?filter:'all';signalKind='';
