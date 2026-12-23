@@ -11,6 +11,10 @@
     category = '고객 행사';
     items = [];
     connectedCallback() {
+      const alerts=this.querySelector('.relation-feed');
+      const count=Number(alerts.dataset.count);
+      const reminder=count?'관계 알림 '+count:'관계 알림';
+      this.category=count?reminder:'고객 행사';
       const picks=this.querySelector(".picks");
       this.innerHTML = `
         <div class="wire-head">
@@ -23,19 +27,20 @@
         <div class="wire-list" role="region" aria-label="시장 뉴스" tabindex="0"></div>`;
       this.list = this.querySelector('.wire-list');
       this.list.hidden=true;
-      this.append(picks);
+      this.append(alerts,picks);
       const configure=this.querySelector('.configure');
       this.status = this.querySelector('[role=status]');
       this.refresh = this.querySelector('.wire-refresh');
       this.refresh.onclick = () => this.update();
-      for (const label of ['고객 행사','전체 뉴스','외환','채권','증권','경제']) {
+      for (const label of [reminder,'고객 행사','전체 뉴스','외환','채권','증권','경제']) {
         const button = element('button', label);
         button.type = 'button';
         button.setAttribute('aria-pressed', label === this.category);
         button.onclick = () => {
           const events=label==='고객 행사';
+          alerts.hidden=label!==reminder;
           picks.hidden=configure.hidden=!events;
-          this.refresh.hidden=this.status.hidden=this.list.hidden=events;
+          this.refresh.hidden=this.status.hidden=this.list.hidden=events||!alerts.hidden;
           this.category = label;
           for (const tab of button.parentNode.children) tab.setAttribute('aria-pressed', tab === button);
           this.render();
@@ -43,6 +48,7 @@
         };
         this.querySelector('.wire-tabs').append(button);
       }
+      if(count)this.querySelector(".wire-tabs button").click();
       this.update();
       this.timer = setInterval(() => { if (!document.hidden) this.update(); }, 60000);
     }

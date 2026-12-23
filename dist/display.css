@@ -204,3 +204,24 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
  #rates .band-options:has([data-act=bands]) span::before{content:"MA";font-size:12px}
  #rates .band-options button{padding-inline:6px;font-size:13px}
 }
+
+#main .rel-row{display:grid;grid-template-columns:110px minmax(0,1fr) auto;align-items:center;padding:16px 0;gap:14px;border-bottom:1px solid var(--line)}
+#main .rel-row :is(strong,small),.rel-form small{display:block;margin:5px 0}
+#main .rel-row small{color:var(--muted)}
+.rel-row,.rel-form,.relation-feed button{overflow-wrap:anywhere}
+.rel-row p,.rel-form p{white-space:pre-wrap}
+#modal .rel-form{display:grid;gap:12px}
+#modal .rel-form input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+#main .relation-feed{max-height:310px;overflow:auto;padding:8px 14px}
+#main .relation-feed button{display:grid;align-items:center;grid-template-columns:auto 1fr 2fr auto;width:100%;padding:14px 0;gap:12px;text-align:left;color:inherit;background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer}
+#main .relation-feed button:hover{background:var(--wash)}
+#main .relation-feed a{display:block;padding:14px 0;text-align:right}
+#main .rel-now{display:inline-block;background:#fff59d;color:#243046!important;border-radius:7px;padding:4px 8px}
+#main kit-wire [hidden]{display:none!important}
+#main .wire-tabs{overflow-x:auto;white-space:nowrap}
+#main .panel-h:has([data-act=rel-new]){flex-wrap:wrap}
+@media(max-width:650px){
+ #main .rel-row{grid-template-columns:1fr}
+ #main .relation-feed button{grid-template-columns:auto 1fr}
+ #main .rel-row .actions{justify-content:flex-start}
+}
