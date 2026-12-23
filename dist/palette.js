@@ -19,7 +19,7 @@
   const list = root.querySelector('#palette-list');
   const swatches = colors => '<span class="samples" aria-hidden="true">' +
     colors.split(' ').map(hex => '<i style="background:#'+hex+'" title="#'+hex+'"></i>').join('')+'</span>';
-  let index = themes.findIndex(([id]) => id === 'jang');
+  let index = themes.findIndex(([id]) => id === 'sf26v3');
   try {
     const stored = sessionStorage.getItem(key);
     const found = themes.findIndex(([id]) => id === stored);
