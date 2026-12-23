@@ -871,6 +871,9 @@ $('#nav').addEventListener('keydown',e=>{
   e.preventDefault();toggleMenu(parent);parent.focus();
  }
 });
+const mobileMenu=matchMedia('(max-width:960px)');
+const mobileLabels={dashboard:'홈',clients:'기업',calendar:'캘린더',filings:'공시',signals:'뉴스',simulator:'계산기'};
+mobileMenu.addEventListener('change',()=>navigation());
 function navigation(){
  const [,id,section]=location.hash.split('/');
  const pages={
@@ -887,10 +890,10 @@ function navigation(){
  nav.innerHTML=Object.entries(tabs).map(([key,[label]])=>{
   const here=key===active;
   const path='#'+key+(['clients','simulator'].includes(key)?'/'+clientId:'');
-  const children=pages[key];
+  const children=mobileMenu.matches?null:pages[key];
   const group=children?menuLinks(children[0],children[2],here?current:null):'';
   const attrs=group?`aria-controls="menu-${key}" aria-expanded="${expanded.has(key)}"`:'';
-  return `<a href="${path}" ${attrs}${here?' aria-current="'+(group?'location':'page')+'"':''}>${icon(key)}${label}${group?'<span class="menu-chevron" aria-hidden="true"></span>':''}</a>`+
+  return `<a href="${path}" aria-label="${label}" ${attrs}${here?' aria-current="'+(group?'location':'page')+'"':''}>${icon(key)}${mobileMenu.matches?mobileLabels[key]:label}${group?'<span class="menu-chevron" aria-hidden="true"></span>':''}</a>`+
    (group?`<div id="menu-${key}" class="subnav" role="group" aria-label="${label} 하위 메뉴" ${expanded.has(key)?'':'hidden'}>${group}</div>`:'');
  }).join('');
  nav.scrollTop=scroll;

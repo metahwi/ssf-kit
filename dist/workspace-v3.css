@@ -108,23 +108,14 @@
 #main .agenda .week-visit:has(.team-label){flex-wrap:wrap}
 @media(max-width:960px){
  .sidebar #nav>a[aria-controls]:after{display:none}
- .sidebar #nav:has(.subnav:not([hidden])){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-radius:16px;height:auto}
- .sidebar #nav .subnav:not([hidden]){display:flex;grid-column:1/-1;order:10;flex-wrap:wrap;justify-content:center;padding:6px;gap:4px}
- .sidebar #nav .subnav a{font-size:13px;padding:9px;color:var(--ink);background:#ffffffbd;border-radius:8px}
  #main>.context-links{padding-top:54px;margin-top:0}
  #main .context-links a{font-size:14px}
  #main .context-links{gap:0 16px}
 }
 @media print{.context-links{display:none!important}}
 @media(max-width:960px){
- .shell .sidebar:has(.subnav:not([hidden])){display:flex;flex-direction:column;height:auto;gap:10px;position:relative;z-index:6}
- .sidebar #nav:has(.subnav:not([hidden])){position:static;transform:none;width:calc(100% - 24px);align-self:center;background:white}
- .sidebar #nav .subnav:not([hidden]) a{flex:0 0 auto;background:#edf3fa}
  .workspace #main:has(.agenda){padding-top:54px}
 }
 #main .firm-return{color:inherit;text-decoration:none}
 #main .firm-return:hover{text-decoration:underline;text-underline-offset:4px}
 #main .firm-return span{font-size:.8em;opacity:.55}
-@media(max-width:720px){
- .sidebar #nav:has(.subnav:not([hidden]))>a{font-size:clamp(9px,2.65vw,11px)}
-}
