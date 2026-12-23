@@ -59,7 +59,8 @@ function contactHistory(id){
 const eventOrder=()=>[...state.events].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
 const firm=id=>clients.find(c=>c.id===id),name=id=>firm(id)?.name||'미지정';
 // Keep examples outside the user's records, including after edits or completion.
-const includeSamples=!demo&&mode!=='0';
+// Legacy ?demo=0 still uses personal storage, with the same sample overlay as the default dashboard.
+const includeSamples=!demo;
 function snapshot(){
  if(!includeSamples)return state;
  const copy=structuredClone(state);
@@ -283,7 +284,7 @@ function preferences(scope=signalCompany){
  <p class="hint">관심 키워드가 없으면 거래 통화와 업종에 따라 해당 가중치의 50~80%를 반영합니다. 5.0 이상은 주목 행사에 표시됩니다.</p>
  <div class="actions"><small role="status">0은 제외  최대 3.0  변경 즉시 저장</small>${scope?'<button type="button" class="btn" data-act="inherit">전체 기본값 사용</button>':'<button type="button" class="btn" data-act="override-all">기업별 설정도 전체 기본값으로 변경</button>'}</div></form></section>`;
 }
-if(demo||includeSamples)$('#breadcrumbs').parentElement.insertAdjacentHTML('beforeend','<span class="sales-mode">영업 사례 포함</span>');
+$('#breadcrumbs').parentElement.insertAdjacentHTML('beforeend','<span class="sales-mode">영업 사례 포함</span>');
 const isV3=()=>document.documentElement.dataset.palette==='sf26v3';
 function firmMark(id){
  const c=window.KIT_ANNUAL.find(x=>x.code===id);
@@ -293,12 +294,12 @@ function firmMark(id){
 function openTasks(due){
  const manual=clients.flatMap(c=>(state.desks[c.id]?.tasks||[])
   .filter(t=>!t.done).map(t=>({...t,company:c.id,manual:true})));
- return [...due,...manual];
+ return [...due.slice(0,3),...manual.slice(0,2),...due.slice(3),...manual.slice(2)];
 }
 function contactCards(idle,due,days){
  const tasks=openTasks(due);
  const section=(title,items)=>`<section class="panel v3-brief"><div class="panel-h"><h2>${title}${title==='해야 할 일'&&items.length?`<span>${items.length}</span>`:''}</h2></div>
- ${limitedRows(items,title==='해야 할 일'?'모두 완료했습니다.':'현재 접촉 권장 기업이 없습니다.')}</section>`;
+ ${limitedRows(items,title==='해야 할 일'?'모두 완료했습니다.':'현재 접촉 권장 기업이 없습니다.',title==='해야 할 일'&&due.length?5:3)}</section>`;
  const outreach=section('접촉 권장 기업',idle.map(({c,age})=>`<a class="check-row" href="#clients/${c.id}/activity">
  ${firmMark(c.id)}<span>${esc(c.name)}</span><i aria-hidden="true" style="--age:${Math.min(100,age/90*100)}%"></i><small>마지막 교류 <b>${age}일 전</b></small></a>`));
  const work=section('해야 할 일',tasks.map(r=>`<div class="task-row">
@@ -414,8 +415,8 @@ function commitRelation(){
  render();
  toast(ok?'저장했습니다.':'현재 화면에만 반영했습니다.');
 }
-function limitedRows(rows,message){
- return rows.slice(0,3).join('')+(rows.length>3?`<details><summary>외 ${rows.length-3}건</summary>${rows.slice(3).join('')}</details>`:'')||empty(message);
+function limitedRows(rows,message,limit=3){
+ return rows.slice(0,limit).join('')+(rows.length>limit?`<details><summary>외 ${rows.length-limit}건</summary>${rows.slice(limit).join('')}</details>`:'')||empty(message);
 }
 function dailyBrief(){
  const days=d=>Math.round((Date.parse(d)-Date.parse(today))/86400000);
