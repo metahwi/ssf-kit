@@ -375,7 +375,6 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
 #main .sales-note :is(b,strong){font-size:14px;font-weight:700}
 #main .wire-list details:has(.sales-note) div{padding:10px 12px}
 @media(max-width:560px){#main .overview-head:has(.sales-switch){flex-wrap:wrap}#main .overview-head .sales-switch{font-size:12px;margin:0}}
-.sales-mode{font-size:13px;white-space:nowrap;color:var(--muted);margin-left:8px}
 
 #modal:has(.company-peek){width:min(590px,calc(100% - 28px));padding:0;max-height:88dvh;overflow:auto;overscroll-behavior:contain}
 .company-peek{padding:clamp(16px,3vw,26px);overflow-wrap:anywhere}
@@ -458,3 +457,4 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
   & .panel-h h2{font-size:18px}
  }
 }
+.workspace .top .head-right{margin-left:auto}@media(min-width:721px){.workspace .top #top-date{display:block;white-space:nowrap}}
