@@ -260,8 +260,8 @@ function openTasks(due){
 function contactCards(idle,due,days){
  const tasks=openTasks(due);
  const section=(title,items)=>`<section class="panel v3-brief"><div class="panel-h"><h2>${title}${title==='해야 할 일'&&items.length?`<span>${items.length}</span>`:''}</h2></div>
- ${limitedRows(items,title==='해야 할 일'?'모두 완료했습니다.':'30일 이상 연락이 뜸한 기업이 없습니다.')}</section>`;
- const outreach=section('연락이 뜸한 기업',idle.map(({c,age})=>`<a class="check-row" href="#clients/${c.id}/activity">
+ ${limitedRows(items,title==='해야 할 일'?'모두 완료했습니다.':'현재 접촉 권장 기업이 없습니다.')}</section>`;
+ const outreach=section('접촉 권장 기업',idle.map(({c,age})=>`<a class="check-row" href="#clients/${c.id}/activity">
  ${firmMark(c.id)}<span>${esc(c.name)}</span><i aria-hidden="true" style="--age:${Math.min(100,age/90*100)}%"></i><small>마지막 교류 <b>${age}일 전</b></small></a>`));
  const work=section('해야 할 일',tasks.map(r=>`<div class="task-row">
  <button type="button" data-act="${r.manual?'finish-task':'toggle-done'}"  data-id="${esc(r.id||'')}" data-company="${esc(r.company)}" aria-label="${esc(name(r.company)+' '+r.title)} 완료"></button>
