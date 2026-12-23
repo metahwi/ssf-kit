@@ -58,7 +58,25 @@ function contactHistory(id){
 }
 const eventOrder=()=>[...state.events].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
 const firm=id=>clients.find(c=>c.id===id),name=id=>firm(id)?.name||'미지정';
-const save=()=>{try{localStorage.setItem(storage,JSON.stringify(state));warning=false;return true}catch{warning=true;return false}};
+// Keep examples outside the user's records, including after edits or completion.
+const includeSamples=!demo&&mode!=='0';
+function snapshot(){
+ if(!includeSamples)return state;
+ const copy=structuredClone(state);
+ const samples={tasks:{}};
+ for(const key of ['logs','relations']){
+  samples[key]=copy[key].filter(r=>r.kitSample);
+  copy[key]=copy[key].filter(r=>!r.kitSample);
+ }
+ for(const [company,d] of Object.entries(copy.desks)){
+  if(!d.tasks)continue;
+  samples.tasks[company]=d.tasks.filter(t=>t.kitSample);
+  d.tasks=d.tasks.filter(t=>!t.kitSample);
+ }
+ copy.dashboardSamples=samples;
+ return copy;
+}
+const save=()=>{try{localStorage.setItem(storage,JSON.stringify(snapshot()));warning=false;return true}catch{warning=true;return false}};
 function toast(t){$('#toast').textContent=t;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#toast').textContent='',3600)}
 const page=(id,sub,action='')=>`<div class="page-head"><div><p class="eyebrow">${tabs[id][1]}</p><h1>${tabs[id][0]}</h1><p class="sub">${sub}</p></div>${action}</div>`;
 const button=(text,action,cls='',id='')=>`<button type="button" class="btn ${cls}"${action==='prev'?' aria-label="이전 달"':action==='next'?' aria-label="다음 달"':''} data-act="${action}"${id?` data-id="${esc(id)}"`:''}>${text}</button>`;
@@ -265,7 +283,7 @@ function preferences(scope=signalCompany){
  <p class="hint">관심 키워드가 없으면 거래 통화와 업종에 따라 해당 가중치의 50~80%를 반영합니다. 5.0 이상은 주목 행사에 표시됩니다.</p>
  <div class="actions"><small role="status">0은 제외  최대 3.0  변경 즉시 저장</small>${scope?'<button type="button" class="btn" data-act="inherit">전체 기본값 사용</button>':'<button type="button" class="btn" data-act="override-all">기업별 설정도 전체 기본값으로 변경</button>'}</div></form></section>`;
 }
-if(demo)$('#breadcrumbs').parentElement.insertAdjacentHTML('beforeend','<span class="sales-mode">영업 사례</span>');
+if(demo||includeSamples)$('#breadcrumbs').parentElement.insertAdjacentHTML('beforeend','<span class="sales-mode">영업 사례 포함</span>');
 const isV3=()=>document.documentElement.dataset.palette==='sf26v3';
 function firmMark(id){
  const c=window.KIT_ANNUAL.find(x=>x.code===id);
@@ -913,7 +931,30 @@ for(const event of state.events){
 }
 state.desks??={};
 // Seed existing example workspaces once, preserving completed and removed tasks.
-if(demo&&!state.followupsSeeded){
+if(includeSamples){
+ const saved=state.dashboardSamples;
+ if(saved){
+  state.logs.push(...saved.logs);
+  state.relations.push(...saved.relations);
+  for(const [id,rows] of Object.entries(saved.tasks)){
+   if(rows.length)(desk(id).tasks??=[]).push(...rows);
+  }
+ }else{
+  const seed=window.salesSeed(today,dt);
+  window.extendSales(seed,today,dt);
+  for(const log of seed.logs){
+   if(log.kind!=='전화'||contactHistory(log.company).length)continue;
+   const latest=seed.logs.find(x=>x.company===log.company&&x.kind==='미팅')||log;
+   if(latest.date>dt(today,-30))continue;
+   state.logs.push({...latest,eventId:undefined,id:'sample-'+latest.id,kitSample:true});
+  }
+  for(const r of seed.relations){
+   if(!state.relations.some(x=>x.company===r.company&&x.title===r.title))
+    state.relations.push({...r,id:'sample-'+r.id,kitSample:true});
+  }
+ }
+}
+if((demo&&!state.followupsSeeded)||(includeSamples&&!state.dashboardSamples)){
  for(const [company,title] of [
   ['004370','수입 원가 관리 세미나 자료 송부'],
   ['010120','검수 지연 시 유로 선물 만기 연장 비용 비교'],
@@ -921,9 +962,9 @@ if(demo&&!state.followupsSeeded){
   ['352820','일본 공연 정산일 변경 여부 확인']
  ]){
   const tasks=desk(company).tasks??=[];
-  if(!tasks.some(t=>t.title===title))tasks.unshift({id:'followup-'+company,title,done:false});
+  if(!tasks.some(t=>t.title===title||t.id==='followup-'+company))tasks.unshift({id:'followup-'+company,title,done:false,kitSample:includeSamples});
  }
- state.followupsSeeded=true;
+ if(demo)state.followupsSeeded=true;
 }
 function desk(id=clientId){
  return state.desks[id]??={owners:[],people:[],tasks:[]};
