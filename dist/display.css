@@ -1,0 +1,42 @@
+html { font-size:calc(100% * var(--type-scale, 1)) }
+.shell .sidebar .type-setting {
+  margin-top:auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  padding:8px 10px;
+  border-radius:12px;
+  border:1px solid #ffffff38;
+  background:#ffffff14;
+  color:white;
+  font-size:14px;
+  font-weight:600;
+  white-space:nowrap;
+}
+.sidebar #type-size {
+  cursor:pointer;
+  border:0;
+  border-radius:7px;
+  padding:6px 4px;
+  font:inherit;
+  color:#192743;
+  background:#fff;
+}
+.shell .sidebar .side-foot { margin-top:0 }
+:root body .shell .workspace #main:has(.agenda) .desk-stack :is(.panel,kit-wire,.panel:has(.agenda)) {
+  box-shadow:0 2px 5px #172f5110,0 9px 24px -7px #172f5126;
+}
+@media(max-width:960px) {
+  .shell .sidebar .type-setting {
+    position:absolute;
+    top:10px;
+    right:14px;
+    color:#263853;
+    border-color:#dce4ee;
+    background:#ffffffde;
+    padding:4px 8px;
+    z-index:7;
+  }
+}
+@media print { .type-setting {display:none!important} }
