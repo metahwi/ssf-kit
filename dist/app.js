@@ -250,7 +250,7 @@ function exposure(){
 }
 function dashboard(){
  const picks=ranked('').filter(x=>x.kind!=='뉴스'&&!ended(x)&&x.points);
- return `<div class="overview-head"><h1><span lang="en">Keep in Touch</span>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
+ return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
  <div class="desk-stack">${weekly()}${dailyBrief(picks)}<section class="panel" id="rates">${rateChart()}</section>${exposure()}
  ${economicCalendar()}${radar()}</div>`;
 }

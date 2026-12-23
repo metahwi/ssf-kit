@@ -134,17 +134,11 @@
 
  --series:linear-gradient(90deg,#003cdc,#21d5ff,#50ffc8,#fcfbb8);
 }
-:root[data-palette=jang] main:has(kit-wire) .overview-head{
- border-radius:16px;
- background:linear-gradient(112deg,#374f83,#28559a 52%,#327caa 88%,#438faf);
- margin:20px 0;padding:26px clamp(16px,3vw,42px);min-height:124px;
-}
-[data-palette=jang] .overview-head h1{color:white;margin:0}
-[data-palette=jang] main .overview-head .btn.primary{background:#ffffff16;color:#fff;border:1px solid #ffffff70}
+:root[data-palette=jang] main:has(kit-wire) .overview-head{margin:0;padding:26px 0;min-height:108px;background:none}
 :root[data-palette=jang] .account-stats.has-next>:first-child{background:linear-gradient(115deg,#21d5ff,#50ffc8)}
 [data-palette=jang] .kh-checks i i{background:linear-gradient(90deg,#003cdc,#21d5ff)}
 @media(max-width:720px){
- :root[data-palette=jang] main:has(kit-wire) .overview-head{margin:14px 0;min-height:112px;gap:10px;padding:18px 14px}
+ :root[data-palette=jang] main:has(kit-wire) .overview-head{min-height:90px;gap:10px;padding:18px 0}
 }
 
 #palette-current{width:276px}
@@ -233,27 +227,20 @@
  :root[data-palette=jang] #main .exposure article>div:not(:only-child){--direction:to bottom}
 }
 
-@font-face{font-family:Outfit;src:url(assets/outfit-regular.ttf) format('truetype');font-weight:400;font-display:swap}
-.overview-head h1 span{display:none}
+@font-face{font-family:Outfit;src:url(assets/outfit-variable.ttf) format('truetype');font-weight:100 900;font-display:swap}
+:root{--content-font:Outfit,Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.workspace,#modal,#toast,:is(.workspace,#modal) :is(button,input,textarea,select,svg text){font-family:var(--content-font)}
+.workspace main :is(h1,h2),#modal h2{font-weight:790;letter-spacing:-.035em}
 [data-palette=jang] main .overview-head{align-items:center}
-[data-palette=jang] main .overview-head h1{
- position:relative;isolation:isolate;padding-left:44px;color:#fff9df;
- font-weight:790;font-size:34px;letter-spacing:-.035em;line-height:1.2;
-}
-[data-palette=jang] .overview-head h1 span{
- display:block;font:400 21px/1.2 Outfit,sans-serif;letter-spacing:-.01em;margin-bottom:5px;
-}
-[data-palette=jang] .overview-head h1::before{
- content:"";position:absolute;z-index:-1;left:0;top:50%;transform:translateY(-50%);
- width:100px;aspect-ratio:1;border-radius:50%;pointer-events:none;
- background:linear-gradient(136deg,#e2f9ef80,#cce8f531 49%,transparent 75%);
- box-shadow:-5px -5px 9px #07193357;
- mask-image:linear-gradient(130deg,black 28%,transparent 76%);
-}
-[data-palette=jang] main .overview-head .btn.primary:hover{background:#ffffff30}
-@media(max-width:540px){
- [data-palette=jang] main .overview-head h1{padding-left:25px;font-size:25px}
- [data-palette=jang] .overview-head h1 span{font-size:16px}
- [data-palette=jang] .overview-head h1::before{width:76px}
- [data-palette=jang] main .overview-head .btn.primary{padding:10px;font-size:13px}
+[data-palette=jang] main .overview-head h1{color:var(--ink);font-size:clamp(25px,3vw,34px)}
+@media screen{
+ .workspace{position:relative;isolation:isolate}
+ .workspace::before{
+  content:"";position:absolute;z-index:-1;pointer-events:none;
+  top:68px;right:3%;width:min(70%,460px);aspect-ratio:1;
+  border-radius:50%;
+  background:linear-gradient(135deg,#92b1dc70,#9bc9e735 37%,transparent 68%);
+  box-shadow:-12px -10px 25px #38588125,inset 2px 3px 8px #ffffffb0;
+  mask-image:linear-gradient(135deg,black 24%,transparent 70%);
+ }
 }
