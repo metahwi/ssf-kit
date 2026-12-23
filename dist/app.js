@@ -10,11 +10,12 @@ const symbols={
  calendar:'<rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M8 3.5v4m8-4v4"/><path class="secondary" d="M3.5 11h17"/>',
  filings:'<path d="M6 3.5h8l4 4v13H6zM14 3.5v4h4"/><path class="secondary" d="M9 12h6m-6 4h6"/>',
  clients:'<path d="M8 4h10v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2Zm0 0v16"/><path class="secondary" d="M11 9h4m-4 4h4"/>',
+ adaptive:'<path d="M3 3v18h18M6 15l5-6 4 3 6-8M6 19l5-5 4 2 6-7"/>',
  simulator:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h1m6 0h1m-8 5h1m6 0h1"/>',
  signals:'<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path class="secondary" d="M7.5 9.5h4v4h-4zm7 0h2m-2 4h2"/>',
 };
 const icon=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${symbols[n]}</svg>`;
-const tabs={dashboard:['대시보드','OVERVIEW'],clients:['기업 관리','CLIENTS'],calendar:['캘린더','SCHEDULE'],filings:['공시 데이터','DISCLOSURES'],signals:['뉴스와 행사','SIGNALS'],simulator:['시뮬레이터','SIMULATOR']};
+const tabs={dashboard:['대시보드','OVERVIEW'],clients:['기업 관리','CLIENTS'],calendar:['캘린더','SCHEDULE'],filings:['공시 데이터','DISCLOSURES'],signals:['뉴스와 행사','SIGNALS'],adaptive:['능동적 환헤지','ACTIVE HEDGE'],simulator:['시뮬레이터','SIMULATOR']};
 const companies=[
 ['c1','가람정밀','산업재','수출 중심','120','45'],
 ['c2','로움기계','산업재','혼합형','56','70'],
@@ -120,30 +121,82 @@ const weekItems=[
  ['골프','장비업계 친선 라운드','',2],['와인','수입 와인 시음회','',4],
  ['스포츠','지역 기업 초청 경기','',5]
 ].map(([topic,title,id,offset])=>({topic,title,id,date:daysOfWeek[offset],demo:true}));
-let currency='USD',span=14;
-const rates={
- USD:[1372,1376,1371,1374,1381,1384,1379,1386,1383,1388,1392,1387,1391,1394],
- EUR:[1504,1512,1510,1501,1505,1503,1511,1514,1507,1503,1508,1506,1502,1499],
- JPY:[915,918,920,916,919,917,914,919,922,927,925,924,928,926]
-};
+let currency='USD',span=3,bands=true;
+const periods={1:'1개월',3:'3개월',6:'6개월',12:'1년',36:'3년','-7':'7일','-14':'14일'};
+const levels=[2,1.5,1,.5,0,-.5,-1,-1.5,-2];
+const won=v=>v.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const signed=v=>(v>0?'+':'')+won(v);
+const sigma=k=>k?(k>0?'+':'')+k.toFixed(1)+'σ':'MA200';
+let rates,historyDates;
+function loadHistory(data){
+ const days=Object.keys(data).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d<=today&&['JPY','EUR','KRW'].every(c=>Number.isFinite(data[d][c])&&data[d][c]>0)).sort();
+ if(days.length<1050||historyDates&&days.at(-1)<=historyDates.at(-1))return false;
+ historyDates=days;
+ rates={USD:days.map(d=>data[d].KRW),EUR:days.map(d=>data[d].KRW/data[d].EUR),JPY:days.map(d=>100*data[d].KRW/data[d].JPY)};
+ return true;
+}
+loadHistory(window.kitHistory.rates);
+if(historyDates.at(-1)<today){
+ fetch('https://api.frankfurter.dev/v1/'+dt(today,-1600)+'..?base=USD&symbols=KRW,EUR,JPY')
+ .then(r=>r.json()).then(data=>{
+  if(data.base==='USD'&&loadHistory(data.rates)&&$('#rates'))refreshRates();
+ }).catch(()=>{}); // Keep the dated snapshot when offline.
+}
+function startIndex(){
+ if(span<0)return historyDates.length+span;
+ const d=new Date(historyDates.at(-1)),day=d.getUTCDate();
+ d.setUTCMonth(d.getUTCMonth()-span,1);
+ d.setUTCDate(Math.min(day,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));
+ return Math.max(199,historyDates.findIndex(x=>x>=d.toISOString().slice(0,10)));
+}
+function rolling(series,i){
+ const window200=series.slice(i-199,i+1);
+ const mean=window200.reduce((a,b)=>a+b,0)/200;
+ const sd=Math.sqrt(window200.reduce((a,b)=>a+(b-mean)**2,0)/200);
+ return {mean,sd,value:series[i],date:historyDates[i]};
+}
 function rateChart(){
- const values=rates[currency].slice(-span);
- const delta=values.at(-1)-values[0];
- const min=Math.min(...values)-2,max=Math.max(...values)+2;
- const y=v=>12+178*(max-v)/(max-min);
- const width=Math.max(370,Math.floor($("#rates .rates")?.clientWidth||580));
- const pts=values.map((v,i)=>[10+i*(width-80)/(span-1),y(v)]);
- const line=pts.map(p=>p.join(',')).join(' ');
- const choices=(items,act,chosen)=>items.map(k=>`<button data-act="${act}" data-id="${k}" aria-pressed="${k===chosen}">${k}${act==='span'?'일':''}</button>`).join('');
- return `<div class="desk-head"><h2>환율 추이</h2><span class="badge">모의 환율</span></div>
- ${quotes()}<div class="desk-head"><div class="switches">${choices([7,14],'span',span)}</div>
- <small>${currency}  기간 변동 ${delta>0?'+':''}${delta}원</small></div>
- <svg class="rates" viewBox="0 0 ${width} 220" role="img" aria-label="${currency} 최근 ${span}일 모의 환율, 원 단위 ${values.join(', ')}">
- <defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#01428a" stop-opacity=".28"/><stop offset="1" stop-color="#01428a" stop-opacity=".01"/></linearGradient></defs>
- ${[max,Math.round((max+min)/2),min].map(v=>`<path d="M10 ${y(v)}H${width-60}" stroke="#dcdde4"/><text x="${width-2}" y="${y(v)+5}" text-anchor="end">${v}</text>`).join('')}
- <polygon points="10,190 ${line} ${width-70},190" fill="url(#shade)"/><polyline points="${line}" fill="none" stroke="#01428a" stroke-width="3" stroke-linejoin="round"/>
- ${pts.map(([x,h],i)=>`<circle cx="${x}" cy="${h}" r="${i===span-1?5:3}" fill="#01428a"><title>${md(dt(today,i-span+1))}  ${values[i]}원</title></circle>`).join('')}
- <text x="10" y="216">${md(dt(today,1-span))}</text><text x="${width-70}" y="216" text-anchor="end">${md(today)}</text></svg>`;
+ const detail=active==='adaptive',show=detail||bands;
+ const series=rates[currency],start=startIndex();
+ const points=series.slice(start).map((_,i)=>rolling(series,start+i));
+ const last=points.at(-1),{mean,sd,value}=last;
+ const z=sd?signed((value-mean)/sd)+'σ':'—';
+ const width=Math.max(260,Math.floor($('#rates .rates')?.clientWidth||800));
+ const h=width<520?270:detail?400:320,right=width-(show?108:64);
+ const upper=Math.max(...points.map(p=>show?Math.max(p.value,p.mean+2*p.sd):p.value));
+ const lower=Math.min(...points.map(p=>show?Math.min(p.value,p.mean-2*p.sd):p.value));
+ const x=i=>8+(right-8)*i/(points.length-1);
+ const y=v=>14+(h-30)*(upper-v)/(upper-lower||1);
+ const line=k=>points.map((p,i)=>x(i).toFixed(1)+','+y(k==null?p.value:p.mean+k*p.sd).toFixed(1));
+ const paths=show ? levels.map(line) : [];
+ const labels=show?levels.map(k=>({v:mean+k*sd,t:sigma(k)})):Array.from({length:5},(_,i)=>({v:upper-i*(upper-lower)/4,t:''}));
+ let previous=0;
+ for(const a of labels)previous=a.pos=Math.max(previous+14,y(a.v));
+ let next=h+8;
+ for(const a of labels.slice().reverse())next=a.pos=Math.min(next-14,a.pos);
+ return `<div class="desk-head"><h2>환율 추이</h2>${detail?'':'<a href="#adaptive">능동적 환헤지 상세 ›</a>'}</div>
+ ${quotes()}
+ <div class="band-controls"><div class="switches">${[-7,-14,1,3,6,12,36].map(n=>`<button data-act="span" data-id="${n}" aria-pressed="${n===span}">${periods[n]}</button>`).join('')}</div>
+ ${detail?'':`<button data-act="bands" aria-pressed="${bands}">능동적 환헤지</button>`}</div>
+ ${show?`<div class="band-summary">${[['현재 환율',won(value)+'원'],['200일 평균',won(mean)+'원'],['표준편차',won(sd)+'원'],['현재 위치',z]].map(([l,v])=>`<div>${l}<strong>${v}</strong></div>`).join('')}</div>`:''}
+ <svg class="rates" viewBox="0 0 ${width} ${h+28}" role="img" aria-label="${currency} ${periods[span]} 환율 ${show?'200일 이동평균 대비 '+z:''}">
+ ${show?paths.slice(1).map((p,i)=>`<polygon points="${paths[i].join(' ')} ${p.slice().reverse().join(' ')}" fill="${i<4?'#ef8173':'#20c19e'}" opacity="${.045+.04*(Math.abs(i-3.5)-.5)}"/>`).join(''):''}
+ ${labels.map(({v,t,pos},i)=>`<path d="M${show?paths[i].join(' L'):'8,'+y(v)+' H'+right}" fill="none" stroke="${!show||i===4?'currentColor':i<4?'#df7467':'#129e85'}" opacity="${show ? .65 : .18}" stroke-dasharray="${i===4&&show?'6 4':'none'}"/>
+ <path d="M${right},${y(v)} L${right+7},${pos}" stroke="currentColor" opacity=".4"/>
+ <text x="${right+10}" y="${pos+4}">${t}</text><text x="${width-1}" y="${pos+4}" text-anchor="end">${won(v)}</text>`).join('')}
+ <polyline points="${line().join(' ')}" fill="none" stroke="#124ec7" stroke-linejoin="round" stroke-width="2.4"/>
+ <circle cx="${right}" cy="${y(value)}" r="4"/>
+ ${points.map((p,i)=>`<rect x="${x(i)-(x(1)-8)/2}" width="${x(1)-8}" height="${h}" fill="transparent"><title>${p.date}  ${won(p.value)}원${show?' / MA200 '+won(p.mean)+'원 / '+(p.sd?signed((p.value-p.mean)/p.sd)+'σ':'—'):''}</title></rect>`).join('')}
+ ${(width<520?[0,1]:[0,.25,.5,.75,1]).map(n=>`<text x="${8+n*(right-8)}" y="${h+19}" text-anchor="${n===0?'start':n===1?'end':'middle'}">${points[Math.round(n*(points.length-1))].date.slice(2).replaceAll('-','.')}</text>`).join('')}</svg>
+ <div class="band-foot"><span>${show?'실선 환율 / 점선 MA200 / ':''}기간 변동 ${signed(value-series[start])}원</span><a href="https://frankfurter.dev/" target="_blank" rel="noopener">Frankfurter 기준환율 ${last.date}</a></div>
+ ${detail?`<h2>구간별 기준환율</h2><div class="band-table"><div><b>구간</b><b>기준환율</b><b>현재가 대비</b></div>
+ ${levels.map((k,i)=>{const target=mean+k*sd;return `<div><b>${sigma(k)}</b><span>${won(target)}원</span><span>${signed(target-value)}원</span></div>`}).join('')}
+ </div><p>각 기준일을 포함한 최근 200개 고시 환율의 단순평균에 모집단 표준편차의 배수를 더해 계산합니다. 현재 위치는 평균과의 차이를 표준편차로 나눈 값입니다.</p>`:''}`;
+}
+function adaptive(){return page('adaptive','')+'<section class="panel" id="rates">'+rateChart()+'</section>'}
+function refreshRates(){
+ $('#rates').innerHTML=rateChart();
+ if($('.exposure'))$('.exposure').outerHTML=exposure();
 }
 const factors={base:'등록 일정',interest:'관심 키워드',local:'지역',history:'접촉 기록 / 메모',finance:'금융 / 외환',social:'행사 / 전시'};
 const defaults={base:3,interest:3,local:2,history:2,finance:1,social:2,regions:''};
@@ -270,7 +323,7 @@ function economicCalendar(){
 function quotes(){
  return `<div class="quotes">${Object.entries(rates).map(([code,series])=>{
   const last=series.at(-1),pct=100*(last/series.at(-2)-1);
-  return `<button data-act="currency" data-id="${code}" aria-pressed="${currency===code}">${code==='JPY'?'100 ':''}${code}/KRW <b>${last.toLocaleString('ko-KR')}</b><small>전일 ${pct>0?'+':''}${pct.toFixed(2)}%</small></button>`;
+  return `<button data-act="currency" data-id="${code}" aria-pressed="${currency===code}">${code==='JPY'?'100 ':''}${code}/KRW <b>${won(last)}</b><small>전일 ${pct>0?'+':''}${pct.toFixed(2)}%</small></button>`;
  }).join('')}</div>`;
 }
 // Pre-tax impact of a 5% increase, KRW millions, 2025 consolidated statements.
@@ -279,7 +332,7 @@ const fxSensitivity={
  '005380':{USD:169797,EUR:117527,JPY:-1745,source:'https://www.hyundai.com/content/dam/hyundai/ww/en/images/company/investor-relations/financial-Information/report-en/2025/2025-q4-consolidated-audit-report-en.pdf'}
 };
 function exposure(){
- const delta=rates[currency].at(-1)-rates[currency].at(-span);
+ const delta=rates[currency].at(-1)-rates[currency][startIndex()];
  const [,asset,debt]=semFx.find(([code])=>code===currency);
  const balances=[{id:'sem',net:asset-debt}];
  for(const [id,data] of Object.entries(fxSensitivity)){
@@ -297,7 +350,7 @@ function exposure(){
   return `<div class="${sign<0?'debt':'asset'}"><strong>${label}</strong>${links.slice(0,2).join('')}
    ${extra>0?`<details class="fx-extra"><summary aria-label="${label} 기업 ${extra}곳 목록 전환"><span>+${extra}</span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></summary>${links.slice(2).join('')}</details>`:''}</div>`;
  };
- return `<section class="panel exposure"><h2>${currency} 환율 영향 <span>${span}일간 ${Math.abs(delta)}원 ${delta>0?'상승':delta<0?'하락':'보합'}</span></h2>
+ return `<section class="panel exposure"><h2>${currency} 환율 영향 <span>${periods[span]} ${won(Math.abs(delta))}원 ${delta>0?'상승':delta<0?'하락':'보합'}</span></h2>
  <article>${group(1)}${group(-1)}</article>
  <small>결산일 잔액 및 공시 민감도 기준${currency==='USD'?' / 모의 기업 포함':''}</small></section>`;
 }
@@ -841,7 +894,7 @@ function signals(){
 }
 const resizeRates=new ResizeObserver(()=>{
  const svg=$('#rates .rates');
- if(svg&&svg.viewBox.baseVal.width!==Math.max(370,Math.floor(svg.clientWidth))){
+ if(svg&&svg.viewBox.baseVal.width!==Math.max(260,Math.floor(svg.clientWidth))){
   const chart=rateChart();
   svg.outerHTML=chart.slice(chart.indexOf('<svg'),chart.indexOf('</svg>')+6);
  }
@@ -872,7 +925,7 @@ $('#nav').addEventListener('keydown',e=>{
  }
 });
 const mobileMenu=matchMedia('(max-width:960px)');
-const mobileLabels={dashboard:'홈',clients:'기업',calendar:'캘린더',filings:'공시',signals:'뉴스',simulator:'계산기'};
+const mobileLabels={dashboard:'홈',clients:'기업',calendar:'캘린더',filings:'공시',signals:'뉴스',adaptive:'환헤지',simulator:'계산기'};
 mobileMenu.addEventListener('change',()=>navigation());
 function navigation(){
  const [,id,section]=location.hash.split('/');
@@ -906,8 +959,8 @@ function render(){
  active=route==='journal'?'clients':Object.hasOwn(tabs,route)?route:'dashboard';
  const switcher=navigation();
  $('#top-date').textContent=fmt(today);
- const view={dashboard,calendar,filings,clients:clientsPage,signals,simulator};$('#main').innerHTML=(warning?'<p role="status" class="hint">브라우저 저장이 차단되어 변경 내용은 새로고침 시 사라질 수 있습니다.</p>':'')+switcher+view[active]();
- if(active==='dashboard')resizeRates.observe($('#rates'));
+ const view={dashboard,calendar,filings,clients:clientsPage,signals,adaptive,simulator};$('#main').innerHTML=(warning?'<p role="status" class="hint">브라우저 저장이 차단되어 변경 내용은 새로고침 시 사라질 수 있습니다.</p>':'')+switcher+view[active]();
+ if($('#rates'))resizeRates.observe($('#rates'));
  document.title=(active==='clients'?name(clientId)+'  ':'')+tabs[active][0]+' | 삼성선물 KIT';
 }
 const modal=$('#modal');
@@ -1170,11 +1223,12 @@ document.addEventListener('click',e=>{
  if(act==='preview')previewEvent(id);
  if(act==='close')modal.close();
  if(act==='new-note')edit('note');
- if(act==='currency'||act==='span'){
-  if(act==='currency')currency=id;else span=Number(id);
-  $('#rates').innerHTML=rateChart();
-  $('.exposure').outerHTML=exposure();
-  $(`#rates [data-act="${act}"][aria-pressed=true]`).focus({preventScroll:true});
+ if(['currency','span','bands'].includes(act)){
+  if(act==='currency')currency=id;
+  else if(act==='span')span=Number(id);
+  else bands=!bands;
+  refreshRates();
+  $(`#rates [data-act="${act}"]`+(act==='bands'?'':'[aria-pressed=true]')).focus({preventScroll:true});
  }
  if(act==='new-event'||act==='edit-event')edit('event',id);
  if(act==='new-log'||act==='edit-log')edit('log',id);
