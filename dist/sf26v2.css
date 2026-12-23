@@ -35,7 +35,6 @@
  & #main .agenda .week-visit{background:white;color:var(--ink);border:1px solid var(--line);box-shadow:none}
  & #main .agenda .week-visit:hover{border-color:#aabace}
  & #main .agenda .week-visit.finished,& #main .day small.completed,& .btn.completed{background:#50ffc82b;border-color:#50ffc852;color:var(--ink)}
- & .exposure article>div{background:var(--wash);color:var(--ink)}
  & .rates circle{fill:#003cdc}
  & .rates circle:hover,& .performance circle:hover{fill:#f9f871;stroke:#003cdc;stroke-width:2px;r:6px}
  & .quotes button[aria-pressed=true]{background:white;border-color:#9eb5da;color:var(--ink)}
@@ -48,3 +47,37 @@
   mask-image:linear-gradient(165deg,black 8%,transparent 72%);
  }
 }
+:root[data-palette=sf26v2] #main{
+ & .account-stats.has-next>:first-child{background:#dcf8ec;box-shadow:none}
+ & .account-stats.has-next>:first-child:hover{background:#cef3e3}
+ & .company-news{display:grid;align-items:start;grid-template-columns:minmax(0,1fr);gap:18px}
+ & .news-tools{display:grid;gap:14px;min-width:0}
+ & .news-tools .prefs{margin:0}
+ & .news-tools .weights{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ & #interests{display:flex;flex-wrap:nowrap;margin:0;gap:8px}
+ & #topics{min-width:0;flex:1;width:0}
+ & #interests button{flex:none}
+ & .prefs h2,& .news-tools h2{font-size:18px;line-height:1.45}
+ & .prefs .hint{display:none}
+ & .prefs .actions{justify-content:space-between}
+ & .prefs .weights input{width:100%;background-image:linear-gradient(to right,#5775a6 var(--fill),#e9edf2 var(--fill))}
+ & .account .news-link{display:flex;flex-direction:column-reverse;gap:5px;padding:16px 0;color:var(--ink);text-decoration:none}
+ & .news-link:hover span{text-decoration:underline;text-underline-offset:4px}
+ & .news-link small{margin:0;font-size:14px}
+ & .news-link .priority{background:var(--wash);color:var(--ink)}
+ & .news-link .priority.high{background:var(--notice)}
+ & .signal-note,& .wire-type,& .wire-why{background:none;color:var(--muted)}
+ & .wire-row{padding:15px 10px;gap:12px;border-radius:0}
+ & .wire-row.selected{background:#f2f6fc;box-shadow:inset 3px 0 #6381ae;color:var(--ink)}
+ & .wire-row small{margin-top:4px}
+ & .wire-why summary{cursor:pointer;font-weight:600}
+ & .wire-why h3{padding-top:16px;border-top:1px solid var(--line)}
+ & .signal-filters a{order:3;margin-left:auto}
+}
+@media(min-width:1150px){
+ :root[data-palette=sf26v2] #main .company-news{grid-template-columns:minmax(0,1fr) minmax(355px,38%)}
+}
+:root[data-palette=sf26v2] #weights input[name=regions]{
+ border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px;color:var(--ink)
+}
+:root[data-palette=sf26v2] #weights .actions{margin-top:14px;gap:10px;flex-wrap:wrap}
