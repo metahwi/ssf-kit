@@ -65,7 +65,7 @@
       ${group('월평균 외화 거래',['currency','inflow','outflow'])}
       ${group('환헤지 조건',['ratio','method','tenor','target','cycle','variability','margin'])}
       ${group('확인 기록',['source','confirmed'])}
-      <div class="kh-actions"><button class="btn primary">프로필 저장</button></div></form>
+      <div class="kh-actions"><a class="btn" href="#adaptive/${ctx.c.id}">환노출 분석</a><button class="btn primary">프로필 저장</button></div></form>
       <section class="panel kh-flow"><div class="panel-h"><h2>월별 환헤지 규모</h2></div>
       <div id="kh-flow" aria-live="polite">${flow(h,ctx.esc)}</div></section></div>`.replace('data-kh-unit></small>', 'data-kh-unit>'+(h.currency==='JPY'?' / 100엔':'')+'</small>');
   }

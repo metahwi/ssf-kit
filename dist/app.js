@@ -131,7 +131,7 @@ const sigma=k=>k?(k>0?'+':'')+k.toFixed(1)+'σ':'MA'+maDays;
 let rates,historyDates;
 function loadHistory(data){
  const days=Object.keys(data).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d<=today&&['JPY','EUR','KRW'].every(c=>Number.isFinite(data[d][c])&&data[d][c]>0)).sort();
- if(days.length<1450||days[199]>String(Number(days.at(-1).slice(0,4))-5)+days.at(-1).slice(4)||historyDates&&days.at(-1)<=historyDates.at(-1))return false;
+ if(days.length<1450||days[200]>String(Number(days.at(-1).slice(0,4))-5)+days.at(-1).slice(4,7)+"-01"||historyDates&&days.at(-1)<=historyDates.at(-1))return false;
  historyDates=days;
  rates={USD:days.map(d=>data[d].KRW),EUR:days.map(d=>data[d].KRW/data[d].EUR),JPY:days.map(d=>100*data[d].KRW/data[d].JPY)};
  return true;
@@ -182,23 +182,30 @@ function rateChart(){
  ${show?`<div class="switches" role="group" aria-label="이동평균 기간"><span>이동평균</span>${[100,200].map(n=>`<button data-act="ma-days" data-id="${n}" aria-pressed="${maDays===n}">${n}일</button>`).join('')}</div>`:''}
  ${detail?'':`<button data-act="bands" aria-pressed="${bands}">능동적 환헤지</button>`}</div></div>
  ${show?`<div class="band-summary">${[['현재 환율',won(value)+'원'],[maDays+'일 평균',won(mean)+'원'],['표준편차',won(sd)+'원'],['현재 위치',z]].map(([l,v])=>`<div>${l}<strong>${v}</strong></div>`).join('')}</div>`:''}
- <svg class="rates" viewBox="0 0 ${width} ${h+28}" role="img" aria-label="${currency} ${periods[span]} 환율 ${show?maDays+'일 이동평균 대비 '+z:''}">
+ <div class="fx-tools"></div>
+ <div class="fx-plot" tabindex="0" aria-label="환율 비교, 좌우 화살표로 날짜 선택"><svg class="rates" viewBox="0 0 ${width} ${h+28}" role="img" aria-label="${currency} ${periods[span]} 환율 ${show?maDays+'일 이동평균 대비 '+z:''}">
  ${show?paths.slice(1).map((p,i)=>`<polygon points="${paths[i].join(' ')} ${p.slice().reverse().join(' ')}" fill="${i<4?'#ef8173':'#20c19e'}" opacity="${.045+.04*(Math.abs(i-3.5)-.5)}"/>`).join(''):''}
  ${labels.map(({v,t,pos},i)=>`<path d="M${show?paths[i].join(' L'):'8,'+y(v)+' H'+right}" fill="none" stroke="${!show||i===4?'currentColor':i<4?'#df7467':'#129e85'}" opacity="${show ? .65 : .18}" stroke-dasharray="${i===4&&show?'6 4':'none'}"/>
  <path d="M${right},${y(v)} L${right+7},${pos}" stroke="currentColor" opacity=".4"/>
  <text x="${right+10}" y="${pos+4}">${t}</text><text x="${width-1}" y="${pos+4}" text-anchor="end">${won(v)}</text>`).join('')}
  <polyline points="${line().join(' ')}" fill="none" stroke="#124ec7" stroke-linejoin="round" stroke-width="2.4"/>
  <circle cx="${right}" cy="${y(value)}" r="4"/>
- ${points.map((p,i)=>`<rect x="${x(i)-(x(1)-8)/2}" width="${x(1)-8}" height="${h}" fill="transparent"><title>${p.date}  ${won(p.value)}원${show?' / MA'+maDays+' '+won(p.mean)+'원 / '+(p.sd?signed((p.value-p.mean)/p.sd)+'σ':'—'):''}</title></rect>`).join('')}
  ${(width<520?[0,1]:[0,.25,.5,.75,1]).map(n=>`<text x="${8+n*(right-8)}" y="${h+19}" text-anchor="${n===0?'start':n===1?'end':'middle'}">${points[Math.round(n*(points.length-1))].date.slice(2).replaceAll('-','.')}</text>`).join('')}</svg>
+ <i class="fx-range"></i><i class="fx-x"></i><i class="fx-y"></i><div class="fx-tip" hidden></div></div>
  <div class="band-foot"><span>${show?'실선 환율 / 점선 MA'+maDays+' / ':''}기간 변동 ${signed(value-series[start])}원</span><a href="https://frankfurter.dev/" target="_blank" rel="noopener">Frankfurter 기준환율 ${last.date}</a></div>
- ${detail?`<h2>구간별 기준환율</h2><div class="band-table"><div><b>구간</b><b>기준환율</b><b>현재가 대비</b></div>
+ ${detail?`<div class="fx-lab"></div><h2>구간별 기준환율</h2><div class="band-table"><div><b>구간</b><b>기준환율</b><b>현재가 대비</b></div>
  ${levels.map((k,i)=>{const target=mean+k*sd;return `<div><b>${sigma(k)}</b><span>${won(target)}원</span><span>${signed(target-value)}원</span></div>`}).join('')}
  </div><p>각 기준일을 포함한 최근 ${maDays}개 고시 환율의 단순평균에 모집단 표준편차의 배수를 더해 계산합니다. 현재 위치는 평균과의 차이를 표준편차로 나눈 값입니다.</p>`:''}`;
+}
+let labCompany='';
+function mountLab(){
+ window.fxLab({selected:labCompany,currency,series:rates[currency],dates:historyDates,rolling,ma:maDays,first:startIndex(),detail:active==='adaptive',clients,profiles:state.hedges,esc,
+  change(code,id){currency=code;labCompany=id;refreshRates()}});
 }
 function adaptive(){return page('adaptive','')+'<section class="panel" id="rates">'+rateChart()+'</section>'}
 function refreshRates(){
  $('#rates').innerHTML=rateChart();
+ mountLab();
  if($('.exposure'))$('.exposure').outerHTML=exposure();
 }
 const factors={base:'등록 일정',interest:'관심 키워드',local:'지역',history:'접촉 기록 / 메모',finance:'금융 / 외환',social:'행사 / 전시'};
@@ -1142,7 +1149,14 @@ function render(){
  const switcher=navigation();
  $('#top-date').textContent=fmt(today);
  const view={dashboard,calendar,filings,clients:clientsPage,signals,adaptive,simulator};$('#main').innerHTML=(warning?'<p role="status" class="hint">브라우저 저장이 차단되어 변경 내용은 새로고침 시 사라질 수 있습니다.</p>':'')+switcher+view[active]();
- if($('#rates'))resizeRates.observe($('#rates'));
+ if($('#rates')){
+  labCompany=active==='adaptive'?location.hash.split('/')[1]||'':'';
+  if(!firm(labCompany))labCompany='';
+  const code=state.hedges[labCompany]?.currency;
+  if(labCompany&&Object.hasOwn(rates,code))currency=code;
+  if(labCompany)refreshRates();else mountLab();
+  resizeRates.observe($('#rates'));
+ }
  document.title=(active==='clients'?name(clientId)+'  ':'')+tabs[active][0]+' | 삼성선물 KIT';
 }
 const modal=$('#modal');
@@ -1442,7 +1456,7 @@ document.addEventListener('click',e=>{
  if(act==='close')modal.close();
  if(act==='new-note')edit('note');
  if(['currency','span','bands','ma-days'].includes(act)){
-  if(act==='currency')currency=id;
+  if(act==='currency'){currency=id;labCompany=''}
   else if(act==='span')span=Number(id);
   else if(act==='ma-days'){
    maDays=Number(id);
