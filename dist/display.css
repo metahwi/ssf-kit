@@ -398,3 +398,27 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
 }
 :root[data-mode=dark] #modal .company-peek{--ink:#edf3fb;--muted:#b1bfd1;color:var(--ink)}
 :root[data-mode=dark] #modal .company-peek .peek-year a{color:#9dc6ff}
+
+@media screen and (prefers-reduced-motion:no-preference){
+ .desk-enter>.panel:has(.agenda){position:relative;isolation:isolate;animation:desk-rise .52s ease-out}
+ .desk-enter>.panel:has(.agenda)::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse at 50% 100%,#50ffc85e,transparent 45%),
+   linear-gradient(115deg,transparent 28%,#21d5ff36 44%,#ffffff52 52%,transparent 69%);
+  background-size:240% 100%;opacity:0;animation:desk-light 1.55s ease-in-out
+ }
+ .desk-enter .agenda>div{animation:desk-rise .46s var(--beat) cubic-bezier(.2,.7,.3,1) backwards}
+ .desk-enter .now strong span{animation:today-ring .95s .36s ease-out}
+ .desk-enter>.panel:has(.agenda)+.flow-pair{animation:desk-rise .5s .18s ease-out backwards}
+ .desk-enter .check-row i{transform-origin:left;animation:measure .65s ease-out}
+ .trace-rate .rates polyline{animation:trace-fx .9s cubic-bezier(.35,.1,.2,1)}
+ .trace-rate .rates polygon{animation:band-in .6s ease-out}
+ .trace-rate .rates circle{transform-box:fill-box;transform-origin:center;animation:rate-fix .65s .7s backwards}
+}
+@keyframes desk-light{from{background-position:100% 0}40%{opacity:1}to{background-position:0 0;opacity:0}}
+@keyframes desk-rise{from{opacity:.2;transform:translateY(12px)}}
+@keyframes today-ring{from{box-shadow:0 0 0 0 #efd94188}to{box-shadow:0 0 0 16px transparent}}
+@keyframes measure{from{transform:scaleX(0)}}
+@keyframes trace-fx{from{clip-path:inset(-5% 100% -5% -5%)}to{clip-path:inset(-5%)}}
+@keyframes band-in{from{opacity:0}}
+@keyframes rate-fix{from{transform:scale(0)}45%{transform:scale(1.6);stroke:currentColor;stroke-width:5;stroke-opacity:.16}to{transform:scale(1);stroke-width:0}}

@@ -197,12 +197,14 @@ function rateChart(){
 let labCompany='';
 function mountLab(){
  window.fxLab({selected:labCompany,currency,series:rates[currency],dates:historyDates,rolling,ma:maDays,first:startIndex(),detail:active==='adaptive',clients,profiles:state.hedges,esc,
-  change(code,id){currency=code;labCompany=id;refreshRates()}});
+  change(code,id){currency=code;labCompany=id;refreshRates(true)}});
 }
 function adaptive(){return page('adaptive','')+'<section class="panel" id="rates">'+rateChart()+'</section>'}
-function refreshRates(){
+function refreshRates(replay=false){
  $('#rates').innerHTML=rateChart();
  mountLab();
+ if(replay)chartSeen=false;
+ watchPlot();
  if($('.exposure'))$('.exposure').outerHTML=exposure();
 }
 const factors={base:'등록 일정',interest:'관심 키워드',local:'지역',history:'접촉 기록 / 메모',finance:'금융 / 외환',social:'행사 / 전시'};
@@ -1153,6 +1155,40 @@ function navigation(){
  $('#breadcrumbs').innerHTML=['KIT',tabs[active][0],items[current]].filter(Boolean).join(' <span aria-hidden="true"> / </span> ');
  return links&&active!=='clients'?`<nav class="context-links" aria-label="${tabs[active][0]} 세부 메뉴">${links}</nav>`:'';
 }
+// Motion v2. A new visit starts a sequence, in-place edits keep the desk still.
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let motionPage='',chartSeen=false;
+const chartWatch=new IntersectionObserver(entries=>{
+ for(const entry of entries){
+  if(!entry.isIntersecting||!entry.target.isConnected)continue;
+  chartWatch.unobserve(entry.target);
+  chartSeen=true;
+  if(!reduceMotion.matches){
+   const plot=entry.target;
+   plot.classList.add('trace-rate');
+   const stop=()=>plot.classList.remove('trace-rate');
+   for(const event of ['pointermove','focusin','pointerdown'])plot.addEventListener(event,stop,{once:true});
+   setTimeout(stop,1450);
+  }
+ }
+},{threshold:.12});
+function watchPlot(){
+ chartWatch.disconnect();
+ const plot=$('#rates .fx-plot');
+ if(plot&&!chartSeen&&!reduceMotion.matches)chartWatch.observe(plot);
+}
+function pageMotion(){
+ if(active!==motionPage){
+  chartSeen=false;
+  motionPage=active;
+  if(active==='dashboard'&&!reduceMotion.matches){
+   const desk=$('.desk-stack');
+   desk.classList.add('desk-enter');
+   desk.querySelectorAll('.agenda>div').forEach((day,i)=>day.style.setProperty('--beat',i*48+'ms'));
+  }
+ }
+ watchPlot();
+}
 function render(){
  resizeRates.disconnect();
  const [route]=location.hash.slice(1).split('/');
@@ -1168,6 +1204,7 @@ function render(){
   if(labCompany)refreshRates();else mountLab();
   resizeRates.observe($('#rates'));
  }
+ pageMotion();
  document.title=(active==='clients'?name(clientId)+'  ':'')+tabs[active][0]+' | 삼성선물 KIT';
 }
 const modal=$('#modal');
@@ -1516,7 +1553,7 @@ document.addEventListener('click',e=>{
    maDays=Number(id);
    try{localStorage.setItem('kit-ma-days',id)}catch{}
   }else bands=!bands;
-  refreshRates();
+  refreshRates(true);
   $(`#rates [data-act="${act}"]`+(act==='bands'?'':'[aria-pressed=true]')).focus({preventScroll:true});
  }
  if(act==='new-event'||act==='edit-event')edit('event',id);
