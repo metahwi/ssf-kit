@@ -171,20 +171,13 @@ function weekly(){
  return panel('이번 주 일정',`<div class="agenda">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} ${+d.slice(-2)}</strong>
  ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.done?'finished':''}"><span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time></button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
 }
-function dailyBrief(){
+function dailyBrief(picks){
  const days=d=>Math.round((Date.parse(d)-Date.parse(today))/86400000);
  const idle=clients.map(c=>{
   const last=state.logs.filter(r=>r.company===c.id&&r.kind!=='내부 메모'&&r.date<=today).map(r=>r.date).sort().pop();
   return {c,age:last?-days(last):null};
  }).filter(r=>r.age>=30).sort((a,b)=>b.age-a.age);
  const due=eventOrder().filter(r=>!r.done&&r.date<today);
- const releases=signalSource.items.filter(r=>r.kind==='지표'&&r.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
- const groups=new Map();
- for(const r of releases){
-  const country=r.country||'미국';
-  if(!groups.has(country))groups.set(country,[]);
-  groups.get(country).push(r);
- }
  const link=(href,title,value)=>`<a href="${href}"><span>${esc(title)}</span><b>${value}</b></a>`;
  const checkins=idle.map(({c,age})=>link('#clients/'+c.id+'/activity',c.name,'마지막 교류 '+age+'일 전'));
  const pending=due.map(r=>link('#clients/'+r.company+'/activity/'+encodeURIComponent(r.id),name(r.company)+'  '+r.title,-days(r.date)+'일 경과'));
@@ -199,13 +192,27 @@ function dailyBrief(){
  return `<div class="brief">
  ${block('체크인',checkins,[sample('005380','마지막 교류 45일 전'),sample('068270','마지막 교류 38일 전'),sample('011070','마지막 교류 32일 전')])}
  ${block('미완료',pending,[sample('009150','미팅 후 후속 연락'),sample('352820','환헤지 제안서 발송'),sample('041510','다음 미팅 일정 확정')])}
- <section class="panel countries"><h2>주요 경제지표</h2>
- ${[...groups].map(([country,events])=>{
-  const row=r=>link('#signals/all/'+encodeURIComponent(r.id),r.title.replace(/^미국 /,''),days(r.date)?'D-'+days(r.date):'오늘');
-  return `<div class="nation"><strong>${country}</strong><div>${row(events[0])}
-  ${events.length>1?`<details><summary>외 ${events.length-1}건</summary>${events.slice(1).map(row).join('')}</details>`:''}</div></div>`;
- }).join('')||'<p>예정된 발표 없음</p>'}</section>
- </div>`;
+ <kit-wire><div class="picks">${picks.map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong><span>${x.matches.slice(0,2).map(m=>esc(name(m.id))).join(', ')}${x.matches.length>2?' 외 '+(x.matches.length-2)+'개사':''}</span></a>`).join('')||empty('추천할 예정 행사가 없습니다. 뉴스와 행사에서 추천 설정을 확인하세요.')}</div></kit-wire></div>`;
+}
+function economicCalendar(){
+ const releases=signalSource.items.filter(r=>r.kind==='지표'&&(r.end||r.date)>=today).sort((a,b)=>a.date.localeCompare(b.date));
+ const groups=new Map();
+ for(const r of releases){
+  const country=r.country||'미국';
+  if(!groups.has(country))groups.set(country,[]);
+  groups.get(country).push(r);
+ }
+ const focus={
+  'wasde-jan':'옥수수와 대두의 기말 재고 전망을 확인합니다. 곡물 가격과 달러가 함께 오르면 수입 부담이 커집니다.',
+  cpi:'식품과 에너지를 제외한 근원 물가가 예상을 웃돌면 미국 금리와 달러가 함께 오를 수 있습니다.',
+  fomc:'금리 결정과 기자회견에서 다음 인하 시점에 대한 단서를 확인합니다.',
+  'boj-jan':'금리 결정과 물가 전망을 함께 봅니다. 추가 인상 신호가 나오면 엔화 매입 비용이 늘 수 있습니다.',
+  'ecb-feb':'서비스 물가와 임금에 대한 총재의 발언이 유로화 금리 전망을 어떻게 바꾸는지 살펴봅니다.'
+ };
+ const row=r=>`<a href="#signals/all/${encodeURIComponent(r.id)}"><time datetime="${r.date}">${md(r.date)}${r.end?' – '+md(r.end):''}</time><b>${esc(r.title.replace(/^미국 /,''))}</b><p>${esc(focus[r.id]||r.summary)}</p></a>`;
+ return panel('주요 경제지표',`<div class="macro-grid">${[...groups].map(([country,events])=>`
+  <section><h3>${esc(country)}</h3>${events.slice(0,2).map(row).join('')}
+  ${events.length>2?`<details><summary>추가 일정 ${events.length-2}건</summary>${events.slice(2).map(row).join('')}</details>`:''}</section>`).join('')||'예정된 발표 없음'}</div>`);
 }
 function quotes(){
  return `<div class="quotes">${Object.entries(rates).map(([code,series])=>{
@@ -244,8 +251,8 @@ function exposure(){
 function dashboard(){
  const picks=ranked('').filter(x=>x.kind!=='뉴스'&&!ended(x)&&x.points);
  return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
- <div class="desk-stack">${weekly()}${dailyBrief()}<section class="panel" id="rates">${rateChart()}</section>${exposure()}
- <kit-wire><div class="picks">${picks.map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong><span>${x.matches.slice(0,2).map(m=>esc(name(m.id))).join(', ')}${x.matches.length>2?' 외 '+(x.matches.length-2)+'개사':''}</span></a>`).join('')||empty('추천할 예정 행사가 없습니다. 뉴스와 행사에서 추천 설정을 확인하세요.')}</div></kit-wire>${radar()}</div>`;
+ <div class="desk-stack">${weekly()}${dailyBrief(picks)}<section class="panel" id="rates">${rateChart()}</section>${exposure()}
+ ${economicCalendar()}${radar()}</div>`;
 }
 function calendar(){
  const [y,m]=month.split('-').map(Number),f=dayStr(y,m-1,1),start=dt(f,-new Date(f+'T03:00:00Z').getUTCDay());

@@ -124,3 +124,22 @@
 .client-filing{gap:6px;min-height:36px;padding:0 10px;border-radius:8px;background:var(--wash);color:var(--blue);font-size:15px;font-weight:650}
 .client-filing span{font-size:20px}
 .client-filing:is(:hover,:focus-visible){background:var(--selected);text-decoration:underline;text-underline-offset:3px}
+@media(min-width:851px){.brief>kit-wire{grid-area:1/2/3/3}}
+@media(max-width:850px){.brief{grid-template-columns:minmax(0,1fr)}}
+.brief>kit-wire{margin:0}
+.brief kit-wire .wire-head{flex-wrap:wrap}
+.brief kit-wire a{margin:0;border-top:0;font-size:15px}
+.brief kit-wire .configure{padding:4px}
+.brief kit-wire .picks a{padding:12px;grid-template-columns:48px 42px minmax(0,1fr);gap:5px 9px}
+.brief kit-wire .picks span{grid-column:3;text-align:left;font-size:14px;white-space:normal}
+.macro-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:24px}
+.macro-grid h3{background:var(--wash);border-radius:8px;padding:9px 12px;margin:0;font-size:17px}
+.macro-grid a{display:block;padding:14px 4px;color:inherit;border-bottom:1px solid var(--line)}
+.macro-grid time{color:var(--muted);font-size:14px;margin-right:10px}
+.macro-grid p{font-size:15px;color:var(--muted);line-height:1.55;margin:6px 0 0}
+.macro-grid summary{cursor:pointer;padding:12px 4px;font-weight:600}
+.macro-grid a:hover b{text-decoration:underline}
+@media(min-width:851px){
+ .brief>kit-wire{display:flex;flex-direction:column}
+ .brief kit-wire .picks,.brief kit-wire .wire-list{flex:1 1 0;min-height:280px;max-height:none}
+}
