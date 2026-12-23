@@ -104,8 +104,6 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
 @media(max-width:960px){
  .shell .workspace .top{display:none}
  :root[data-palette=sf26v3] body .shell .workspace #main:has(.sim-picker,.cal-layout,.agenda),#main>.context-links{padding-top:0}
- #nav .menu-chevron{height:10px;margin:0}
- #nav .menu-chevron:before{width:5px;height:5px}
  .sidebar #nav>a:not([aria-controls]){align-self:center}
 }
 #modal:has(.journal-fields){width:min(660px,calc(100% - 26px))}
