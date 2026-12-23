@@ -9,7 +9,8 @@
     ['cube','Cube Palette','Cube Palette','01428a 7cb6b2 fff7d6'],
     ['switch','Small Switch Palette','Small Switch Palette','01428a e3f1ef 418d89'],
     ['natural','Natural Palette','Natural Palette','01428a 858fbb f6f9ff f1f1e6'],
-    ['jang',"Samsung Futures 2026","Samsung Futures 2026",'003cdc 21d5ff 50ffc8 fcfbb8']
+    ['jang',"Samsung Futures 2026","Samsung Futures 2026",'003cdc 21d5ff 50ffc8 fcfbb8'],
+    ["sf26v2","Samsung Futures 2026 v2","Samsung Futures 2026 v2","003cdc 21d5ff 50ffc8 f9f871"]
   ];
   const key = 'kit-palette-preview';
   const root = document.querySelector('.palette');
@@ -57,5 +58,12 @@
   });
   document.addEventListener('pointerdown',e=>{if(!root.contains(e.target))toggle(false)});
   root.addEventListener('focusout',e=>{if(!root.contains(e.relatedTarget))toggle(false)});
+  const url = new URL(location.href);
+  const preview = themes.findIndex(([id]) => id === url.searchParams.get("palette"));
+  if (preview >= 0) {
+    index = preview;
+    url.searchParams.delete("palette");
+    history.replaceState(history.state, "", url);
+  }
   apply(index);
 })();

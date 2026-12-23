@@ -1,0 +1,50 @@
+/* Samsung Futures 2026 v2 */
+:root[data-palette=sf26v2]{
+ --blue:#253650;--blue-dark:#19263a;--blue-mid:#21d5ff;--blue-low:#50ffc8;
+ --action:#003cdc;--accent:#21d5ff;--notice:#f9f87142;--detail:#20242b;
+ --line:#e3e7ed;--selected:#edf2fa;--bg:#fafbfd;--wash:#f6f7f9;--subtle:#f6f7f9;
+ --series:linear-gradient(90deg,#003cdc,#21d5ff);
+}
+:root[data-palette=sf26v2] body .shell .workspace{
+ --ink:#20242b;--muted:#626d7b;--wine:var(--ink);--rose:#9daaba;
+ color:var(--ink);
+ background:
+ radial-gradient(ellipse at top right,#21d5ff14,transparent 62%),
+ radial-gradient(ellipse at top left,#003cdc0a,transparent 60%),
+ radial-gradient(ellipse at bottom right,#50ffc812,transparent 58%),
+ radial-gradient(ellipse at bottom left,#f9f87117,transparent 56%),#fafbfd;
+ background-attachment:fixed;
+ & .top{background:#fafbfdde;backdrop-filter:blur(14px)}
+ & .overview-head{background:none;min-height:100px;padding:20px 0;margin:0;align-items:center}
+ & .overview-head h1{margin:0;font-size:clamp(26px,3vw,34px)}
+ & :is(.panel,kit-wire){background:white;border:1px solid var(--line);border-radius:12px;box-shadow:none}
+ & :is(h1,h2,h3,.company-link,.brief b,.picks time,.wire-tabs button){color:var(--ink)}
+ & #main .brief .panel>h2,& .panel>h2,& .panel>.desk-head:first-child,& .wire-head{background:white;color:var(--ink);border-bottom:1px solid var(--line);border-image:none}
+ & .brief .panel:nth-child(2)>h2::after{content:"";display:inline-block;margin-left:10px;width:10px;height:10px;border-radius:50%;background:#f9f871;box-shadow:inset 0 0 0 1px #36350018;vertical-align:middle}
+ & .btn.primary{background:white;color:var(--ink);border:1px solid #cdd4de;box-shadow:none}
+ & .btn.primary:hover,& .company-link:hover{background:var(--wash)}
+ & .wire-tabs button,& .wire-tabs button[aria-pressed=true]{border-radius:0;background:none;padding-block:9px}
+ & .wire-tabs button[aria-pressed=true]{font-weight:740;box-shadow:inset 0 -2px #003cdc}
+ & .wire-list,& .picks{scrollbar-color:#c6ced9 transparent;scrollbar-width:thin}
+ & .wire-list summary b,& .priority{background:none;color:var(--muted)}
+ & .priority.high{background:var(--notice);color:var(--ink)}
+ & #main .agenda>div{background:var(--wash);box-shadow:none}
+ & .agenda>div>strong{display:flex;align-items:center;gap:5px;color:var(--ink)}
+ & .agenda strong span{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:50%}
+ & .agenda .now strong span{background:#f9f87180}
+ & #main .agenda .week-visit{background:white;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+ & #main .agenda .week-visit:hover{border-color:#aabace}
+ & #main .agenda .week-visit.finished,& #main .day small.completed,& .btn.completed{background:#50ffc82b;border-color:#50ffc852;color:var(--ink)}
+ & .exposure article>div{background:var(--wash);color:var(--ink)}
+ & .rates circle{fill:#003cdc}
+ & .rates circle:hover,& .performance circle:hover{fill:#f9f871;stroke:#003cdc;stroke-width:2px;r:6px}
+ & .quotes button[aria-pressed=true]{background:white;border-color:#9eb5da;color:var(--ink)}
+}
+@media screen{
+ :root[data-palette=sf26v2] .workspace::before{
+  position:fixed;right:3vw;top:64px;width:min(66vw,510px);
+  background:linear-gradient(126deg,#003cdc20 4%,#21d5ff26 30%,#50ffc828 52%,#f9f87133 68%);
+  box-shadow:-9px -9px 28px #203f7812,inset 2px 3px 8px #ffffffbf;
+  mask-image:linear-gradient(165deg,black 8%,transparent 72%);
+ }
+}
