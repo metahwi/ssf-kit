@@ -376,3 +376,23 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
 #main .wire-list details:has(.sales-note) div{padding:10px 12px}
 @media(max-width:560px){#main .overview-head:has(.sales-switch){flex-wrap:wrap}#main .overview-head .sales-switch{font-size:12px;margin:0}}
 .sales-mode{font-size:13px;white-space:nowrap;color:var(--muted);margin-left:8px}
+
+#modal:has(.company-peek){width:min(590px,calc(100% - 28px));padding:0;max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+.company-peek{padding:clamp(16px,3vw,26px);overflow-wrap:anywhere}
+.company-peek header,.company-peek .peek-year{display:flex;align-items:center;gap:12px}
+.company-peek header :is(img,i){width:44px;height:44px;object-fit:contain;background:white;border-radius:50%;padding:4px;flex:none}
+.company-peek header h2{margin:0 0 4px;font-size:23px}
+.company-peek header button{margin-left:auto;background:var(--wash);color:inherit;border:0;border-radius:50%;width:36px;height:36px;flex:none;font-size:23px;cursor:pointer}
+.company-peek .peek-year{justify-content:space-between;margin:20px 0 8px;font-size:14px}
+.company-peek :is(dt,small,.peek-year){font-size:14px;color:var(--muted)}
+.company-peek dl,.company-peek dd{margin:0}
+.company-peek .peek-kpis{display:grid;grid-template-columns:repeat(3,1fr);background:linear-gradient(115deg,#478bff20,#35e9c41a);border-radius:13px;gap:10px;padding:16px}
+.company-peek .peek-kpis dd{font-size:17px;font-weight:700;margin-top:5px}
+.company-peek .peek-list>div{display:grid;grid-template-columns:78px 1fr;gap:10px;padding:13px 0;border-bottom:1px solid var(--line);line-height:1.55;font-size:15px}
+.company-peek .actions{margin-top:18px;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+@media(max-width:520px){
+ .company-peek .peek-kpis{grid-template-columns:1fr}
+ .company-peek .peek-kpis>div{display:flex;justify-content:space-between;align-items:center}
+ .company-peek .peek-kpis dd{margin:0}
+ .company-peek .peek-list>div{grid-template-columns:1fr;gap:4px}
+}

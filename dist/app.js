@@ -711,7 +711,7 @@ function publicDetail(c){
   return `<div>${k}<strong>${fmtPeer(c[2025][k])}<small>${unit}</small></strong><small>전년 대비 ${delta>0?'+':''}${fmtPeer(delta)}${unit==='%'?'%p':unit}</small>${isV3()?spark(c,k):''}</div>`;
  }).join('');
  const source=c.code?`<a class="company-link" target="_blank" rel="noopener" href="https://m.stock.naver.com/domestic/stock/${c.code}/finance">네이버 금융 재무제표</a>`:'모의 자료';
- const summary=`<section class="panel firm-summary"><header>${logo}<div><h2>${c.code?`<a class="firm-return" href="#clients/${c.code}" aria-label="${esc(c.name)} 기업 관리">${esc(c.name)} <span aria-hidden="true">›</span></a>`:esc(c.name)}</h2><small>${c.sector} / ${c.profile}</small></div><small>2025년 결산 / ${source}</small></header><div class="firm-kpi">${cards}</div></section>`;
+ const summary=`<section class="panel firm-summary"><header>${logo}<div><h2>${c.code?`<a class="firm-return" href="#clients/${c.code}" aria-label="${esc(c.name)} 기업 정보" aria-haspopup="dialog">${esc(c.name)} <span aria-hidden="true">›</span></a>`:esc(c.name)}</h2><small>${c.sector} / ${c.profile}</small></div><small>2025년 결산 / ${source}</small></header><div class="firm-kpi">${cards}</div></section>`;
  const flows=window.KIT_FLOWS;
  const detail=flows.render(c)+(c.id==='c5'?flows.scenario(c):'')+(c.id==='sem'?semCase():'');
  if(isV3()){
@@ -1197,6 +1197,49 @@ function eventMap(r){
  ${r.venue?'<button class="btn" type="button" data-act="show-map">Google 지도 보기</button>':''}
  <iframe title="위치 지도" referrerpolicy="no-referrer" ${r.venue?'hidden data-src':'src'}="https://www.google.com/maps?output=embed&amp;hl=ko&amp;q=${query}"></iframe></div>`;
 }
+function companyPeek(id,trigger){
+ const filing=directory.find(d=>d.id===id||d.code===id);
+ const customer=firm(filing?.code||id);
+ if(!customer&&!filing)return;
+ lastFocus=trigger;
+ const key=customer?.id;
+ const last=key&&contactHistory(key).find(r=>r.date<=today);
+ const next=key&&eventOrder().find(e=>e.company===key&&!e.done&&e.date>=today);
+ const memo=key&&state.logs.filter(l=>l.company===key&&l.kind==='내부 메모').reverse().sort((a,b)=>b.date.localeCompare(a.date))[0];
+ const h=state.hedges[key];
+ const row=(label,text)=>`<div><dt>${label}</dt><dd>${esc(text||'—')}</dd></div>`;
+ const results=filing?.[2025];
+ const source=filing?.code?`<a href="https://m.stock.naver.com/domestic/stock/${filing.code}/finance" target="_blank" rel="noopener noreferrer">네이버 금융</a>`:'';
+ const details=active==='filings'&&filingMode==='favorites'&&favorites.size?'favorites':'overview';
+ const full=trigger.getAttribute('href')||'';
+ const more=full.startsWith('#clients/'+key+'/')?full:'';
+ modal.innerHTML=`<article class="company-peek">
+  <header>${key?firmMark(key):''}<div><h2 id="dialog-title">${esc((customer||filing).name)}</h2>
+  <small>${esc([filing?.sector||customer?.sector,filing?.market,filing?.code].filter(Boolean).join(' / '))}</small></div>
+  <button type="button" data-act="close" aria-label="닫기" autofocus>×</button></header>
+  ${results?`<div class="peek-year">2025년 결산 ${source}</div><dl class="peek-kpis">${['매출액','영업이익','영업이익률'].map(k=>row(k,results[k]==null?'—':fmtPeer(results[k])+reportUnit(k))).join('')}</dl>`:''}
+  ${key?`<dl class="peek-list">
+   ${row('최근 접촉',last?[last.date,last.kind,last.discussion||last.note].filter(Boolean).join('  '):'기록 없음')}
+   ${row('다음 일정',next?[next.date,next.time,next.title].filter(Boolean).join('  '):'일정 없음')}
+   ${h?.currency?row('외화 거래',[h.currency,h.inflow!==''&&h.inflow!=null?'월 수취 '+fmtPeer(h.inflow):'',h.outflow!==''&&h.outflow!=null?'월 지급 '+fmtPeer(h.outflow):'',h.ratio!==''&&h.ratio!=null?'헤지 '+h.ratio+'%':''].filter(Boolean).join(' / ')):''}
+   ${memo?row('기업 메모',memo.note):''}
+   ${keywords(key).length?row('관심사',keywords(key).join(', ')):''}
+  </dl>`:''}
+  <div class="actions">
+   ${more?`<a class="btn" data-act="close" href="${esc(more)}">${more.includes('/strategy')?'영업 전략':more.includes('/relations')?'관계 관리':'일정과 이력'}</a>`:''}
+   ${filing?`<a class="btn" data-act="close" href="#filings/${details}/${filing.id}${full.startsWith('#filings/overview/')&&full.split('/')[3]?'/'+esc(full.split('/')[3]):''}">공시 보기</a>`:''}
+   ${key?`<a class="btn primary" data-act="close" href="#clients/${esc(key)}">기업 프로필</a>`:''}
+  </div></article>`;
+ modal.showModal();
+ modal.scrollTop=0;
+}
+$('#main').addEventListener('click',e=>{
+ if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.defaultPrevented)return;
+ const link=e.target.closest('a.company-link[href^="#clients/"],a.firm-return,a.check-row,#priority-list a,.exposure a[href^="#filings/"]');
+ if(!link||link.hash.endsWith('/hedge'))return;
+ e.preventDefault();
+ companyPeek(link.hash.split('/')[link.hash.startsWith('#filings/')?2:1],link);
+});
 function previewEvent(id){
  const r=state.events.find(row=>row.id===id);
  if(!r)return;
@@ -1375,7 +1418,7 @@ function edit(type,id,event=null,finishing=false){
   state[key]=state[key].filter(r=>r.id!==id);modal.close();const ok=save();render();toast(ok?'삭제했어요.':'현재 화면에서만 삭제했어요. 브라우저 저장은 차단돼 있어요.');
  });
 }
-modal.addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus();else $('#main').focus({preventScroll:true})});
+modal.addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});else $('#main').focus({preventScroll:true})});
 document.addEventListener('click',e=>{
  if($('#client-results')&&!e.target.matches('#client-search input'))$('#client-results').hidden=true;
  const b=e.target.closest('[data-act]');if(!b)return;const {act,id}=b.dataset;
@@ -1499,7 +1542,7 @@ document.addEventListener('click',e=>{
   $(`[data-act=favorite][data-id="${id}"]`)?.focus({preventScroll:true});
  }
  if(act==='company'){
-  if(filingMode==='favorites'&&!favorites.size){location.hash='#filings/overview/'+id;return}
+  if(filingMode==='favorites')return companyPeek(id,b);
   company=id;
   const top=$('.public-list').scrollTop;
   history.replaceState(null,'','#filings/'+filingMode+'/'+company);
