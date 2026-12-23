@@ -156,3 +156,12 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
 #settings .size-row{border-top:1px solid var(--line);padding-top:18px}
 #type-size{font:inherit;padding:9px 14px;background:var(--wash);color:inherit;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 @media(max-width:960px){.shell .sidebar #settings-open{padding:6px 14px;min-height:40px}}
+
+@media (min-width:961px) {
+  .shell .workspace header.top {height:50px;min-height:50px}
+  :root[data-palette=sf26v3] .workspace #main > :is(.overview-head,.page-head):first-child {
+    padding-top:6px;
+    min-height:0;
+  }
+  .workspace #main > .context-links:first-child {margin-top:6px}
+}
