@@ -28,7 +28,7 @@
   const base='#clients/'+c.id;
   const profile=state.hedges[c.id]||{};
 
-  const logs=state.logs.filter(r=>r.company===c.id&&r.date<=today).reverse().sort((a,b)=>b.date.localeCompare(a.date));
+  const logs=[...ctx.contactHistory(c.id),...state.logs.filter(r=>r.company===c.id&&r.kind==='내부 메모')].filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date));
   const events=state.events.filter(r=>r.company===c.id).sort((a,b)=>(a.date+(a.time||'24:00')).localeCompare(b.date+(b.time||'24:00')));
   const open=events.filter(r=>!r.done);
   const upcoming=open.filter(r=>r.date>=today);

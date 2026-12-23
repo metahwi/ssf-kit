@@ -125,3 +125,17 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
 #main .log-detail{margin-top:12px;overflow-wrap:anywhere}
 #main .log-detail strong{font-size:14px;color:var(--muted)}
 #main .log-detail p{margin:3px 0 0;line-height:1.65;white-space:pre-wrap}
+
+/* Profile columns flow independently, regardless of the opposite column's height. */
+#main .account .account-columns{align-items:start}
+#main .account .account-columns>.desk-stack{align-content:start;grid-template-columns:minmax(0,1fr)}
+#main .history-entry h3{margin:7px 0;font-size:17px;line-height:1.5;overflow-wrap:anywhere}
+#main .history-entry>.actions{justify-content:flex-end;max-width:none;flex-wrap:wrap}
+#main .activity-grid>.desk-stack:first-child>.panel:first-child{border-top:3px solid #8bdac9}
+#main .activity-grid>.desk-stack:last-child>.panel:first-child{border-top:3px solid #9dc0ec}
+#main .account-stats a{min-width:0;overflow-wrap:anywhere}
+#main .account .identity,#main .identity>div,#main .identity .picker{min-width:0;max-width:100%}
+#main .identity h1{overflow-wrap:anywhere;white-space:normal}
+#main .account>.figure-strip{margin-bottom:var(--gap)}
+#main .account .account-stats a>span{white-space:normal;overflow-wrap:anywhere}
+#main .account .history-entry>.actions{max-width:none}
