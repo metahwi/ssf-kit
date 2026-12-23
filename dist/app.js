@@ -103,7 +103,6 @@ function reportData(c){
 }
 const directory=[...window.KIT_ANNUAL.map(c=>({...c,id:c.code==='009150'?'sem':c.code,profile:c.market+" / "+c.code})),...companies].map(reportData);
 const industries=[...new Set(directory.map(c=>c.sector))];
-$('#settings form').insertAdjacentHTML('beforeend',`<a class="sales-switch" href="?demo=${demo?0:1}#dashboard">${demo?'내 기록 보기':'영업 사례 보기'}</a>`);
 const favoritesKey='kit-public-favorites';
 const favorites=new Set();
 try{
@@ -457,7 +456,7 @@ function dashboard(){
  const {work,outreach}=dailyBrief();
  const areas={work:'업무 관리',market:'시장 동향',sales:'영업 기회'};
  const heading=id=>`<h2 tabindex="-1" class="flow-title" id="area-${id}">${areas[id]}</h2>`;
- return `<div class="overview-head"><h1>대시보드</h1><a class="sales-switch" href="?demo=${demo?0:1}#dashboard">${demo?'내 기록 보기':'영업 사례 보기'}</a>${button('+ 일정 등록','new-event','primary')}</div>
+ return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
  <nav class="flow-links" aria-label="대시보드 바로가기">${Object.entries(areas).map(([id,label])=>`<button data-act="jump" aria-controls="area-${id}">${label}</button>`).join('')}</nav>
  <div class="desk-stack flow">
  ${heading('work')}${weekly()}<div class="flow-pair">${work}${alertFeed()}</div>
@@ -879,6 +878,19 @@ for(const event of state.events){
  }
 }
 state.desks??={};
+// Seed existing example workspaces once, preserving completed and removed tasks.
+if(demo&&!state.followupsSeeded){
+ for(const [company,title] of [
+  ['004370','수입 원가 관리 세미나 자료 송부'],
+  ['010120','검수 지연 시 유로 선물 만기 연장 비용 비교'],
+  ['068270','해외 법인 주간 유로 잔액표 전달'],
+  ['352820','일본 공연 정산일 변경 여부 확인']
+ ]){
+  const tasks=desk(company).tasks??=[];
+  if(!tasks.some(t=>t.title===title))tasks.unshift({id:'followup-'+company,title,done:false});
+ }
+ state.followupsSeeded=true;
+}
 function desk(id=clientId){
  return state.desks[id]??={owners:[],people:[],tasks:[]};
 }

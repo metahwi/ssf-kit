@@ -73,7 +73,7 @@ window.fxLab=function({selected,currency:code,series,dates,rolling,ma,first,deta
 
  let picked=null,drag=null,locked=false;
  const tip=q('.fx-tip');
- const inspect=(a,b)=>{
+ const inspect=(a,b,event)=>{
   if(!amount.checkValidity()||!amount.value){tip.hidden=true;return}
   const p=data[a],end=data[b],delta=end.value-p.value;
   const result=delta*Number(amount.value)/unit;
@@ -87,14 +87,23 @@ window.fxLab=function({selected,currency:code,series,dates,rolling,ma,first,deta
   area.style.width=locked||drag!==null?100*(xy.getItem(b-base).x-pt.x)/w+'%':'0';
   plot.classList.add('inspecting');
   tip.hidden=false;
-  if(innerWidth<=600)tip.style.bottom=plot.getBoundingClientRect().top<225?'0':'94%';
-  tip.style.left=(x<48?'auto':'8px');
-  tip.style.right=(x<48?'8px':'auto');
-  tip.innerHTML=`<strong>${p.date} → ${end.date}</strong><div>${Math.round((Date.parse(end.date)-Date.parse(p.date))/86400000)}일 / ${code} ${Number(amount.value).toLocaleString()}</div>
+  if(picked?.[0]!==a||picked[1]!==b||!event)tip.innerHTML=`<strong>${p.date} → ${end.date}</strong><div>${Math.round((Date.parse(end.date)-Date.parse(p.date))/86400000)}일 / ${code} ${Number(amount.value).toLocaleString()}</div>
    <div>${p.value.toFixed(2)} → ${end.value.toFixed(2)}원 (${pct(delta/p.value*100)})</div>
    <div>MA${ma}　${p.mean.toFixed(2)}원　${p.z.toFixed(2)}σ</div>
    <div>매도 <b>${pnl(-result)}</b></div><div>매수 <b>${pnl(result)}</b></div>
    <small>기준환율 차액 / 비용 제외</small><hr>${similar(p.z).summary}`;
+  const rect=plot.getBoundingClientRect(),bounds=svg.getBoundingClientRect();
+  const px=(event?.clientX??(bounds.left+pt.x/w*bounds.width))-rect.left;
+  const py=(event?.clientY??(bounds.top+pt.y/h*bounds.height))-rect.top;
+  const gap=16,tw=tip.offsetWidth,th=tip.offsetHeight;
+  const right=px+gap+tw<=rect.width,left=px-gap>=tw;
+  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+  const beside=right||left;
+  const tx=right?px+gap:left?px-gap-tw:px-tw/2;
+  const ty=beside?py-26:rect.top+py>th+gap?py-th-gap:py+gap;
+  tip.style.left=clamp(tx,0,rect.width-tw)+'px';
+  tip.style.bottom='auto';
+  tip.style.top=clamp(ty,8-rect.top,innerHeight-rect.top-th-8)+'px';
   picked=[a,b];
   if(detail)stats(p);
  };
@@ -110,20 +119,20 @@ window.fxLab=function({selected,currency:code,series,dates,rolling,ma,first,deta
  plot.onpointermove=e=>{
   if(locked&&drag===null)return;
   const i=index(e);
-  if(drag!==null&&i!==drag)inspect(Math.min(i,drag),Math.max(i,drag));
-  else inspect(i,recent.index);
+  if(drag!==null&&i!==drag)inspect(Math.min(i,drag),Math.max(i,drag),e);
+  else inspect(i,recent.index,e);
  };
  plot.onpointerdown=e=>{
   if(locked||e.pointerType==='touch'&&picked&&Math.abs(picked[0]-index(e))<=1){clear();return}
   const i=index(e);
   if(detail){drag=i;plot.setPointerCapture(e.pointerId)}
-  inspect(i,recent.index);
+  inspect(i,recent.index,e);
  };
  plot.onpointerup=e=>{
   if(drag===null)return;
   const i=index(e);
   locked=i!==drag;
-  if(locked)inspect(Math.min(i,drag),Math.max(i,drag));
+  if(locked)inspect(Math.min(i,drag),Math.max(i,drag),e);
   drag=null;
  };
  plot.onpointercancel=clear;
