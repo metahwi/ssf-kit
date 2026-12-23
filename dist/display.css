@@ -396,3 +396,5 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
  .company-peek .peek-kpis dd{margin:0}
  .company-peek .peek-list>div{grid-template-columns:1fr;gap:4px}
 }
+:root[data-mode=dark] #modal .company-peek{--ink:#edf3fb;--muted:#b1bfd1;color:var(--ink)}
+:root[data-mode=dark] #modal .company-peek .peek-year a{color:#9dc6ff}
