@@ -240,7 +240,8 @@ function economicCalendar(){
  const row=r=>`<a href="#signals/all/${encodeURIComponent(r.id)}"><time datetime="${r.date}">${md(r.date)}${r.end?' – '+md(r.end):''}</time><b>${esc(r.title.replace(/^미국 /,''))}</b><p>${esc(focus[r.id]||r.summary)}</p></a>`;
  return panel('주요 경제지표',`<div class="macro-grid">${[...groups].map(([country,events])=>`
   <section><h3>${esc(country)}</h3>${events.slice(0,2).map(row).join('')}
-  ${events.length>2?`<details><summary>추가 일정 ${events.length-2}건</summary>${events.slice(2).map(row).join('')}</details>`:''}</section>`).join('')||'예정된 발표 없음'}</div>`);
+  ${events.length>2?`<div hidden>${events.slice(2).map(row).join('')}</div>
+  <button type="button" class="macro-toggle" aria-expanded="false"><span>추가 일정 ${events.length-2}건</span><span>접기</span></button>`:''}</section>`).join('')||'예정된 발표 없음'}</div>`);
 }
 function quotes(){
  return `<div class="quotes">${Object.entries(rates).map(([code,series])=>{
@@ -608,6 +609,16 @@ function priorityList(){
  <a class="${index>=priorityLimit?'extra-rank':''}" href="#clients/${c.id}/strategy"><strong>${esc(c.name)}</strong><span>${esc(reasons.slice(0,2).join(' / ')||'상담 정보 확인 필요')}</span>
  <b>${score===null?'—':score.toFixed(1)}</b></a>`).join('');
 }
+document.addEventListener('click',e=>{
+ const toggle=e.target.closest('.macro-toggle');
+ if(!toggle)return;
+ const extra=toggle.previousElementSibling;
+ extra.hidden=!extra.hidden;
+ toggle.setAttribute('aria-expanded',String(!extra.hidden));
+ if(extra.hidden)toggle.scrollIntoView({block:'nearest'});
+ else extra.querySelector('a').focus({preventScroll:true});
+});
+
 document.addEventListener('click',e=>{
  const toggle=e.target.closest('.priority-more');
  if(!toggle)return;

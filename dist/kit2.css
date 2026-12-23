@@ -137,7 +137,10 @@
 .macro-grid a{display:block;padding:14px 4px;color:inherit;border-bottom:1px solid var(--line)}
 .macro-grid time{color:var(--muted);font-size:14px;margin-right:10px}
 .macro-grid p{font-size:15px;color:var(--muted);line-height:1.55;margin:6px 0 0}
-.macro-grid summary{cursor:pointer;padding:12px 4px;font-weight:600}
+.macro-grid .macro-toggle{display:flex;align-items:center;gap:9px;padding:12px 4px;background:transparent;color:inherit;border:0;font-weight:600;cursor:pointer;overflow-anchor:none;scroll-margin-top:100px}
+.macro-toggle[aria-expanded=true] span:first-child,.macro-toggle[aria-expanded=false] span:last-child{display:none}
+.macro-toggle:after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px)}
+.macro-toggle[aria-expanded=true]:after{transform:rotate(225deg) translateY(-2px)}
 .macro-grid a:hover b{text-decoration:underline}
 @media(min-width:851px){
  .brief>kit-wire{display:flex;flex-direction:column}

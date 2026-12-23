@@ -2,6 +2,8 @@
  :root[data-palette=sf26v3] body .shell .workspace::before{width:min(78vw,700px);top:42px;right:1vw}
 }
 :root[data-palette=sf26v3] body .shell .workspace #main{
+ & .account-stats.has-next>:first-child{background:linear-gradient(112deg,#e2ecff,#e6f7ff 53%,#ddfbf1)}
+ & .account-stats.has-next>:first-child:hover{background:linear-gradient(112deg,#d6e5ff,#d9f3ff 53%,#cbf9ea)}
  & .desk-stack>.panel:has(.agenda){
   background:linear-gradient(112deg,#dce7ffed,#e0f6ffd9 53%,#dcfff1ed);
   border:1px solid #ffffffbd;padding-block:clamp(11px,1vw,16px);border-radius:20px;box-shadow:0 8px 25px #274d7a09
