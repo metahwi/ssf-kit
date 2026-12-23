@@ -300,7 +300,7 @@ function openTasks(due){
 function contactCards(idle,due,days){
  const tasks=openTasks(due);
  const section=(title,items)=>`<section class="panel v3-brief"><div class="panel-h"><h2>${title}${title==='해야 할 일'&&items.length?`<span>${items.length}</span>`:''}</h2></div>
- ${limitedRows(items,title==='해야 할 일'?'모두 완료했습니다.':'현재 접촉 권장 기업이 없습니다.',title==='해야 할 일'&&due.length?5:3,title==='접촉 권장 기업'?'개사':'건')}</section>`;
+ ${limitedRows(items,title==='해야 할 일'?'모두 완료했습니다.':'현재 접촉 권장 기업이 없습니다.',5,title==='접촉 권장 기업'?'개사':'건')}</section>`;
  const outreach=section('접촉 권장 기업',idle.map(({c,age})=>`<a class="check-row" href="#clients/${c.id}/activity">
  ${firmMark(c.id)}<span>${esc(c.name)}</span><i aria-hidden="true" style="--age:${Math.min(100,age/90*100)}%"></i><small>마지막 교류 <b>${age}일 전</b></small></a>`));
  const work=section('해야 할 일',tasks.map(r=>`<div class="task-row">
@@ -342,7 +342,7 @@ function relationCountdown(r){
 function alertFeed(){
  const due=relationRows().filter(r=>r.due);
  const rows=due.map(r=>`<button data-act="rel-record" data-id="${esc(r.id)}"><b class="${r.days<=3?'rel-now':''}">${relationCountdown(r)}</b><span>${esc(name(r.company))}</span><strong>${esc(r.title)}</strong><small>${md(r.date)}</small></button>`);
- return panel('관심 고객 알림',`<div class="relation-feed">${limitedRows(rows,'다가온 알림이 없습니다.',5)}</div>`,`<div class="actions">${button('+ 등록','rel-new')}<a href="#signals/all//relations">관리 ›</a></div>`);
+ return panel('관심 고객 알림'+(rows.length?`<span>${rows.length}</span>`:''),`<div class="relation-feed">${limitedRows(rows,'다가온 알림이 없습니다.',5)}</div>`,`<div class="actions">${button('+ 등록','rel-new')}<a href="#signals/all//relations">관리 ›</a></div>`);
 }
 function relationshipPage(company=''){
  const rows=relationRows(company);
@@ -530,7 +530,7 @@ function dashboard(){
  return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
  <nav class="flow-links" aria-label="대시보드 바로가기">${Object.entries(areas).map(([id,label])=>`<button data-act="jump" aria-controls="area-${id}">${label}</button>`).join('')}</nav>
  <div class="desk-stack flow">
- ${heading('work')}${weekly()}<div class="flow-pair">${work}${alertFeed()}</div>
+ ${heading('work')}${weekly()}<div class="flow-pair work-lists">${work}${alertFeed()}</div>
  ${heading('market')}<section class="panel" id="rates">${rateChart()}</section>
  <div class="flow-pair">${economicCalendar()}<kit-wire></kit-wire></div>
  ${heading('sales')}${exposure()}<div class="flow-pair">${outreach}${customerEvents()}</div>${radar()}</div>`;
