@@ -26,9 +26,10 @@
    const id=group+':'+label;
    return `<label class="kb-tick"><input type="checkbox" data-brief-check="${esc(id)}" ${prep.checked?.includes(id)?'checked':''}><span>${esc(label)}</span></label>`;
   };
-  const commitments=card('약속과 남은 과제',
-   field('고객에게 약속한 일','promises',saved.promises,'전달할 내용과 기한')+
-   field('미해결 사항','issues',saved.issues,'확인이 필요한 조건이나 요청'));
+  const commitments=card('후속 업무 메모',
+   field('고객에게 전달할 내용','promises',saved.promises,'자료, 회신 내용과 전달 기한')+
+   field('추가로 확인할 내용','issues',saved.issues,'다음 상담에서 확인할 사항')+
+   `<div class="actions"><small role="status" data-note-status>기업별 자동 저장</small><button type="button" class="btn" data-note-save>메모 저장</button></div>`);
   const code=profile.currency||'USD';
   const amount=n=>has(n)?Number(n).toLocaleString('ko-KR')+' '+esc(code):'미확인';
   const specs=[['월 수취',amount(profile.inflow)],['월 지급',amount(profile.outflow)],
@@ -82,12 +83,25 @@
    else checked.delete(field.dataset.briefCheck);
    prep.checked=[...checked];
   }
-  root.querySelector('[role=status]').textContent=ctx.save()?'저장됨':'저장 실패';
+  const ok=ctx.save();
+  root.querySelector('[role=status]').textContent=ok?'자동 저장됨':'저장 실패';
+  if(id==='promises'||id==='issues')root.querySelector('[data-note-status]').textContent=ok?'자동 저장됨':'저장 실패';
+
  });
  document.addEventListener('change',e=>{
   if(e.target.matches('[data-brief-event]')&&e.target.value)location.hash='clients/'+current.ctx.c.id+'/meeting/'+e.target.value;
  });
  document.addEventListener('click',e=>{
+  const button=e.target.closest('[data-note-save]');
+  if(button&&current){
+   const root=button.closest('.kit-brief');
+   const {ctx}=current;
+   const company=ctx.state.briefs[ctx.c.id]??={};
+   for(const key of ['promises','issues'])company[key]=root.querySelector('[data-brief-field="'+key+'"]').value;
+   const ok=ctx.save();
+   root.querySelector('[role=status]').textContent=ok?'저장됨':'저장 실패';
+   root.querySelector('[data-note-status]').textContent=ok?'메모 저장 완료':'저장 실패';
+  }
   if(e.target.closest('[data-brief-print]'))window.print();
  });
  window.Brief={meeting:ctx=>sheet(ctx,false),handoff:(ctx,staff)=>sheet(ctx,staff)};
