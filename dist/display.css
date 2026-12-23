@@ -40,3 +40,48 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
   }
 }
 @media print { .type-setting {display:none!important} }
+
+/* Keep notes and controls on separate rows at every text size. */
+#main .desk-row.event-entry {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:12px;
+  overflow-wrap:anywhere;
+}
+#main .event-entry .row-title {
+  word-break:keep-all;
+  display:block;
+  max-width:100%;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  text-align:left;
+  font-size:17px;
+  font-weight:650;
+  line-height:1.45;
+}
+#main .event-entry .event-meta {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px 14px;
+  margin-top:6px;
+  font-size:14px;
+  color:var(--muted);
+}
+#main .event-entry p {
+  margin:12px 0 0;
+  padding:12px 14px;
+  background:var(--wash);
+  border-radius:10px;
+  line-height:1.75;
+  white-space:pre-wrap;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+#main .event-entry>.actions {
+  position:static;
+  max-width:none;
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:8px;
+}
