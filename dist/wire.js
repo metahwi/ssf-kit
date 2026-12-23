@@ -89,8 +89,15 @@
         stamp.dateTime = item.publishedAt;
         summary.append(stamp, element('b',item.category), element('span', item.title), element('small',item.source));
         const body = document.createElement('div');
-        body.append(element('p',item.excerpt || item.title),
-          element('span',[date,time(item.publishedAt),'KST  / ',item.source,item.author].join(' ')));
+        if(item.excerpt&&item.excerpt.trim()!==item.title.trim())body.append(element('p',item.excerpt));
+        const angle=window.salesAngle(item);
+        if(angle){
+          const note=element('section','');
+          note.className='sales-note';
+          note.append(element('strong','영업 관점'),element('p',angle[0]),element('strong','상담 질문'),element('p',angle[1]));
+          body.append(note);
+        }
+        body.append(element('span',[date,time(item.publishedAt),'KST  / ',item.source,item.author].join(' ')));
         const link = element('a','원문 보기');
         link.href = item.url;
         link.target = '_blank';

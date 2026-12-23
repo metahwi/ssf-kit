@@ -25,16 +25,17 @@ const companies=[
 ].map(([id,name,sector,profile,asset,liability])=>({id,name,sector,profile,asset,liability,period:'2026-09-30',scope:id==='c5'?'별도':'연결'}));
 const topics=['환율','골프','와인','종교','스포츠','기타 행사'];
 const kinds=['미팅','전화','자료 전달','내부 준비',...topics], logKinds=['미팅','전화','이메일','내부 메모'];
-const seed={
- events:[
-  {id:'prep-sem',company:'009150',title:'달러 환노출 분석',date:today,time:'10:30',kind:'내부 준비',done:false},
-  {id:'prep-hybe',company:'352820',title:'엔터테인먼트 실적 비교',date:today,time:'15:00',kind:'내부 준비',done:false},
-  {id:'prep-sm',company:'041510',title:'연간 실적 검토',date:dt(today,1),time:'14:00',kind:'내부 준비',done:false}
- ],
- logs:[]
-};
-const storage='ssf-kit-named-v3';let state,warning=false;
-try{const x=JSON.parse(localStorage.getItem(storage)||'null');state=x&&Array.isArray(x.events)&&Array.isArray(x.logs)?x:seed}catch{state=seed;warning=true}
+const personalKey='ssf-kit-named-v3';
+const mode=new URLSearchParams(location.search).get('demo');
+let demo=mode==='1';
+let state,warning=false;
+try{if(mode===null)demo=!localStorage.getItem(personalKey)}catch{}
+const storage=demo?'ssf-kit-sales-demo-v1':personalKey;
+try{
+ const x=JSON.parse(localStorage.getItem(storage)||'null');
+ if(x&&Array.isArray(x.events)&&Array.isArray(x.logs))state=x;
+}catch{warning=true}
+state??=demo?window.salesSeed(today,dt):{events:[],logs:[]};
 state=JSON.parse(JSON.stringify(state));
 if (!state.savedSignals || !Array.isArray(state.savedSignals)) state.savedSignals=[];
 const signalSource={checked:window.KIT_SIGNALS?.checked||'',items:[...(window.KIT_SIGNALS?.items||[]),...(window.KIT_RSS?.items||[])]};
@@ -102,6 +103,7 @@ function reportData(c){
 }
 const directory=[...window.KIT_ANNUAL.map(c=>({...c,id:c.code==='009150'?'sem':c.code,profile:c.market+" / "+c.code})),...companies].map(reportData);
 const industries=[...new Set(directory.map(c=>c.sector))];
+$('#settings form').insertAdjacentHTML('beforeend',`<a class="sales-switch" href="?demo=${demo?0:1}#dashboard">${demo?'내 기록 보기':'영업 사례 보기'}</a>`);
 const favoritesKey='kit-public-favorites';
 const favorites=new Set();
 try{
@@ -116,11 +118,6 @@ const md=d=>d.slice(5).replace('-','/');
 const keywords=id=>String(state.interests?.[id]||'').split(/[,，]/).map(t=>t.trim()).filter(Boolean);
 const matched=(item,id)=>keywords(id).filter(t=>[item.title,item.summary,...item.tags].join(' ').toLowerCase().includes(t.toLowerCase()));
 
-const weekItems=[
- ['환율','미국 물가 지표 발표','',1],['환율','주요국 금리 결정','',3],
- ['골프','장비업계 친선 라운드','',2],['와인','수입 와인 시음회','',4],
- ['스포츠','지역 기업 초청 경기','',5]
-].map(([topic,title,id,offset])=>({topic,title,id,date:daysOfWeek[offset],demo:true}));
 let currency='USD',span=3,bands=true,maDays=200;
 try{if(localStorage.getItem('kit-ma-days')==='100')maDays=100}catch{}
 const periods={1:'1개월',3:'3개월',6:'6개월',12:'1년',36:'3년',60:'5년','-7':'7일','-14':'14일'};
@@ -213,13 +210,11 @@ const defaults={base:3,interest:3,local:2,history:2,finance:1,social:2,regions:'
 const rules=id=>state.preferences?.[id]||state.preferences?.all||defaults;
 const ended=x=>x.done||(x.end||x.date)<today;
 function candidates(){
- const entries=state.events.filter(e=>topics.includes(e.kind)).map(e=>({
-  ...e,id:'event-'+e.id,eventId:e.id,topic:e.kind,companies:[e.company],publisher:'등록 일정',summary:e.note||e.title
+ const entries=state.events.filter(e=>topics.includes(e.kind)&&(!e.demo||!state.hideExamples)).map(e=>({
+  ...e,id:'event-'+e.id,eventId:e.id,topic:e.kind,companies:[e.company],publisher:e.demo?'관심 행사':'등록 일정',summary:e.note||'관련 기업의 등록 일정을 확인하세요.'
  }));
- if(!state.hideExamples)weekItems.forEach((e,i)=>entries.push({...e,id:'demo-'+weekStart+'-'+i,
-  publisher:'관심 행사',summary:e.title,companies:e.id?[e.id]:clients.map(c=>c.id)}));
  return [...signalSource.items.map(x=>({...x,companies:[]})),...entries.map(e=>({...e,kind:e.topic==='환율'?'지표':'행사',
-  tags:[e.topic],label:[e.date,e.time].filter(Boolean).join(' '),reason:e.demo?'':'직접 등록한 기업 일정입니다.'}))];
+  tags:[e.topic],label:[e.date,e.time].filter(Boolean).join(' '),reason:e.demo?'관심사와 상담 메모를 기준으로 연결했습니다.':'직접 등록한 기업 일정입니다.'}))];
 }
 function fit(x,id){
  if(x.eventId&&!x.companies.includes(id))return;
@@ -253,6 +248,7 @@ function preferences(scope=signalCompany){
  <p class="hint">5.0 이상이면 주목 행사에 표시됩니다.</p>
  <div class="actions"><small role="status">0은 제외  최대 3.0  변경 즉시 저장</small>${scope?'<button type="button" class="btn" data-act="inherit">전체 기본값 사용</button>':'<button type="button" class="btn" data-act="override-all">기업별 설정도 전체 기본값으로 변경</button>'}</div></form></section>`;
 }
+if(demo)$('#breadcrumbs').parentElement.insertAdjacentHTML('beforeend','<span class="sales-mode">영업 사례</span>');
 const isV3=()=>document.documentElement.dataset.palette==='sf26v3';
 function firmMark(id){
  const c=window.KIT_ANNUAL.find(x=>x.code===id);
@@ -459,7 +455,7 @@ function dashboard(){
  const {work,outreach}=dailyBrief();
  const areas={work:'업무 관리',market:'시장 동향',sales:'영업 기회'};
  const heading=id=>`<h2 tabindex="-1" class="flow-title" id="area-${id}">${areas[id]}</h2>`;
- return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
+ return `<div class="overview-head"><h1>대시보드</h1><a class="sales-switch" href="?demo=${demo?0:1}#dashboard">${demo?'내 기록 보기':'영업 사례 보기'}</a>${button('+ 일정 등록','new-event','primary')}</div>
  <nav class="flow-links" aria-label="대시보드 바로가기">${Object.entries(areas).map(([id,label])=>`<button data-act="jump" aria-controls="area-${id}">${label}</button>`).join('')}</nav>
  <div class="desk-stack flow">
  ${heading('work')}${weekly()}<div class="flow-pair">${work}${alertFeed()}</div>
@@ -1066,6 +1062,21 @@ function evidence(item){
  const rows=item.matches.map(m=>`<p>${isV3()?firmMark(m.id):''}${profileLink(m.id)}  ${m.points.toFixed(1)}<br>${esc(m.why)}</p>`);
  return rows.slice(0,2).join('')+(rows.length>2?`<details><summary>외 ${rows.length-2}개사</summary>${rows.slice(2).join('')}</details>`:'')||'<p>현재 설정과 일치하는 기업이 없습니다.</p>';
 }
+function salesNote(item){
+ const angle=item.demo?['',item.question]:window.salesAngle(item);
+ if(!angle)return '';
+ let example='';
+ if(demo&&item.kind==='뉴스'){
+  const id=/곡물/.test(item.title)?'004370':/수출입/.test(item.title)?'041510':'009150';
+  const h=state.hedges[id];
+  if(h?.currency==='USD'&&[h.inflow,h.outflow,h.ratio].every(Number.isFinite)){
+   const net=h.inflow-h.outflow;
+   const open=Math.abs(net)*(1-h.ratio/100);
+   if(open>0)example=`<b>${profileLink(id)} 상담 예시</b><p>월 순${net>0?'수취':'지급'} ${Math.abs(net).toLocaleString()}달러 중 ${h.ratio}%를 헤지하면 ${Math.round(open).toLocaleString()}달러가 남습니다. 환율이 10원 ${net>0?'내리면 원화 수취액이':'오르면 원화 지급액이'} 약 ${Math.round(open*10).toLocaleString()}원 ${net>0?'줄어듭니다':'늘어납니다'}.</p>`;
+  }
+ }
+ return `<div class="sales-note">${angle[0]?`<b>영업 관점</b><p>${esc(angle[0])}</p>`:''}${example}<b>${item.demo?'다음 연락':'상담 질문'}</b><p>${esc(angle[1])}</p></div>`;
+}
 function signalBody(){
  const hits=ranked(signalCompany).filter(x=>
   (signalFilter!=='priority'||(x.points>=5&&!ended(x)&&x.kind!=='뉴스'))&&
@@ -1074,7 +1085,7 @@ function signalBody(){
  const current=hits.find(r=>r.id===signalFocus);
  const status=r=>r.kind==='뉴스'?'발표':ended(r)?'종료':r.date<=today?'진행일':'예정';
  return `<div class="grid signal-layout"><section class="panel signal-ledger"><div class="panel-h"><h2>뉴스와 행사</h2><span class="badge">${hits.length}건</span></div>${hits.map(x=>`<button type="button" class="wire-row ${isV3()&&x.points>=5&&!ended(x)&&x.kind!=='뉴스'?'notable':''} ${x.id===signalFocus?'selected':''}" data-act="signal-open" data-id="${x.id}" aria-pressed="${x.id===signalFocus}"><span class="wire-type wire-${x.kind==='행사'?'event':x.kind==='지표'?'metric':'news'}">${x.kind}</span><span><b>${esc(x.title)}</b><small>${esc(x.publisher)} / ${esc(x.label)}</small></span>${isV3()&&!signalCompany?matchMarks(x.matches):''}<span class="wire-status">${ended(x)?status(x):score(x)}</span></button>`).join('')||empty('표시할 후보가 없습니다.')}</section>
- <section class="panel wire-preview">${current?`<div class="panel-h"><span class="badge">${esc(current.kind)}</span>${button(state.savedSignals.includes(current.id)?'보관 해제':'보관','signal-save','',current.id)}</div><p class="eyebrow">${esc(current.publisher)}</p><h2>${esc(current.title)}</h2><p class="hint">${esc(current.label)} / ${status(current)}</p><p class="wire-summary">${esc(current.summary)}</p><div class="wire-why"><h3>선정 근거</h3>${evidence(current)}<p>${esc(current.reason)}</p><div class="actions">${current.tags.map(t=>`<span class="badge">${esc(t)}</span>`).join('')}</div></div>${current.url?`<a class="btn source" href="${esc(current.url)}" target="_blank" rel="noopener noreferrer">공식 원문 열기</a>`:current.eventId?button('일정 편집','edit-event','',current.eventId):''}`:empty('필터를 변경하거나 기업 관리에서 관심 키워드를 추가하세요.')}</section></div>`;
+ <section class="panel wire-preview">${current?`<div class="panel-h"><span class="badge">${esc(current.kind)}</span>${button(state.savedSignals.includes(current.id)?'보관 해제':'보관','signal-save','',current.id)}</div><p class="eyebrow">${esc(current.publisher)}</p><h2>${esc(current.title)}</h2><p class="hint">${esc(current.label)} / ${status(current)}</p><p class="wire-summary">${esc(current.summary===current.title?'':current.summary)}</p>${salesNote(current)}<div class="wire-why"><h3>선정 근거</h3>${evidence(current)}<p>${esc(current.reason)}</p><div class="actions">${current.tags.map(t=>`<span class="badge">${esc(t)}</span>`).join('')}</div></div>${current.url?`<a class="btn source" href="${esc(current.url)}" target="_blank" rel="noopener noreferrer">공식 원문 열기</a>`:current.eventId?button('일정 편집','edit-event','',current.eventId):''}`:empty('필터를 변경하거나 기업 관리에서 관심 키워드를 추가하세요.')}</section></div>`;
 }
 function signals(){
  if(signalFilter==='relations')return page('signals','')+relationshipPage(signalCompany);
