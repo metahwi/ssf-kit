@@ -1,11 +1,11 @@
 /* Samsung Futures 2026 v2 */
-:root[data-palette=sf26v2]{
+:root:is([data-palette=sf26v2],[data-palette=sf26v3]){
  --blue:#253650;--blue-dark:#19263a;--blue-mid:#21d5ff;--blue-low:#50ffc8;
  --action:#003cdc;--accent:#21d5ff;--notice:#f9f87142;--detail:#20242b;
  --line:#e3e7ed;--selected:#edf2fa;--bg:#fafbfd;--wash:#f6f7f9;--subtle:#f6f7f9;
  --series:linear-gradient(90deg,#003cdc,#21d5ff);
 }
-:root[data-palette=sf26v2] body .shell .workspace{
+:root:is([data-palette=sf26v2],[data-palette=sf26v3]) body .shell .workspace{
  --ink:#20242b;--muted:#626d7b;--wine:var(--ink);--rose:#9daaba;
  color:var(--ink);
  background:
@@ -40,14 +40,14 @@
  & .quotes button[aria-pressed=true]{background:white;border-color:#9eb5da;color:var(--ink)}
 }
 @media screen{
- :root[data-palette=sf26v2] .workspace::before{
+ :root:is([data-palette=sf26v2],[data-palette=sf26v3]) .workspace::before{
   position:fixed;right:3vw;top:64px;width:min(66vw,510px);
   background:linear-gradient(126deg,#003cdc20 4%,#21d5ff26 30%,#50ffc828 52%,#f9f87133 68%);
   box-shadow:-9px -9px 28px #203f7812,inset 2px 3px 8px #ffffffbf;
   mask-image:linear-gradient(165deg,black 8%,transparent 72%);
  }
 }
-:root[data-palette=sf26v2] #main{
+:root:is([data-palette=sf26v2],[data-palette=sf26v3]) #main{
  & .account-stats.has-next>:first-child{background:#dcf8ec;box-shadow:none}
  & .account-stats.has-next>:first-child:hover{background:#cef3e3}
  & .company-news{display:grid;align-items:start;grid-template-columns:minmax(0,1fr);gap:18px}
@@ -75,9 +75,9 @@
  & .signal-filters a{order:3;margin-left:auto}
 }
 @media(min-width:1150px){
- :root[data-palette=sf26v2] #main .company-news{grid-template-columns:minmax(0,1fr) minmax(355px,38%)}
+ :root:is([data-palette=sf26v2],[data-palette=sf26v3]) #main .company-news{grid-template-columns:minmax(0,1fr) minmax(355px,38%)}
 }
-:root[data-palette=sf26v2] #weights input[name=regions]{
+:root:is([data-palette=sf26v2],[data-palette=sf26v3]) #weights input[name=regions]{
  border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:15px;color:var(--ink)
 }
-:root[data-palette=sf26v2] #weights .actions{margin-top:14px;gap:10px;flex-wrap:wrap}
+:root:is([data-palette=sf26v2],[data-palette=sf26v3]) #weights .actions{margin-top:14px;gap:10px;flex-wrap:wrap}

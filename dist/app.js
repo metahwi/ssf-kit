@@ -166,10 +166,37 @@ function preferences(scope=signalCompany){
  <p class="hint">5.0 이상이면 주목 행사에 표시됩니다.</p>
  <div class="actions"><small role="status">0은 제외  최대 3.0  변경 즉시 저장</small>${scope?'<button type="button" class="btn" data-act="inherit">전체 기본값 사용</button>':'<button type="button" class="btn" data-act="override-all">기업별 설정도 전체 기본값으로 변경</button>'}</div></form></section>`;
 }
+const isV3=()=>document.documentElement.dataset.palette==='sf26v3';
+document.addEventListener('kit-theme',()=>{
+ if(active==='dashboard'&&Boolean($('.v3-brief'))!==isV3())render();
+});
+function firmMark(id){
+ const c=window.KIT_ANNUAL.find(x=>x.code===id);
+ return c?`<img class="firm-mark" src="assets/logos/${c.code}.png" alt="">`:
+ `<i class="firm-mark" aria-hidden="true">${esc(Array.from(name(id))[0])}</i>`;
+}
+function contactCards(idle,due,days){
+ const checks=idle.length?idle:[['005380',45],['068270',38],['011070',32]].map(([id,age])=>({c:firm(id),age}));
+ const tasks=due.length||state.events.some(r=>r.date<today)?due:
+  [['009150','미팅 후 후속 연락'],['352820','환헤지 제안서 발송'],['041510','다음 미팅 일정 확정']]
+   .filter(([company])=>!state.sampleDone?.includes(company)).map(([company,title])=>({company,title}));
+ const section=(title,items)=>`<section class="panel v3-brief"><h2>${title}${title==='미완료'?`<span>${items.length}</span>`:''}</h2>
+ ${items.slice(0,3).join('')||'<p class="hint">모두 완료했습니다.</p>'}
+ ${items.length>3?`<details><summary>외 ${items.length-3}건</summary>${items.slice(3).join('')}</details>`:''}</section>`;
+ return section('체크인',checks.map(({c,age})=>`<a class="check-row" href="#clients/${c.id}/activity">
+ ${firmMark(c.id)}<span>${esc(c.name)}</span><i aria-hidden="true" style="--age:${Math.min(100,age/90*100)}%"></i><small>마지막 교류 <b>${age}일 전</b></small></a>`))+
+ section('미완료',tasks.map(r=>`<div class="task-row">
+ <button type="button" data-act="finish-task" data-id="${esc(r.id||'')}" data-company="${esc(r.company)}" aria-label="${esc(name(r.company)+' '+r.title)} 완료"></button>
+ <a href="#clients/${r.company}/activity/${encodeURIComponent(r.id||'')}"><span>${esc(name(r.company))}</span><b>${esc(r.title)}</b>${r.id?`<small>${-days(r.date)}일 경과</small>`:''}</a></div>`));
+}
+function matchMarks(matches){
+ const names=matches.map(m=>name(m.id)).join(', ');
+ return `<span class="match-marks" title="${esc(names)}" aria-label="${esc(names)}">${matches.slice(0,2).map(m=>firmMark(m.id)).join('')}${matches.length>2?`<small>+${matches.length-2}</small>`:''}</span>`;
+}
 function weekly(){
  const rows=eventOrder();
  return panel('이번 주 일정',`<div class="agenda">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} <span>${+d.slice(-2)}</span></strong>
- ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.done?'finished':''}"><span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time></button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
+ ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.done?'finished':''}">${isV3()?firmMark(r.company):''}<span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time></button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
 }
 function dailyBrief(picks){
  const days=d=>Math.round((Date.parse(d)-Date.parse(today))/86400000);
@@ -190,9 +217,10 @@ function dailyBrief(picks){
  // Dashboard examples stay out of contact history, schedules and scoring.
  const sample=(id,text)=>link('#clients/'+id+'/activity',name(id),text);
  return `<div class="brief">
- ${block('체크인',checkins,[sample('005380','마지막 교류 45일 전'),sample('068270','마지막 교류 38일 전'),sample('011070','마지막 교류 32일 전')])}
+ ${isV3()?contactCards(idle,due,days):` ${block('체크인',checkins,[sample('005380','마지막 교류 45일 전'),sample('068270','마지막 교류 38일 전'),sample('011070','마지막 교류 32일 전')])}
  ${block('미완료',pending,[sample('009150','미팅 후 후속 연락'),sample('352820','환헤지 제안서 발송'),sample('041510','다음 미팅 일정 확정')])}
- <kit-wire><div class="picks">${picks.map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong><span>${x.matches.slice(0,2).map(m=>esc(name(m.id))).join(', ')}${x.matches.length>2?' 외 '+(x.matches.length-2)+'개사':''}</span></a>`).join('')||empty('추천할 예정 행사가 없습니다. 뉴스와 행사에서 추천 설정을 확인하세요.')}</div></kit-wire></div>`;
+`}
+ <kit-wire><div class="picks">${picks.map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${isV3()?`<b class="score-ring" style="--score:${x.points*10}%" aria-label="적합도 ${x.points.toFixed(1)}">${x.points.toFixed(1)}</b>`:score(x)}<strong>${esc(x.title)}</strong>${isV3()?matchMarks(x.matches):`<span>${x.matches.slice(0,2).map(m=>esc(name(m.id))).join(', ')}${x.matches.length>2?' 외 '+(x.matches.length-2)+'개사':''}</span>`}</a>`).join('')||empty('추천할 예정 행사가 없습니다. 뉴스와 행사에서 추천 설정을 확인하세요.')}</div></kit-wire></div>`;
 }
 function economicCalendar(){
  const releases=signalSource.items.filter(r=>r.kind==='지표'&&(r.end||r.date)>=today).sort((a,b)=>a.date.localeCompare(b.date));
@@ -935,6 +963,21 @@ document.addEventListener('click',e=>{
   const field=$('.strategy-text textarea');
   field.value=context(clients.find(c=>c.id===clientId)).defaultPlays.join('\n');
   field.focus();
+ }
+ if(act==='finish-task'){
+  b.disabled=true;
+  const row=b.closest('.task-row');
+  row.classList.add('complete');
+  const finish=()=>{
+   const task=state.events.find(r=>r.id===id);
+   if(task)task.done=true;
+   else if(!id)state.sampleDone=[...new Set([...(state.sampleDone||[]),b.dataset.company])];
+   save();
+   if(active==='dashboard')render();
+  };
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)finish();
+  else setTimeout(finish,240);
+  return;
  }
  if(act==='toggle-done'||act==='meeting-result'){
   const event=state.events.find(r=>r.id===id);
