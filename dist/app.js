@@ -299,7 +299,7 @@ function openTasks(due){
 function contactCards(idle,due,days){
  const tasks=openTasks(due);
  const section=(title,items)=>`<section class="panel v3-brief"><div class="panel-h"><h2>${title}${title==='해야 할 일'&&items.length?`<span>${items.length}</span>`:''}</h2></div>
- ${limitedRows(items,title==='해야 할 일'?'모두 완료했습니다.':'현재 접촉 권장 기업이 없습니다.',title==='해야 할 일'&&due.length?5:3)}</section>`;
+ ${limitedRows(items,title==='해야 할 일'?'모두 완료했습니다.':'현재 접촉 권장 기업이 없습니다.',title==='해야 할 일'&&due.length?5:3,title==='접촉 권장 기업'?'개사':'건')}</section>`;
  const outreach=section('접촉 권장 기업',idle.map(({c,age})=>`<a class="check-row" href="#clients/${c.id}/activity">
  ${firmMark(c.id)}<span>${esc(c.name)}</span><i aria-hidden="true" style="--age:${Math.min(100,age/90*100)}%"></i><small>마지막 교류 <b>${age}일 전</b></small></a>`));
  const work=section('해야 할 일',tasks.map(r=>`<div class="task-row">
@@ -415,9 +415,22 @@ function commitRelation(){
  render();
  toast(ok?'저장했습니다.':'현재 화면에만 반영했습니다.');
 }
-function limitedRows(rows,message,limit=3){
- return rows.slice(0,limit).join('')+(rows.length>limit?`<details><summary>외 ${rows.length-limit}건</summary>${rows.slice(limit).join('')}</details>`:'')||empty(message);
+function limitedRows(rows,message,limit=3,unit='건'){
+ if(!rows.length)return empty(message);
+ if(rows.length<=limit)return rows.join('');
+ return rows.slice(0,limit).join('')+`<details class="row-more"><summary>외 ${rows.length-limit}${unit}</summary>
+ ${rows.slice(limit).join('')}
+ <div class="row-end"><button type="button" aria-label="목록 접기" title="접기"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M4 11l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></details>`;
 }
+document.addEventListener('click',e=>{
+ const end=e.target.closest('.row-end button');
+ if(!end)return;
+ const list=end.closest('.row-more');
+ list.open=false;
+ const summary=list.querySelector('summary');
+ summary.focus({preventScroll:true});
+ summary.scrollIntoView({block:'nearest'});
+});
 function dailyBrief(){
  const days=d=>Math.round((Date.parse(d)-Date.parse(today))/86400000);
  const idle=clients.map(c=>{
@@ -1150,7 +1163,7 @@ function clientsPage(){
 }
 function evidence(item){
  const rows=item.matches.map(m=>`<p>${isV3()?firmMark(m.id):''}${profileLink(m.id)}  ${m.points.toFixed(1)}<br>${esc(m.why)}</p>`);
- return rows.slice(0,2).join('')+(rows.length>2?`<details><summary>외 ${rows.length-2}개사</summary>${rows.slice(2).join('')}</details>`:'')||'<p>현재 설정과 일치하는 기업이 없습니다.</p>';
+ return limitedRows(rows,'현재 설정과 일치하는 기업이 없습니다.',2,'개사');
 }
 function salesNote(item){
  const angle=item.demo?['',item.question]:window.salesAngle(item);

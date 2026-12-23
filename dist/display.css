@@ -422,3 +422,9 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
 @keyframes trace-fx{from{clip-path:inset(-5% 100% -5% -5%)}to{clip-path:inset(-5%)}}
 @keyframes band-in{from{opacity:0}}
 @keyframes rate-fix{from{transform:scale(0)}45%{transform:scale(1.6);stroke:currentColor;stroke-width:5;stroke-opacity:.16}to{transform:scale(1);stroke-width:0}}
+
+#main .row-more[open]>summary{display:none}
+#main .row-more>summary{cursor:pointer;padding-block:7px;color:var(--muted)}
+#main .row-more>.row-end{display:flex;justify-content:center;padding-top:4px}
+#main .row-end>button{display:grid;place-items:center;width:48px;min-height:32px;padding:0;border:0;border-radius:16px;background:transparent;color:var(--muted);cursor:pointer}
+#main .row-end>button:is(:hover,:focus-visible){background:var(--wash);color:var(--ink)}
