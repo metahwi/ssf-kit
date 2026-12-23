@@ -166,3 +166,71 @@ window.eventDescriptions={
  'idea-004370':'식품 구매 담당자가 산지별 커피 원두를 시음하고 수입 거래 조건을 비교하는 수업입니다. 원두의 달러 표시 단가와 대금 지급 시점을 함께 살펴봅니다.',
  'idea-352820':'일본 돔 경기장을 공연장으로 사용하는 기획사를 위한 설명회입니다. 대관료 선납 일정과 예약 취소 기한, 취소 시점별 위약금 기준을 소개합니다.'
 };
+
+// Fictional walkthroughs. These figures are sales scenarios, not disclosures.
+window.profileExamples=(s,today,dt)=>{
+ if(s.profileWalkthroughV1)return;
+ const day=n=>dt(today,n);
+ const seed=window.salesSeed(today,dt);
+ for(const id of ['041510','068270']){
+  const sm=id==='041510',choose=(a,b)=>sm?a:b;
+  const manager=choose('오현우','윤지수');
+  const d=s.desks[id]??={people:[],owners:[],tasks:[]};
+  const prefix='walk-'+id+'-';
+  const add=(rows,key,data)=>rows.push({...data,id:prefix+key,company:id,kitSample:true});
+  const update=(bucket,values)=>bucket[id]={...values,...bucket[id]};
+  const person=seed.desks[id].people[0];
+  const contact=choose(
+   {person:'서지안',team:'공연정산팀',role:'과장',contact:'010-0000-0415',memo:'현지 프로모터 정산서 수령 담당. 투어별 공제 항목은 이메일로 먼저 공유.'},
+   {person:'이도윤',team:'유럽사업관리팀',role:'차장',contact:'010-0000-0682',memo:'유럽 법인 입금 예상표 취합. 매주 목요일 오후에 다음 주 회수 일정을 확정.'});
+  for(const p of [person,contact]){
+   if(d.people.some(x=>x.person===p.person))continue;
+   const {person:name,team,role,contact:phone,memo}=p;
+   add(d.people,name,{person:name,team,role,contact:phone,memo,history:[{person:name,team,role,contact:phone,memo,date:day(-49)}]});
+  }
+  if(!d.owners.length)d.owners.push({staff:manager,date:day(-42),grade:'A'});
+  if(d.owners.length===1)d.owners.push({staff:'박준호',date:day(-180),grade:'B'});
+  const materials=choose('공연별 공제 내역표, 정산액 20% 감소 시 계약 조정표','주차별 유로 잔액표, 매출 회수 2주 지연 시 자금 부족액 비교표');
+  const issue=choose('최소 보장액에서 광고비를 추가로 공제할 수 있는지 계약서 확인','현지 보유 유로 중 본사 송금에 사용할 수 있는 금액 확인');
+  const plan=choose('정산서 확정 전후의 달러 매도 물량을 구분해 재무팀과 검토','해외재무팀과 주차별 자금 부족 구간을 확인한 뒤 만기별 견적 비교');
+  s.interests[id]??=seed.interests[id];
+  update(s.hedges,{...seed.hedges[id],confirmed:day(-4),tenor:choose('2개월','3개월'),target:choose(1380,1480),source:choose('재무팀 미국 투어 정산표','해외재무팀 유럽 법인 자금계획표')});
+  update(s.pipeline,{stage:3,process:choose('공연정산팀 정산서 검토 후 재무팀에서 월별 매도 한도 승인','유럽 법인 회수 예정표 취합 후 본사 자금회의에서 만기별 한도 결정'),issues:issue,materials,next:plan,
+   strategy:choose('월 순수취 50만 달러 중 기존 선물환 20만 달러를 먼저 반영한다. 추가 매도는 최소 보장액과 현지 비용이 확정된 뒤 검토한다.','월 순수취는 130만 유로지만 월초 지급이 먼저다. 현지 잔액으로 충당할 금액을 확인하고 실제 입금일에 맞춰 헤지 만기를 나눈다.')});
+  update(s.briefs,{promises:materials+' 전달',issues:issue,handover:choose('공연정산팀에서 최종 공제 내역을 받으면 재무팀에 비교표 발송. 오후 4시 이후 통화가 편하다. 선물 손익과 매출 환산액을 같은 표에 보여드릴 것.','목요일에 유럽 법인 입금표 확인 후 금요일 오전에 해외재무팀과 통화. 지급일이 앞서는 구간을 먼저 설명하고 기존 선물환 만기와 대조할 것.')});
+  const questions=choose([
+   '공연별 최소 보장액은 달러로 확정되나요?','현지 대관료는 어느 계좌에서 지급하나요?','광고비 차감 한도는 얼마인가요?','환불분은 언제 확정되나요?','기존 선물환은 어느 달에 만기가 돌아오나요?',
+   '이번 정산서에서 추가 공제가 가능한 항목은 무엇인가요?','입금액이 20% 줄면 어느 만기부터 조정할까요?'
+  ],[
+   '법인별 매출 회수일은 언제인가요?','월초에 먼저 나가는 비용은 얼마인가요?','현지 잔액은 본사로 바로 보낼 수 있나요?','도매상별 결제 기한은 같은가요?','입금 지연 시 단기 차입 한도는 얼마인가요?',
+   '첫째 주에 사용할 수 있는 유로 잔액은 얼마인가요?','입금이 2주 밀리면 어떤 지급 건부터 부족해지나요?'
+  ]);
+  const history=[
+   [-46,choose('미국 투어 계약 조건 확인','유럽 법인 결제 구조 확인'),choose('최소 보장액과 추가 매출이 별도로 정산된다. 현지 비용은 달러로 지급한다.','유럽 매출은 월말에 몰리고 물류비는 월초에 먼저 송금한다.'),questions.slice(0,2)],
+   [-19,choose('현지 비용 공제 검토','매출 회수 지연 점검'),choose('광고비와 환불액이 정산서에 늦게 반영됐다. 예상 매출 전체를 매도하면 초과 헤지가 생길 수 있다.','두 거래처의 입금이 늦어져 현지 잔액으로 물류비를 충당했다. 월별 합계로는 부족 시점을 알기 어렵다.'),questions.slice(2,4)],
+   [-4,choose('달러 매도 물량 재검토','유로 결제 만기 협의'),choose('월 수취 140만 달러에서 지급 90만 달러를 뺀 50만 달러가 기준이다. 기존 선물환은 20만 달러다.','월 수취 210만 유로와 지급 80만 유로를 확인했다. 순수취 130만 유로 중 65만 유로는 이미 선물환으로 매도했다.'),questions.slice(4,5)]
+  ];
+  history.forEach(([offset,title,discussion,q],i)=>{
+   const date=day(offset),key='meeting'+i;
+   add(s.events,key,{kind:'미팅',date,time:'14:00',manager,title,question:q.join('\n'),done:true,completedOn:date});
+   const followUp=[choose('투어별 정산서 양식 요청','법인별 회수표 요청'),issue,materials+' 전달'][i];
+   add(s.logs,'log'+i,{kind:'미팅',date,eventId:prefix+key,owner:person.team,discussion,followUp,note:discussion+' '+followUp});
+  });
+  for(const [i,title] of [issue,choose('정산액 감소 시 부분 청산 비용표 발송','유로 입금 지연 시 부족액 계산')].entries())add(d.tasks,'task'+i,{title,done:false});
+  add(s.logs,'memo',{kind:'내부 메모',date:day(-3),note:s.briefs[id].handover});
+  add(s.logs,'memo2',{kind:'내부 메모',date:day(-11),note:contact.memo});
+  add(s.events,'next',{kind:'미팅',date:day(sm?4:5),time:choose('16:30','10:00'),manager,title:choose('미국 투어 최종 정산액 검토','유럽 법인 주간 자금계획 검토'),question:questions.slice(5).join('\n'),note:plan,done:false});
+  add(s.events,'call',{kind:'전화',date:day(9),time:'16:00',manager,title:choose('선물환 만기 조정 회신','주간 잔액표 적용 결과 확인'),question:issue,note:materials,done:false});
+  const meetings=s.briefs[id].meetings??={};
+  for(const e of s.events.filter(e=>e.company===id&&!e.done&&e.date>=today&&['미팅','전화'].includes(e.kind))){
+   if(!e.question&&e.id==='next2')e.question=questions.slice(5).join('\n');
+   meetings['event:'+e.id]??={checked:['prep:공시와 거래 통화 검토','prep:지난 상담 요청사항 확인']};
+  }
+  const sourceId='event-idea-'+id;
+  if(!s.relations.some(r=>r.company===id&&r.sourceId===sourceId))
+   add(s.relations,'event',{sourceId,title:choose('실내 농구 구단 마케팅 데이','유럽 의약품 유통 포럼'),date:dt(s.ideaStart,sm?3:5),lead:7,owner:manager,memo:choose('티켓 취소분 정산 세션 안내 후 참석 여부 확인.','도매상별 회수 조건 세션 자료 전달.'),annual:false,history:[]});
+  add(s.relations,'later',{title:choose('북미 투어 정산 담당자 귀국 인사','유럽 법인 결산 보고 후 연락'),date:day(21),lead:3,owner:manager,memo:plan,annual:false,history:[]});
+  add(s.relations,'previous',{title:choose('정산서 수신 확인','유럽 법인 자금표 수신 확인'),date:day(-6),lead:1,owner:manager,closed:true,annual:false,history:[{occasion:day(-6),on:day(-6),note:choose('공제 항목을 표시한 파일을 받았다.','월별 합계 대신 주별 자료를 받았다.')}]});
+ }
+ s.profileWalkthroughV1=true;
+};

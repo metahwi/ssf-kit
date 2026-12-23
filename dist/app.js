@@ -65,7 +65,7 @@ function snapshot(){
  if(!includeSamples)return state;
  const copy=structuredClone(state);
  const samples={tasks:{}};
- for(const key of ['logs','relations']){
+ for(const key of ['logs','relations','events']){
   samples[key]=copy[key].filter(r=>r.kitSample);
   copy[key]=copy[key].filter(r=>!r.kitSample);
  }
@@ -966,6 +966,7 @@ if(includeSamples){
  const saved=state.dashboardSamples;
  if(saved){
   state.logs.push(...saved.logs);
+  state.events.push(...(saved.events||[]));
   state.relations.push(...saved.relations);
   for(const [id,rows] of Object.entries(saved.tasks)){
    if(rows.length)(desk(id).tasks??=[]).push(...rows);
@@ -1016,6 +1017,7 @@ if((demo&&!state.followupsSeeded)||(includeSamples&&!state.dashboardSamples)){
 function desk(id=clientId){
  return state.desks[id]??={owners:[],people:[],tasks:[]};
 }
+window.profileExamples(state,today,dt);
 function staffHistory(){
  return panel('담당자 히스토리',`<form id="staff-form" class="mini-form">
  <input required maxlength="50" name="staff" placeholder="영업 담당자" aria-label="영업 담당자">
