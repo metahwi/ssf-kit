@@ -178,8 +178,9 @@ function rateChart(){
  return `<div class="desk-head"><h2>환율 추이</h2>${detail?'':'<a href="#adaptive">능동적 환헤지 상세 ›</a>'}</div>
  ${quotes()}
  <div class="band-controls"><div class="switches">${[-7,-14,1,3,6,12,36,60].map(n=>`<button data-act="span" data-id="${n}" aria-pressed="${n===span}">${periods[n]}</button>`).join('')}</div>
+ <div class="band-options">
  ${show?`<div class="switches" role="group" aria-label="이동평균 기간"><span>이동평균</span>${[100,200].map(n=>`<button data-act="ma-days" data-id="${n}" aria-pressed="${maDays===n}">${n}일</button>`).join('')}</div>`:''}
- ${detail?'':`<button data-act="bands" aria-pressed="${bands}">능동적 환헤지</button>`}</div>
+ ${detail?'':`<button data-act="bands" aria-pressed="${bands}">능동적 환헤지</button>`}</div></div>
  ${show?`<div class="band-summary">${[['현재 환율',won(value)+'원'],[maDays+'일 평균',won(mean)+'원'],['표준편차',won(sd)+'원'],['현재 위치',z]].map(([l,v])=>`<div>${l}<strong>${v}</strong></div>`).join('')}</div>`:''}
  <svg class="rates" viewBox="0 0 ${width} ${h+28}" role="img" aria-label="${currency} ${periods[span]} 환율 ${show?maDays+'일 이동평균 대비 '+z:''}">
  ${show?paths.slice(1).map((p,i)=>`<polygon points="${paths[i].join(' ')} ${p.slice().reverse().join(' ')}" fill="${i<4?'#ef8173':'#20c19e'}" opacity="${.045+.04*(Math.abs(i-3.5)-.5)}"/>`).join(''):''}

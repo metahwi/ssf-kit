@@ -193,3 +193,14 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
  #rates .desk-head{flex-wrap:wrap}
  .shell .sidebar #nav>a{font-size:11px;white-space:nowrap}
 }
+#rates .band-options{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-left:auto}
+#rates .band-options .switches{gap:4px}
+#rates .band-options .switches span{font-size:14px;color:var(--muted);padding:0 6px}
+@media(max-width:560px){
+ #rates .band-controls>.switches{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:4px}
+ #rates .band-controls>.switches button{padding-inline:2px}
+ #rates .band-options{width:100%;justify-content:space-between;gap:6px}
+ #rates .band-options:has([data-act=bands]) .switches span{font-size:0;padding:0 2px}
+ #rates .band-options:has([data-act=bands]) span::before{content:"MA";font-size:12px}
+ #rates .band-options button{padding-inline:6px;font-size:13px}
+}
