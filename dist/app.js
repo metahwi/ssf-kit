@@ -176,9 +176,6 @@ function preferences(scope=signalCompany){
  <div class="actions"><small role="status">0은 제외  최대 3.0  변경 즉시 저장</small>${scope?'<button type="button" class="btn" data-act="inherit">전체 기본값 사용</button>':'<button type="button" class="btn" data-act="override-all">기업별 설정도 전체 기본값으로 변경</button>'}</div></form></section>`;
 }
 const isV3=()=>document.documentElement.dataset.palette==='sf26v3';
-document.addEventListener('kit-theme',()=>{
- if($('#main').dataset.v3!==String(isV3()))render();
-});
 function firmMark(id){
  const c=window.KIT_ANNUAL.find(x=>x.code===id);
  return c?`<img class="firm-mark" src="assets/logos/${c.code}.png" alt="">`:
@@ -731,7 +728,10 @@ function clientsPage(){
  const past=events.filter(r=>r.date<today||r.done).reverse();
  const upcoming=events.filter(r=>r.date>=today&&!r.done);
  const items=ranked(clientId).filter(x=>x.points);
- const record=r=>`<div class="desk-row history-entry"><div><small>${esc(r.date)}  ${esc(r.kind)} ${esc(r.owner)}</small><p>${esc(r.note)}</p>${r.fixing?`<div class="fixing">${esc(fixingText(r.fixing,r.date))}</div>`:''}</div>${button('편집','edit-log','',r.id)}</div>`;
+ const recordBody=r=>r.discussion==null?`<p>${esc(r.note)}</p>`:
+  [['상담 내용',r.discussion],['고객 요청',r.request],['후속 조치',r.followUp]].filter(([,v])=>v)
+   .map(([label,v])=>`<div class="log-detail"><strong>${label}</strong><p>${esc(v)}</p></div>`).join('');
+ const record=r=>`<div class="desk-row history-entry"><div><small>${esc(r.date)}  ${esc(r.kind)} ${esc(r.owner)}</small>${recordBody(r)}${r.fixing?`<div class="fixing">${esc(fixingText(r.fixing,r.date))}</div>`:''}</div>${button('편집','edit-log','',r.id)}</div>`;
  const more=(id,text='전체 보기')=>`<a class="company-link" href="${route(id)}">${text}</a>`;
  const list=(rows,draw,msg,limit=rows.length)=>rows.slice(0,limit).map(draw).join('')||empty(msg);
  const stories=(limit)=>list(items,x=>`<a class="news-link" href="#signals/${clientId}/${encodeURIComponent(x.id)}">${isV3()?score(x):''}<small>${isV3()?'':score(x)} ${esc(x.publisher)}  ${esc(x.date)}</small><span>${esc(x.title)}</span></a>`, '연결된 자료가 없습니다.',limit);
@@ -821,18 +821,24 @@ const signalPath=(filter,id='')=>'#signals/'+(signalCompany||'all')+(id||filter!
 function menuLinks(items,url,current){
  return Object.entries(items).map(([key,label])=>`<a href="${url(key)}"${key===current?' aria-current="page"':''}>${label}</a>`).join('');
 }
-function expandMenu(link){
- const nav=$('#nav');
- for(const a of nav.querySelectorAll('a[aria-controls]')){
-  a.setAttribute('aria-expanded',String(a===link));
-  a.nextElementSibling.hidden=a!==link;
- }
- if(link)link.nextElementSibling.scrollIntoView({block:'nearest'});
+const expanded=new Set();
+try{
+ const stored=JSON.parse(localStorage.getItem('kit-expanded')||'[]');
+ for(const key of ['clients','filings','signals'])if(stored.includes(key))expanded.add(key);
+}catch{}
+function toggleMenu(link){
+ const key=link.getAttribute('aria-controls').slice(5);
+ const open=!expanded.has(key);
+ if(open)expanded.add(key);else expanded.delete(key);
+ link.setAttribute('aria-expanded',String(open));
+ link.nextElementSibling.hidden=!open;
+ try{localStorage.setItem('kit-expanded',JSON.stringify([...expanded]))}catch{}
 }
 $('#nav').addEventListener('keydown',e=>{
- if(e.key!=='Escape')return;
- const parent=$('#nav a[aria-expanded=true]');
- if(parent){expandMenu(null);parent.focus()}
+ const parent=e.target.closest('.subnav')?.previousElementSibling||e.target.closest('a[aria-controls]');
+ if(parent&&(e.key==='Escape'&&parent.getAttribute('aria-expanded')==='true'||e.key===' ')){
+  e.preventDefault();toggleMenu(parent);parent.focus();
+ }
 });
 function navigation(){
  const [,id,section]=location.hash.split('/');
@@ -852,16 +858,15 @@ function navigation(){
   const path='#'+key+(['clients','simulator'].includes(key)?'/'+clientId:'');
   const children=pages[key];
   const group=children?menuLinks(children[0],children[2],here?current:null):'';
-  const attrs=group?`aria-controls="menu-${key}" aria-expanded="false"`:'';
-  return `<a href="${path}" ${attrs}${here?' aria-current="'+(group?'location':'page')+'"':''}>${icon(key)}${label}</a>`+
-   (group?`<div id="menu-${key}" class="subnav" role="group" aria-label="${label} 하위 메뉴" hidden>${group}</div>`:'');
+  const attrs=group?`aria-controls="menu-${key}" aria-expanded="${expanded.has(key)}"`:'';
+  return `<a href="${path}" ${attrs}${here?' aria-current="'+(group?'location':'page')+'"':''}>${icon(key)}${label}${group?'<span class="menu-chevron" aria-hidden="true"></span>':''}</a>`+
+   (group?`<div id="menu-${key}" class="subnav" role="group" aria-label="${label} 하위 메뉴" ${expanded.has(key)?'':'hidden'}>${group}</div>`:'');
  }).join('');
  nav.scrollTop=scroll;
  $('#breadcrumbs').innerHTML=['KIT',tabs[active][0],items[current]].filter(Boolean).join(' <span aria-hidden="true"> / </span> ');
  return links&&active!=='clients'?`<nav class="context-links" aria-label="${tabs[active][0]} 세부 메뉴">${links}</nav>`:'';
 }
 function render(){
- $('#main').dataset.v3=String(isV3());
  resizeRates.disconnect();
  const [route]=location.hash.slice(1).split('/');
  active=route==='journal'?'clients':Object.hasOwn(tabs,route)?route:'dashboard';
@@ -953,15 +958,21 @@ function trackFixing(form,original){
  refresh();
  return ()=>pending;
 }
-function edit(type,id,event=null){
+function finishMeeting(event){
+ const log=state.logs.find(l=>l.eventId===event.id);
+ edit('log',log?.id,event,true);
+}
+function edit(type,id,event=null,finishing=false){
  const isEvent=type==='event', key=isEvent?'events':'logs', original=state[key].find(x=>x.id===id);
- const x=original||{company:active==='clients'?clientId:clientId,date:isEvent&&active==='calendar'?selected:today,kind:isEvent?'미팅':type==='note'?'내부 메모':'전화',time:'09:00'};
+ const x=original?{...original}:{company:active==='clients'?clientId:clientId,date:isEvent&&active==='calendar'?selected:today,kind:isEvent?'미팅':type==='note'?'내부 메모':'전화',time:'09:00'};
  const field=(label,el,full=false)=>`<label class="field ${full?'full':''}">${label}${el}</label>`;
  const input=(name,type,v,more='')=>`<input name="${name}" type="${type}" value="${esc(v)}" ${more}>`;
  const area=(n,v,more='')=>`<textarea name="${n}" rows="3" maxlength="1000" ${more}>${esc(v)}</textarea>`;
  if(event)Object.assign(x,{company:event.company,date:original?.date||event.date,kind:event.kind==='전화'?'전화':'미팅'});
+ const journal=!isEvent&&x.kind==='미팅';
  if(!modal.open)lastFocus=document.activeElement;
- modal.innerHTML=`<form method="dialog"><div class="panel-h"><h2 id="dialog-title">${event?'미팅 결과':isEvent?'일정':x.kind==='내부 메모'?'기업 메모':'접촉 기록'} ${original?'편집':'등록'}</h2>${button('닫기','close')}</div><div class="form-grid">
+ modal.innerHTML=`<form method="dialog"><div class="panel-h"><h2 id="dialog-title">${finishing?'방문 완료':event?'미팅 결과':isEvent?'일정':x.kind==='내부 메모'?'기업 메모':'접촉 기록'} ${finishing?'':original?'편집':'등록'}</h2>${button('닫기','close')}</div><div class="form-grid">
+ ${journal&&event?`<div class="full journal-title"><b>${esc(event.title)}</b><span>${esc(event.assignees||'')}</span></div>`:''}
  ${isEvent?field('방문 장소',input('venue','text',x.venue,'maxlength="150" placeholder="주소 또는 건물명 (선택)"'),true):''}
  ${isEvent?field('일정 제목',input('title','text',x.title,'required maxlength="80"'),true):''}
  ${field('기업명',`<select name="company" required ${event?'disabled':''}>${clients.map(c=>option(c.id,c.name,x.company)).join('')}</select>`)}
@@ -970,10 +981,14 @@ function edit(type,id,event=null){
  ${isEvent?field('시간',input('time','time',x.time)):field('담당 부서 (선택)',input('owner','text',x.owner,'maxlength="50"'))}
  ${isEvent?teamField(x):''}
  ${isEvent?"":"<div class='full fixing' role='status'></div>"}
- ${field(isEvent?'일정 메모 (선택)':'기록 내용',area('note',x.note,isEvent?'':'required'),true)}
+ ${!isEvent?`<div class="full journal-fields">
+ ${field('상담 내용',area('discussion',x.discussion??x.note,'placeholder="논의한 내용과 고객 반응"'),true)}
+ ${field('고객 요청',area('request',x.request,'placeholder="요청 자료와 확인 사항"'))}
+ ${field('후속 조치',area('followUp',x.followUp,'placeholder="할 일과 기한"'))}</div>`:
+ field('일정 메모 (선택)',area('note',x.note),true)}
  ${isEvent?field('미팅 질문 (선택)',area('question',x.question),true):''}
- ${isEvent?`<label class="full"><input name="done" type="checkbox" ${x.done?'checked':''}> ${completionLabel(x)}</label>`:event?`<label class="full"><input type="checkbox" name="complete" ${event.done||!original?'checked':''}> ${completionLabel(event)}</label>`:''}
- </div><div class="form-error" role="alert"></div><div class="actions">${original?button('삭제','delete','danger'):''}<button type="submit" class="btn primary">저장</button></div></form>`;
+ ${isEvent?`<label class="full"><input name="done" type="checkbox" ${x.done?'checked':''}> ${completionLabel(x)}</label>`:event&&!finishing?`<label class="full"><input type="checkbox" name="complete" ${event.done||!original?'checked':''}> ${completionLabel(event)}</label>`:''}
+ </div><div class="form-error" role="alert"></div><div class="actions">${finishing?'<button type="button" class="btn" data-skip-log>일지 없이 완료</button>':original?button('삭제','delete','danger'):''}<button type="submit" class="btn primary">${finishing?'일지 저장 후 완료':'저장'}</button></div></form>`;
  modal.showModal();
  const form=modal.querySelector('form');
  if(isEvent){
@@ -991,9 +1006,34 @@ function edit(type,id,event=null){
    sync();
   });
  }
+ function commitMeeting(){
+  const i=state.events.findIndex(r=>r.id===event.id);
+  const completed={...event,done:true};
+  if(i<0)state.events.push(completed);else state.events[i]=completed;
+  if(active==='calendar'){selected=event.date;month=selected.slice(0,7)}
+ }
+ form.querySelector('[data-skip-log]')?.addEventListener('click',()=>{
+  commitMeeting();
+  modal.close();const ok=save();render();toast(ok?'방문 완료':'현재 화면에만 적용됩니다.');
+ });
+ if(!isEvent){
+  const {kind,discussion,request,followUp}=form.elements;
+  function syncKind(){
+   const meeting=kind.value==='미팅';
+   discussion.parentElement.firstChild.textContent=meeting?'상담 내용':'기록 내용';
+   discussion.placeholder=meeting?'논의한 내용과 고객 반응':'';
+   for(const input of [request,followUp])input.parentElement.hidden=!meeting&&!input.value;
+  }
+  kind.addEventListener('change',syncKind);
+  syncKind();
+ }
  const getFixing=isEvent?null:trackFixing(form,original);
  form.addEventListener('submit',async e=>{
   e.preventDefault();const data=Object.fromEntries(new FormData(form));for(const k of Object.keys(data)) if(typeof data[k]==='string')data[k]=data[k].trim();
+  if(!isEvent)data.note=[data.discussion,data.request&&'고객 요청\n'+data.request,data.followUp&&'후속 조치\n'+data.followUp].filter(Boolean).join('\n\n');
+  if(!isEvent&&(event?x.kind:data.kind)!=='미팅'){
+   data.discussion=data.request=data.followUp=null;
+  }
   if(isEvent?!data.title:!data.note){modal.querySelector('.form-error').textContent=isEvent?'일정 제목을 입력해 주세요.':'기록 내용을 입력해 주세요.';return}
   if(isEvent){data.done=Boolean(data.done);data.assignees=teammates(data).join(', ')}
   else{
@@ -1007,10 +1047,11 @@ function edit(type,id,event=null){
    data.company=event.company;
    data.kind=x.kind;
    data.eventId=event.id;
-   event.done=Boolean(data.complete);
+   if(finishing)commitMeeting();else event.done=Boolean(data.complete);
    delete data.complete;
   }
   const item={...original,...data,id:original?.id||(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2))};
+  if(isEvent&&item.kind==='미팅'&&item.done&&!original?.done)return finishMeeting(item);
   state[key]=original?state[key].map(r=>r.id===id?item:r):[...state[key],item];
   if(active==='clients'&&item.company!==clientId){clientId=item.company;history.replaceState(null,'','#clients/'+clientId)}
 
@@ -1056,6 +1097,8 @@ document.addEventListener('click',e=>{
   field.focus();
  }
  if(act==='finish-task'){
+  const meeting=state.events.find(r=>r.id===id&&r.kind==='미팅'&&!r.done);
+  if(meeting)return finishMeeting(meeting);
   b.disabled=true;
   const row=b.closest('.task-row');
   row.classList.add('complete');
@@ -1074,6 +1117,7 @@ document.addEventListener('click',e=>{
   const event=state.events.find(r=>r.id===id);
   if(!event)return;
   if(act==='meeting-result')return edit('log',state.logs.find(l=>l.eventId===id)?.id,event);
+  if(event.kind==='미팅'&&!event.done)return finishMeeting(event);
   event.done=!event.done;
   const ok=save();
   if(modal.open)modal.close();
@@ -1263,13 +1307,13 @@ window.addEventListener('hashchange',()=>{
 document.querySelector('.sidebar').addEventListener('click',e=>{
  const link=e.target.closest('a[href]');
  if(link?.hasAttribute('aria-controls')&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
-  if(link.getAttribute('aria-expanded')==='false'){
+  if(link.getAttribute('aria-expanded')==='false'||e.target.closest('.menu-chevron')||link.hash===location.hash){
    e.preventDefault();
-   expandMenu(link);
+   toggleMenu(link);
    return;
   }
  }
- if(link&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)expandMenu(null);
+
  if(link && link.hash===location.hash && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){
   e.preventDefault();
   showTabStart();

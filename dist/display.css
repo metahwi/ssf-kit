@@ -85,3 +85,43 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
   justify-content:flex-end;
   gap:8px;
 }
+
+:root[data-palette=sf26v3] body .shell .workspace .top {
+  position:relative;
+  inset:auto;
+  background:transparent;
+  border:0;
+  box-shadow:none;
+  backdrop-filter:none;
+}
+.sidebar #nav>a[aria-controls]::after{display:none}
+#nav .menu-chevron{display:grid;place-items:center;margin-left:auto;width:28px;height:28px}
+#nav .menu-chevron:before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#nav [aria-expanded=true] .menu-chevron:before{transform:rotate(225deg)}
+@media(min-width:1051px){
+ #main .cal-layout{grid-template-columns:minmax(0,2.6fr) minmax(260px,1fr)}
+}
+@media(max-width:960px){
+ .shell .workspace .top{display:none}
+ :root[data-palette=sf26v3] body .shell .workspace #main:has(.sim-picker,.cal-layout,.agenda),#main>.context-links{padding-top:0}
+ #nav .menu-chevron{height:10px;margin:0}
+ #nav .menu-chevron:before{width:5px;height:5px}
+ .sidebar #nav>a:not([aria-controls]){align-self:center}
+}
+#modal:has(.journal-fields){width:min(660px,calc(100% - 26px))}
+#modal .journal-title{display:grid;gap:4px;background:linear-gradient(110deg,#e6efff,#e5faf6);padding:14px;border-radius:10px;overflow-wrap:anywhere}
+#modal .journal-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#modal .journal-fields .field{min-width:0}
+#modal .journal-fields textarea{width:100%;min-height:85px;resize:vertical;line-height:1.6}
+#modal:has(.journal-fields) form>.actions{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0}
+#modal:has(.journal-fields) .form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal:has(.journal-fields) .field :is(input,select){min-width:0;max-width:100%}
+@media(max-width:560px){
+ #modal .journal-fields,#modal:has(.journal-fields) .form-grid{grid-template-columns:minmax(0,1fr)}
+}
+#modal .journal-fields [hidden]{display:none}
+#main .history-entry{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+#main .history-entry>.btn{justify-self:end}
+#main .log-detail{margin-top:12px;overflow-wrap:anywhere}
+#main .log-detail strong{font-size:14px;color:var(--muted)}
+#main .log-detail p{margin:3px 0 0;line-height:1.65;white-space:pre-wrap}
