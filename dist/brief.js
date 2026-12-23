@@ -84,7 +84,7 @@
    const checklist=card('이번 상담에서 확인할 내용',rows(prompts,q=>check(q,'ask'),'현재 미확인 항목이 없습니다.')+
     field('추가 질문','memo',prep.memo,'이번 일정에서 확인할 내용'));
    const materials=card('준비 자료',check('공시와 거래 통화 검토','prep')+check('환율별 손익 비교','prep')+check('지난 상담 요청사항 확인','prep')+
-    `<div class="actions"><a href="#filings">공시 분석</a><a href="#simulator/${c.id}">시뮬레이터</a></div>`);
+    `<div class="actions"><a href="#filings${ctx.filingId?'/overview/'+ctx.filingId:''}">공시 분석</a><a href="#simulator/${c.id}">시뮬레이터</a></div>`);
    const rate=last?.fixing;
    const unit=code==='JPY'?'100 JPY':code;
    const rates=Number.isFinite(rate?.[code])?row(esc(unit)+' ECB 참고환율',`${esc(rate.date)} 기준 ${rate[code].toFixed(2)}원<kit-brief-rate data-day="${today}" data-code="${esc(code)}" data-base="${rate[code]}">최근 환율 조회 중</kit-brief-rate>`):'';
@@ -93,7 +93,9 @@
    const news=card('새 소식과 예정 행사',rows(stories.slice(0,3),r=>row(esc(r.date)+' / '+esc(r.publisher),`<a href="#signals/${c.id}/${encodeURIComponent(r.id)}">${esc(r.title)}</a>`),'새로 확인된 자료가 없습니다.'),'news','관련 자료');
    body=agenda+`<div class="kb-grid">${checklist}${recent}${materials}${commitments}${hedge}${reviewCard}${strategy}${news}</div>`;
   }
-  return `<article class="kit-brief">${header}${body}</article>`;
+  const summary=transfer&&document.documentElement.dataset.palette==='sf26v3'?
+   `<div class="handoff-summary"><div>최근 접촉<b>${esc(last?.date||'기록 없음')}</b></div><div>다음 일정<b>${esc(upcoming[0]?.date||'일정 없음')}</b></div><div>미완료<b>${open.filter(r=>r.date<today).length}건</b></div></div>`:'';
+  return `<article class="kit-brief">${header}${summary}${body}</article>`;
  }
 
  document.addEventListener('input',e=>{

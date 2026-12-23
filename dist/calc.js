@@ -66,6 +66,16 @@
    <p>월 신규 계약 × ${sides}회 × ${won(v.fee)} × 12개월</p>
    <small>1계약 10,000 USD 미만은 제외합니다. 롤오버 1회는 청산과 재진입 두 건으로 계산합니다.</small>`;
  }
+ function comparison(v,quantity,contracts,total,side){
+   const fees=contracts*v.commission*(1+Number(v.exit)+2*v.rollCount);
+   const cost=fees+v.rollCost*contracts*v.rollCount;
+   const bank=v.bank?(v.amount-quantity)*v.end+quantity*v.bank:null;
+   return `<div class="settlement">
+    ${metric('미헤지',won(v.amount*v.end))}
+    ${metric('은행 선물환',bank===null?'견적 입력':won(bank))}
+    ${metric('통화선물 비용 반영',won(total(v.end)-side*cost))}
+    </div><small>동일 헤지 금액 ${number(quantity)} USD / 은행 제시 환율 기준 / 수수료 ${won(fees)} / 롤오버 추가 비용 ${won(cost-fees)}</small>`;
+ }
  function simulator(v,ctx){
    const receive=v.side==='receive',side=receive?1:-1;
    const contracts=Math.floor(Math.round(v.amount*100)*Math.round(v.ratio*100)/(lot*1e6));
@@ -81,6 +91,7 @@
    const rows=[-100,-50,0,50,100].map(x=>+(v.end+x).toFixed(2)).filter(x=>x>0);
    const milestone=(day,title,amount)=>`<div><small>${day}</small><span>${title}</span><b>${amount}</b></div>`;
    return `<div class="calc-stats">${metric('헤지 후 '+cash,won(total(v.end)))}${metric('헤지 전 '+cash,won(v.end*v.amount))}${metric('선물 손익',signed(pnl(v.end)))}${metric(receive?'매도':'매수',number(contracts)+'계약')}</div>
+   ${v.commission!=null?comparison(v,quantity,contracts,total,side):''}
    <h3>날짜별 자금 흐름</h3>
    <div class="calc-steps">
     ${milestone(ctx.today,'초기 증거금',won(deposit))}
@@ -93,11 +104,11 @@
    <div class="calc-scroll" tabindex="0" role="region" aria-label="환율별 ${cash} 표"><table><thead><tr><th>만기 환율</th><th>헤지 전</th><th>선물 손익</th><th>헤지 후</th></tr></thead><tbody>
    ${rows.map(r=>`<tr class="${r===v.end?'is-active':''}"><th>${number(r)}</th><td>${won(v.amount*r)}</td><td>${signed(pnl(r))}</td><td>${won(total(r))}</td></tr>`).join('')}
    </tbody></table></div>
-   <small>1계약 10,000 USD 기준으로 소수 계약은 버립니다. 결제일과 만기가 같고 현선물 가격이 일치한다고 가정합니다. 수수료와 롤오버 비용은 제외합니다.</small>`;
+   <small>1계약 10,000 USD 기준으로 소수 계약은 버립니다. 결제일과 만기가 같고 현선물 가격이 일치한다고 가정합니다. 환율별 표와 선물 손익은 비용 차감 전입니다.</small>`;
  }
  function values(form){
    const v={};
-   for(const el of form.elements)if(el.name)v[el.name]=['number','range'].includes(el.type)?el.valueAsNumber:el.value;
+   for(const el of form.elements)if(el.name)v[el.name]=el.name==='bank'&&!el.value?null:['number','range'].includes(el.type)?el.valueAsNumber:el.value;
    return v;
  }
  function output(key,v,ctx){
@@ -107,6 +118,10 @@
    contexts[key]=ctx;
    const saved=ctx.state.calcs[ctx.c.id]?.[key];
    const v={...defaults(ctx,key),...saved};
+   if(key==='simulator'){
+     if(document.documentElement.dataset.palette==='sf26v3')Object.assign(v,{commission:v.commission??1550,exit:v.exit??'0',rollCount:v.rollCount??0,rollCost:v.rollCost??0});
+     else delete v.commission;
+   }
    if(v.date<ctx.today)v.date=defaults(ctx,key).date;
    const sim=key==='simulator';
    const source=usdProfile(ctx)?'USD 프로필 기준':'USD 기본 가정';
@@ -114,6 +129,9 @@
     <div class="panel-h"><h2>${sim?'미국달러선물':'영업 기회 계산기'}</h2>
     ${sim?`<a href="#clients/${ctx.c.id}/strategy">영업 전략</a>`:'<span class="badge">미국달러선물</span>'}</div>
     <div class="calc-fields">${fields[key].map(f=>field(f,v,ctx)).join('')}</div>
+    ${sim&&document.documentElement.dataset.palette==='sf26v3'?`<details class="costs"><summary>은행 견적과 거래 비용 설정</summary><div class="calc-fields">
+    <label>은행 선물환율 (원)<input name="bank" type="number" min="1" max="10000" step="0.01" placeholder="제시 환율" value="${ctx.esc(v.bank||'')}"></label>
+    ${[['commission','계약당 편도 수수료 (원)',0,100000,1,1550],['exit','청산 수수료',[['0','진입만'],['1','진입과 청산']],null,null,'0'],['rollCount','롤오버 횟수',0,60,1,0],['rollCost','계약당 회당 추가 비용 (원)',0,1e8,1,0]].map(f=>field(f,{[f[0]]:v[f[0]]??f[5]},ctx)).join('')}</div></details>`:''}
     <div class="calc-actions"><small>${saved?'저장한 가정':source}</small><button type="button" class="btn" data-calc-reset>${usdProfile(ctx)?'프로필 불러오기':'기본값 불러오기'}</button><button class="btn primary" type="submit">가정 저장</button></div>
     <div class="calc-output">${output(key,v,ctx)}</div>
    </form>`;
@@ -131,6 +149,7 @@
    const form=e.target.closest('[data-calc-reset]')?.form;
    if(!form)return;
    const key=form.dataset.calc;
+   if(form.elements.commission)for(const [key,value] of Object.entries({bank:'',commission:1550,exit:'0',rollCount:0,rollCost:0}))form.elements[key].value=value;
    for(const [name,value] of Object.entries(defaults(contexts[key],key)))form.elements.namedItem(name).value=value;
    refresh(form);
  });
