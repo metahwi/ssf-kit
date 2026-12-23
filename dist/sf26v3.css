@@ -4,16 +4,16 @@
 :root[data-palette=sf26v3] body .shell .workspace #main{
  & .desk-stack>.panel:has(.agenda){
   background:linear-gradient(112deg,#dce7ffed,#e0f6ffd9 53%,#dcfff1ed);
-  border:1px solid #ffffffbd;border-radius:20px;box-shadow:0 8px 25px #274d7a09
+  border:1px solid #ffffffbd;padding-block:clamp(11px,1vw,16px);border-radius:20px;box-shadow:0 8px 25px #274d7a09
  }
- & .panel:has(.agenda) .panel-h{background:transparent;border:0;margin-bottom:0}
+ & .panel:has(.agenda) .panel-h{background:transparent;border:0;margin-bottom:0;padding-bottom:8px}
  & .agenda{gap:0}
  & .agenda>div{background:transparent;border-radius:0;padding:0 8px;min-width:0}
  & .agenda>div+div{border-left:1px solid #25467018}
  & .agenda>div>strong{font-size:14px;font-weight:550;justify-content:center;margin-bottom:6px}
  & .agenda strong span{font-size:24px;font-weight:600;width:40px;height:40px}
  & .agenda .now strong span{background:#fcfb93;box-shadow:0 3px 10px #9a962415}
- & .agenda .week-visit{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 6px;padding:8px;border:0;border-radius:11px;box-shadow:0 3px 10px #2237540b;font-size:14px}
+ & .agenda .week-visit{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 6px;padding:6px 8px;border:0;border-radius:11px;box-shadow:0 3px 10px #2237540b;font-size:14px}
  & .week-visit .firm-mark{grid-row:1/3;width:24px;height:24px}
  & .week-visit span{white-space:normal;line-height:1.25}
  & .week-visit time{grid-column:2;margin:0;color:var(--muted);font-size:13px}
