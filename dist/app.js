@@ -121,23 +121,24 @@ const weekItems=[
  ['골프','장비업계 친선 라운드','',2],['와인','수입 와인 시음회','',4],
  ['스포츠','지역 기업 초청 경기','',5]
 ].map(([topic,title,id,offset])=>({topic,title,id,date:daysOfWeek[offset],demo:true}));
-let currency='USD',span=3,bands=true;
-const periods={1:'1개월',3:'3개월',6:'6개월',12:'1년',36:'3년','-7':'7일','-14':'14일'};
+let currency='USD',span=3,bands=true,maDays=200;
+try{if(localStorage.getItem('kit-ma-days')==='100')maDays=100}catch{}
+const periods={1:'1개월',3:'3개월',6:'6개월',12:'1년',36:'3년',60:'5년','-7':'7일','-14':'14일'};
 const levels=[2,1.5,1,.5,0,-.5,-1,-1.5,-2];
 const won=v=>v.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const signed=v=>(v>0?'+':'')+won(v);
-const sigma=k=>k?(k>0?'+':'')+k.toFixed(1)+'σ':'MA200';
+const sigma=k=>k?(k>0?'+':'')+k.toFixed(1)+'σ':'MA'+maDays;
 let rates,historyDates;
 function loadHistory(data){
  const days=Object.keys(data).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)&&d<=today&&['JPY','EUR','KRW'].every(c=>Number.isFinite(data[d][c])&&data[d][c]>0)).sort();
- if(days.length<1050||historyDates&&days.at(-1)<=historyDates.at(-1))return false;
+ if(days.length<1450||days[199]>String(Number(days.at(-1).slice(0,4))-5)+days.at(-1).slice(4)||historyDates&&days.at(-1)<=historyDates.at(-1))return false;
  historyDates=days;
  rates={USD:days.map(d=>data[d].KRW),EUR:days.map(d=>data[d].KRW/data[d].EUR),JPY:days.map(d=>100*data[d].KRW/data[d].JPY)};
  return true;
 }
 loadHistory(window.kitHistory.rates);
 if(historyDates.at(-1)<today){
- fetch('https://api.frankfurter.dev/v1/'+dt(today,-1600)+'..?base=USD&symbols=KRW,EUR,JPY')
+ fetch('https://api.frankfurter.dev/v1/'+dt(today,-2300)+'..?base=USD&symbols=KRW,EUR,JPY')
  .then(r=>r.json()).then(data=>{
   if(data.base==='USD'&&loadHistory(data.rates)&&$('#rates'))refreshRates();
  }).catch(()=>{}); // Keep the dated snapshot when offline.
@@ -147,12 +148,12 @@ function startIndex(){
  const d=new Date(historyDates.at(-1)),day=d.getUTCDate();
  d.setUTCMonth(d.getUTCMonth()-span,1);
  d.setUTCDate(Math.min(day,new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate()));
- return Math.max(199,historyDates.findIndex(x=>x>=d.toISOString().slice(0,10)));
+ return Math.max(maDays-1,historyDates.findIndex(x=>x>=d.toISOString().slice(0,10)));
 }
 function rolling(series,i){
- const window200=series.slice(i-199,i+1);
- const mean=window200.reduce((a,b)=>a+b,0)/200;
- const sd=Math.sqrt(window200.reduce((a,b)=>a+(b-mean)**2,0)/200);
+ const observations=series.slice(i+1-maDays,i+1);
+ const mean=observations.reduce((a,b)=>a+b,0)/maDays;
+ const sd=Math.sqrt(observations.reduce((a,b)=>a+(b-mean)**2,0)/maDays);
  return {mean,sd,value:series[i],date:historyDates[i]};
 }
 function rateChart(){
@@ -176,22 +177,23 @@ function rateChart(){
  for(const a of labels.slice().reverse())next=a.pos=Math.min(next-14,a.pos);
  return `<div class="desk-head"><h2>환율 추이</h2>${detail?'':'<a href="#adaptive">능동적 환헤지 상세 ›</a>'}</div>
  ${quotes()}
- <div class="band-controls"><div class="switches">${[-7,-14,1,3,6,12,36].map(n=>`<button data-act="span" data-id="${n}" aria-pressed="${n===span}">${periods[n]}</button>`).join('')}</div>
+ <div class="band-controls"><div class="switches">${[-7,-14,1,3,6,12,36,60].map(n=>`<button data-act="span" data-id="${n}" aria-pressed="${n===span}">${periods[n]}</button>`).join('')}</div>
+ ${show?`<div class="switches" role="group" aria-label="이동평균 기간"><span>이동평균</span>${[100,200].map(n=>`<button data-act="ma-days" data-id="${n}" aria-pressed="${maDays===n}">${n}일</button>`).join('')}</div>`:''}
  ${detail?'':`<button data-act="bands" aria-pressed="${bands}">능동적 환헤지</button>`}</div>
- ${show?`<div class="band-summary">${[['현재 환율',won(value)+'원'],['200일 평균',won(mean)+'원'],['표준편차',won(sd)+'원'],['현재 위치',z]].map(([l,v])=>`<div>${l}<strong>${v}</strong></div>`).join('')}</div>`:''}
- <svg class="rates" viewBox="0 0 ${width} ${h+28}" role="img" aria-label="${currency} ${periods[span]} 환율 ${show?'200일 이동평균 대비 '+z:''}">
+ ${show?`<div class="band-summary">${[['현재 환율',won(value)+'원'],[maDays+'일 평균',won(mean)+'원'],['표준편차',won(sd)+'원'],['현재 위치',z]].map(([l,v])=>`<div>${l}<strong>${v}</strong></div>`).join('')}</div>`:''}
+ <svg class="rates" viewBox="0 0 ${width} ${h+28}" role="img" aria-label="${currency} ${periods[span]} 환율 ${show?maDays+'일 이동평균 대비 '+z:''}">
  ${show?paths.slice(1).map((p,i)=>`<polygon points="${paths[i].join(' ')} ${p.slice().reverse().join(' ')}" fill="${i<4?'#ef8173':'#20c19e'}" opacity="${.045+.04*(Math.abs(i-3.5)-.5)}"/>`).join(''):''}
  ${labels.map(({v,t,pos},i)=>`<path d="M${show?paths[i].join(' L'):'8,'+y(v)+' H'+right}" fill="none" stroke="${!show||i===4?'currentColor':i<4?'#df7467':'#129e85'}" opacity="${show ? .65 : .18}" stroke-dasharray="${i===4&&show?'6 4':'none'}"/>
  <path d="M${right},${y(v)} L${right+7},${pos}" stroke="currentColor" opacity=".4"/>
  <text x="${right+10}" y="${pos+4}">${t}</text><text x="${width-1}" y="${pos+4}" text-anchor="end">${won(v)}</text>`).join('')}
  <polyline points="${line().join(' ')}" fill="none" stroke="#124ec7" stroke-linejoin="round" stroke-width="2.4"/>
  <circle cx="${right}" cy="${y(value)}" r="4"/>
- ${points.map((p,i)=>`<rect x="${x(i)-(x(1)-8)/2}" width="${x(1)-8}" height="${h}" fill="transparent"><title>${p.date}  ${won(p.value)}원${show?' / MA200 '+won(p.mean)+'원 / '+(p.sd?signed((p.value-p.mean)/p.sd)+'σ':'—'):''}</title></rect>`).join('')}
+ ${points.map((p,i)=>`<rect x="${x(i)-(x(1)-8)/2}" width="${x(1)-8}" height="${h}" fill="transparent"><title>${p.date}  ${won(p.value)}원${show?' / MA'+maDays+' '+won(p.mean)+'원 / '+(p.sd?signed((p.value-p.mean)/p.sd)+'σ':'—'):''}</title></rect>`).join('')}
  ${(width<520?[0,1]:[0,.25,.5,.75,1]).map(n=>`<text x="${8+n*(right-8)}" y="${h+19}" text-anchor="${n===0?'start':n===1?'end':'middle'}">${points[Math.round(n*(points.length-1))].date.slice(2).replaceAll('-','.')}</text>`).join('')}</svg>
- <div class="band-foot"><span>${show?'실선 환율 / 점선 MA200 / ':''}기간 변동 ${signed(value-series[start])}원</span><a href="https://frankfurter.dev/" target="_blank" rel="noopener">Frankfurter 기준환율 ${last.date}</a></div>
+ <div class="band-foot"><span>${show?'실선 환율 / 점선 MA'+maDays+' / ':''}기간 변동 ${signed(value-series[start])}원</span><a href="https://frankfurter.dev/" target="_blank" rel="noopener">Frankfurter 기준환율 ${last.date}</a></div>
  ${detail?`<h2>구간별 기준환율</h2><div class="band-table"><div><b>구간</b><b>기준환율</b><b>현재가 대비</b></div>
  ${levels.map((k,i)=>{const target=mean+k*sd;return `<div><b>${sigma(k)}</b><span>${won(target)}원</span><span>${signed(target-value)}원</span></div>`}).join('')}
- </div><p>각 기준일을 포함한 최근 200개 고시 환율의 단순평균에 모집단 표준편차의 배수를 더해 계산합니다. 현재 위치는 평균과의 차이를 표준편차로 나눈 값입니다.</p>`:''}`;
+ </div><p>각 기준일을 포함한 최근 ${maDays}개 고시 환율의 단순평균에 모집단 표준편차의 배수를 더해 계산합니다. 현재 위치는 평균과의 차이를 표준편차로 나눈 값입니다.</p>`:''}`;
 }
 function adaptive(){return page('adaptive','')+'<section class="panel" id="rates">'+rateChart()+'</section>'}
 function refreshRates(){
@@ -1223,10 +1225,13 @@ document.addEventListener('click',e=>{
  if(act==='preview')previewEvent(id);
  if(act==='close')modal.close();
  if(act==='new-note')edit('note');
- if(['currency','span','bands'].includes(act)){
+ if(['currency','span','bands','ma-days'].includes(act)){
   if(act==='currency')currency=id;
   else if(act==='span')span=Number(id);
-  else bands=!bands;
+  else if(act==='ma-days'){
+   maDays=Number(id);
+   try{localStorage.setItem('kit-ma-days',id)}catch{}
+  }else bands=!bands;
   refreshRates();
   $(`#rates [data-act="${act}"]`+(act==='bands'?'':'[aria-pressed=true]')).focus({preventScroll:true});
  }
