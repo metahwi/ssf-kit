@@ -230,8 +230,8 @@ const defaults={base:3,interest:3,local:2,history:2,finance:1,social:2,regions:'
 const rules=id=>state.preferences?.[id]||state.preferences?.all||defaults;
 const ended=x=>x.done||(x.end||x.date)<today;
 function candidates(){
- const entries=state.events.filter(e=>topics.includes(e.kind)&&(!e.demo||!state.hideExamples)).map(e=>({
-  ...e,id:'event-'+e.id,eventId:e.id,topic:e.kind,companies:[e.company],publisher:e.demo?'관심 행사':'등록 일정',summary:e.note||'관련 기업의 등록 일정을 확인하세요.'
+ const entries=[...state.events,...suggestions].filter(e=>topics.includes(e.kind)&&(!e.demo||!state.hideExamples)).map(e=>({
+  ...e,id:'event-'+e.id,eventId:e.suggestion?null:e.id,topic:e.kind,companies:[e.company],publisher:e.demo?'관심 행사':'등록 일정',summary:e.note||'관련 기업의 등록 일정을 확인하세요.'
  }));
  return [...signalSource.items.map(x=>({...x,companies:[]})),...entries.map(e=>({...e,kind:e.topic==='환율'?'지표':'행사',
   tags:[e.topic],label:[e.date,e.time].filter(Boolean).join(' '),reason:e.demo?'관심사와 상담 메모를 기준으로 연결했습니다.':'직접 등록한 기업 일정입니다.'}))];
@@ -241,14 +241,14 @@ const industryTags={
  '전력기기':['설비'],'자동차':['수출'],'화학':['원재료','수입'],'이차전지':['원재료']
 };
 function fit(x,id){
- if(x.eventId&&!x.companies.includes(id))return;
+ if((x.eventId||x.suggestion)&&!x.companies.includes(id))return;
  const weights={...defaults,...rules(id)},w={...weights}, text=[x.title,x.label,x.summary,...x.tags].join(' ').toLowerCase();
  const local=w.regions.split(/[,，]/).map(s=>s.trim()).filter(s=>s&&text.includes(s.toLowerCase()));
  const terms=matched(x,id);
  const notes=state.logs.filter(r=>r.company===id).map(r=>[r.note,r.discussion,r.request].join(' ')).join(' ').toLowerCase();
  const shared=[...new Set([...x.tags,...topics,'달러','금리','수출','수입','곡물','반도체','전시','물가','환율','설비'])]
   .filter(t=>text.includes(t.toLowerCase())&&notes.includes(t.toLowerCase()));
- const hits={base:x.companies.includes(id),interest:terms.join(', '),history:shared.join(', '),local:local.join(', ')};
+ const hits={base:!x.suggestion&&x.companies.includes(id),interest:terms.join(', ')||(x.suggestion?x.topic:''),history:shared.join(', '),local:local.join(', ')};
  const sector=firm(id)?.sector;
  const industry=industryTags[sector]?.find(tag=>x.tags.includes(tag));
  const units={달러:'USD',엔화:'JPY',유로:'EUR'};
@@ -267,7 +267,7 @@ function fit(x,id){
  const keys=Object.keys(hits).filter(k=>hits[k]&&w[k]);
  const total=Object.keys(factors).reduce((n,k)=>n+weights[k],0);
  const points=10*keys.reduce((n,k)=>n+w[k],0)/total;
- return {id,points,why:keys.map(k=>(k==='interest'&&!terms.length?'거래 / 업종 연관':factors[k])+(hits[k]===true?'':' ('+hits[k]+')')+' +'+w[k]).join('  ')};
+ return {id,points,why:keys.map(k=>(k==='interest'&&!terms.length?(x.suggestion?'추천 주제':'거래 / 업종 연관'):factors[k])+(hits[k]===true?'':' ('+hits[k]+')')+' +'+w[k]).join('  ')};
 }
 function ranked(scope){
  return candidates().map(x=>{
@@ -341,7 +341,7 @@ function relationCountdown(r){
 function alertFeed(){
  const due=relationRows().filter(r=>r.due);
  const rows=due.map(r=>`<button data-act="rel-record" data-id="${esc(r.id)}"><b class="${r.days<=3?'rel-now':''}">${relationCountdown(r)}</b><span>${esc(name(r.company))}</span><strong>${esc(r.title)}</strong><small>${md(r.date)}</small></button>`);
- return panel('관심 고객 알림',`<div class="relation-feed">${limitedRows(rows,'다가온 알림이 없습니다.')}</div>`,`<div class="actions">${button('+ 등록','rel-new')}<a href="#signals/all//relations">관리 ›</a></div>`);
+ return panel('관심 고객 알림',`<div class="relation-feed">${limitedRows(rows,'다가온 알림이 없습니다.',5)}</div>`,`<div class="actions">${button('+ 등록','rel-new')}<a href="#signals/all//relations">관리 ›</a></div>`);
 }
 function relationshipPage(company=''){
  const rows=relationRows(company);
@@ -384,7 +384,7 @@ function relationDialog(act,id,item=null){
  ${record?`<strong>${esc(name(r.company))} / ${esc(r.title)}</strong><small>${r.date} ${esc(r.owner)}</small><p>${esc(r.memo)}</p>
  <label class="field">연락 내용<textarea name="note" maxlength="800" placeholder="축하 연락, 고객 반응 등"></textarea></label>`:`
  <label class="field">기업<select name="company" required ${old?'disabled':''}><option value="">기업 선택</option>${choices.map(c=>option(c.id,c.name+(item?.matches.some(m=>m.id===c.id)?' (추천)':''),r.company)).join('')}</select></label>
- <label class="field">기념일 또는 연락 목적<input name="title" required pattern=".*\\S.*" maxlength="80" placeholder="자금팀장 생일, 대표 배우자 생일 등" value="${esc(r.title)}"></label>
+ <label class="field">기념일 또는 연락 목적<input name="title" required pattern=".*\\S.*" maxlength="80" value="${esc(r.title)}"></label>
  <label class="field">다음 일정<input type="date" required name="date" min="1900-01-01" max="2200-12-31" value="${r.date}"></label>
  <label><input type="checkbox" name="annual" ${r.annual?'checked':''}> 매년 반복</label>
  <label class="field">사전 알림<select name="lead">${[0,1,3,7,14,30,60].map(n=>option(n,n?n+'일 전':'당일',r.lead)).join('')}</select></label>
@@ -455,7 +455,7 @@ function dailyBrief(){
 function customerEvents(){
  const rows=ranked('').filter(x=>x.kind==='행사'&&!ended(x)&&!x.done&&x.points)
   .map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong>${matchMarks(x.matches)}</a>`);
- return panel('고객 맞춤 행사',`<div class="client-events">${limitedRows(rows,'예정된 맞춤 행사가 없습니다.')}</div>`,'<a href="#signals/settings">추천 설정 ›</a>');
+ return panel('고객 맞춤 행사',`<div class="client-events">${limitedRows(rows,'예정된 맞춤 행사가 없습니다.',5)}</div>`,'<a href="#signals/settings">추천 설정 ›</a>');
 }
 function economicCalendar(){
  const releases=signalSource.items.filter(r=>r.kind==='지표'&&(r.end||r.date)>=today).sort((a,b)=>a.date.localeCompare(b.date));
@@ -979,6 +979,22 @@ if(includeSamples){
     state.relations.push({...r,id:'sample-'+r.id,kitSample:true});
   }
  }
+}
+state.ideaStart??=today;
+const suggestions=window.customerIdeas(state.ideaStart,dt);
+if(includeSamples){
+ const catalog=window.salesSeed(state.ideaStart,dt);
+ window.extendSales(catalog,state.ideaStart,dt);
+ suggestions.push(...catalog.events.filter(e=>e.demo));
+}
+for(const event of suggestions)event.suggestion=true;
+if(!state.customerDatesV1){
+ for(const [company,title,offset,annual,memo] of window.customerDates){
+  if(state.relations.some(r=>r.company===company&&r.title===title))continue;
+  const day=dt(today,offset);
+  state.relations.push({company,title,date:day,monthDay:day.slice(5),annual,memo,lead:14,history:[],owner:'',kitSample:true,id:'occasion-'+company});
+ }
+ state.customerDatesV1=true;
 }
 if((demo&&!state.followupsSeeded)||(includeSamples&&!state.dashboardSamples)){
  for(const [company,title] of [
