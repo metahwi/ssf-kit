@@ -265,7 +265,7 @@ function contactCards(idle,due,days){
  ${firmMark(c.id)}<span>${esc(c.name)}</span><i aria-hidden="true" style="--age:${Math.min(100,age/90*100)}%"></i><small>마지막 교류 <b>${age}일 전</b></small></a>`));
  const work=section('해야 할 일',tasks.map(r=>`<div class="task-row">
  <button type="button" data-act="${r.manual?'finish-task':'toggle-done'}"  data-id="${esc(r.id||'')}" data-company="${esc(r.company)}" aria-label="${esc(name(r.company)+' '+r.title)} 완료"></button>
- <a href="#clients/${r.company}/activity${r.manual?'':'/'+encodeURIComponent(r.id)}"><span>${esc(name(r.company))}</span><b>${esc(r.title)}</b><small>${esc([r.staff||r.manager,r.date&&(-days(r.date)+'일 경과')].filter(Boolean).join(' / '))}</small></a></div>`));
+ <a href="#clients/${r.company}/activity${r.manual?'':'/'+encodeURIComponent(r.id)}"><span>${esc(name(r.company))}</span><b>${esc(r.title)}</b><small>${esc([r.manager,r.date&&(-days(r.date)+'일 경과')].filter(Boolean).join(' / '))}</small></a></div>`));
  return {work,outreach};
 }
 function matchMarks(matches){
@@ -864,7 +864,7 @@ document.addEventListener('input',e=>{
  save();$('#priority-list').innerHTML=priorityList();
 });
 let clientId=clients[0].id;
-const profileTabs={overview:'개요',activity:'일정과 이력',people:'기업 담당자',relations:'관계 관리',news:'뉴스와 행사',hedge:'환헤지',strategy:'영업 전략',meeting:'미팅 준비',handoff:'인수인계'};
+const profileTabs={overview:'개요',activity:'일정과 이력',relations:'관계 관리',news:'뉴스와 행사',hedge:'환헤지',strategy:'영업 전략',meeting:'미팅 준비',handoff:'인수인계',people:'기업 담당자'};
 // Consolidate legacy preparation questions on their calendar events.
 for(const event of state.events){
  const prior=state.briefs[event.company]?.meetings?.['event:'+event.id];
@@ -884,12 +884,16 @@ function staffHistory(){
  <button class="btn primary">기록</button></form>`+
  desk().owners.map(o=>`<div class="mini-row"><b>${esc(o.staff)}</b><span>${o.date}</span><strong>${esc(o.grade)}</strong></div>`).join(''));
 }
+const personFields=[['person','이름'],['team','팀'],['role','직책'],['contact','전화번호']];
+function personInfo(p){
+ return `<dl class="person-info">${[...personFields,['memo','메모']].map(([key,label])=>
+  `<div><dt>${label}</dt><dd>${esc(p[key]||'—')}</dd></div>`).join('')}</dl>`;
+}
 function companyPeople(){
  return panel('기업 담당자',desk().people.map(p=>`<div class="person-row">
- <div class="mini-row"><strong>${esc(p.person)}　${esc(p.role)}</strong>${button('수정','person', '',p.id)}</div>
- <p>${esc(p.contact)}</p><p>${esc(p.memo)}</p>
+ <div class="person-summary">${personInfo(p)}${button('수정','person','',p.id)}</div>
  ${p.image?`<details><summary>명함 보기</summary><img src="${esc(p.image)}" alt="명함"></details>`:''}
- <details><summary>변경 이력 ${p.history.length}건</summary>${p.history.map(h=>`<p>${h.date}　${esc([h.person,h.role,h.contact,h.memo].filter(Boolean).join(' / '))}</p>`).join('')}</details></div>`).join('')||empty('등록된 담당자가 없습니다.'),button('+ 담당자 등록','person','primary'));
+ <details><summary>변경 이력 ${p.history.length}건</summary>${p.history.map(h=>`<time>${esc(h.date)}</time>${personInfo(h)}`).join('')}</details></div>`).join('')||empty('등록된 담당자가 없습니다.'),button('+ 담당자 등록','person','primary'));
 }
 async function cardImage(file){
  if(!file?.size)return '';
@@ -910,7 +914,7 @@ function personEditor(id){
  const old=store.people.find(p=>p.id===id);
  lastFocus=document.activeElement;
  modal.innerHTML=`<form class="rel-form"><div class="panel-h"><h2 id="dialog-title">기업 담당자</h2>${button('닫기','close')}</div>
- ${[['person','이름'],['role','직책'],['contact','연락처']].map(([k,label])=>`<label class="field">${label}<input name="${k}" value="${esc(old?.[k])}" maxlength="100" ${k==='person'?'required':''}></label>`).join('')}
+ ${personFields.map(([k,label])=>`<label class="field">${label}<input name="${k}" value="${esc(old?.[k])}" maxlength="100" ${k==='person'?'required':''}></label>`).join('')}
  <label class="field">메모<textarea name="memo" maxlength="800">${esc(old?.memo)}</textarea></label>
  <label class="field">명함 이미지<input type="file" name="card" accept="image/jpeg,image/png,image/webp"></label>
  ${old?.image?'<label><input type="checkbox" name="remove"> 기존 명함 삭제</label>':''}
@@ -944,11 +948,11 @@ function personEditor(id){
 }
 function todos(overdue){
  const tasks=desk().tasks;
- const draw=t=>`<div class="mini-row"><label><input type="checkbox" data-todo="${t.id}" ${t.done?'checked':''}> ${esc(t.title)}</label><small>${esc(t.staff)}</small>${button('삭제','drop-task','',t.id)}</div>`;
+ const draw=t=>`<div class="mini-row"><label><input type="checkbox" data-todo="${t.id}" ${t.done?'checked':''}> ${esc(t.title)}</label>${button('삭제','drop-task','',t.id)}</div>`;
  const done=tasks.filter(t=>t.done);
- return panel('해야 할 일',`<form id="todo-form" class="mini-form"><input name="task" aria-label="할 일" maxlength="200" placeholder="할 일 입력" required><input name="staff" maxlength="60" placeholder="담당자" aria-label="담당자" value="${esc(desk().owners[0]?.staff)}"><button class="btn">추가</button></form>`+
+ return panel('해야 할 일',`<form hidden id="todo-form" class="mini-form"><input name="task" aria-label="할 일" maxlength="200" placeholder="할 일 입력" required><button class="btn">추가</button></form>`+
  tasks.filter(t=>!t.done).map(draw).join('')+overdue.map(eventRow).join('')+
- (done.length?`<details><summary>완료 ${done.length}건</summary>${done.map(draw).join('')}</details>`:''));
+ (done.length?`<details><summary>완료 ${done.length}건</summary>${done.map(draw).join('')}</details>`:''),'<button type="button" class="btn" data-act="edit-todos" aria-expanded="false" aria-controls="todo-form">편집</button>');
 }
 document.addEventListener('submit',e=>{
  const form=e.target;
@@ -957,7 +961,7 @@ document.addEventListener('submit',e=>{
  const {staff,grade,task,note}=Object.fromEntries(new FormData(form));
  const id=crypto.randomUUID();
  if(!(task??note??staff).trim())return;
- if(form.id==='todo-form')desk().tasks.unshift({id,title:task.trim(),staff});
+ if(form.id==='todo-form')desk().tasks.unshift({id,title:task.trim()});
  if(form.id==='staff-form')desk().owners.unshift({staff,grade,date:date()});
  if(form.id==='quick-note')state.logs.push({company:clientId,id,kind:'내부 메모',date:date(),note:note.trim()});
  if(save())render();else toast('저장 공간을 확인해 주세요.');
@@ -1357,6 +1361,14 @@ document.addEventListener('click',e=>{
   return;
  }
  if(act==='person')return personEditor(id);
+ if(act==='edit-todos'){
+  const form=$('#todo-form');
+  form.hidden=!form.hidden;
+  b.setAttribute('aria-expanded',String(!form.hidden));
+  b.textContent=form.hidden?'편집':'닫기';
+  if(!form.hidden)form.elements.task.focus();
+  return;
+ }
  if(act==='drop-task'){
   desk().tasks=desk().tasks.filter(t=>t.id!==id);
   if(!save())toast('저장 실패');

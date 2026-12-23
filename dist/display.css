@@ -277,7 +277,6 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
   & .mini-form .btn:hover{background:#305487}
   & .mini-form textarea{resize:vertical}
   & .mini-form input[name=task]{flex-grow:4}
-  & #todo-form input[name=staff]{max-width:220px}
   & .compact-profile .panel:has(#todo-form){background:var(--mist)}
   & #todo-form input{background:color-mix(in srgb,var(--surface,#fff) 87%,transparent)}
   & .mini-row{padding:12px 0;border:0;border-top:1px solid var(--line)}
@@ -289,8 +288,6 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
   & .compact-profile .panel-h+.desk-row{border-top:0;padding-top:0}
  }
  @media(max-width:640px){
-  #main .account #todo-form input[name=task]{flex-basis:100%}
-  #main .account #todo-form input[name=staff]{max-width:none;flex-basis:90px}
   #main .account .mini-form .btn{padding-inline:14px}
  }
 }
@@ -335,3 +332,12 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
  #main .client-events .match-marks{grid-column:3}
  #main .flow-pair kit-wire{padding:12px}
 }
+#main #todo-form[hidden],#main .panel:has(#todo-form[hidden]) [data-act=drop-task]{display:none}
+#main .compact-profile .panel:has(#todo-form) .panel-h{justify-content:space-between}
+#main .person-summary{display:flex;gap:16px;align-items:flex-start}
+#main .person-info{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px 18px;margin:8px 0 14px}
+#main .person-info div{display:flex;gap:12px;align-items:baseline;min-width:0}
+#main .person-info div:last-child{grid-column:1/-1}
+#main .person-info dt{flex:none;color:var(--muted);font-size:14px}
+#main .person-info dd{margin:0;white-space:pre-wrap;font-weight:600;overflow-wrap:anywhere}
+#main .person-row details time{display:block;padding-top:12px;border-top:1px solid var(--line)}

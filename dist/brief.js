@@ -38,7 +38,7 @@
   const nextStep=state.pipeline?.[c.id]?.next;
   const strategy=card('영업 전략',(nextStep?row('다음 상담 계획',esc(nextStep)):'')+rows(plays,p=>`<p class="kb-line">${esc(p)}</p>`,'확인된 고객 정보를 먼저 기록하세요.'),'strategy','수정');
   const title=transfer?'인수인계':'미팅 준비';
-  const header=`<div class="kb-head"><div><small>${esc(c.name)} / ${today} 작성</small><h2>${title}</h2></div>
+  const header=`<div class="kb-head"><div><h2>${title}</h2></div>
    <div class="actions"><small role="status"></small><button class="btn primary" type="button" data-brief-print>인쇄 / PDF 저장</button></div></div>`;
   let body='';
   if(transfer){
@@ -57,8 +57,7 @@
    const checklist=card('이번 상담에서 확인할 내용',
     field('','memo',selected?selected.question:prep.memo,'질문을 한 줄씩 입력하세요')+
     (past.length?'<small>지난 질문</small>'+past.map(r=>row(esc(r.date),esc(r.q))).join(''):''));
-   const materials=card('준비 자료',check('공시와 거래 통화 검토','prep')+check('환율별 손익 비교','prep')+check('지난 상담 요청사항 확인','prep')+
-    `<div class="actions"><a href="#filings${ctx.filingId?'/overview/'+ctx.filingId:''}">공시 분석</a><a href="#simulator/${c.id}">시뮬레이터</a></div>`);
+   const materials=card('준비 자료',check('공시와 거래 통화 검토','prep')+check('환율별 손익 비교','prep')+check('지난 상담 요청사항 확인','prep'));
    const recent=card('지난 상담',last?record(last):'<small>접촉 기록이 없습니다.</small>','activity','이력 보기');
    body=agenda+`<div class="kb-grid">${checklist}${recent}${materials}${commitments}${strategy}${hedge}</div>`;
   }
