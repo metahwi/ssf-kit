@@ -42,10 +42,18 @@ const signalSource={checked:window.KIT_SIGNALS?.checked||'',items:[...(window.KI
 let signalCompany='',signalKind='',signalFilter='all',signalFocus='';
 let active='dashboard',selected=today,month=today.slice(0,7),sector='',search='',company='sem',comparison=false,noticeTimer,lastFocus;
 // A visit is a contact even without a journal. Derive it so undo and later notes never duplicate it.
+function reminderHistory(id){
+ return (state.relations||[]).filter(r=>!id||r.company===id).flatMap(r=>
+  (r.history||[]).map((h,i)=>({
+   relation:r,index:i,company:r.company,date:h.on,occasion:h.occasion,
+   kind:h.kind||'고객 연락',owner:h.owner??r.owner,title:h.title??r.title,
+   note:h.note||h.title||r.title,loggedAt:h.loggedAt||0
+  }))).sort((a,b)=>b.date.localeCompare(a.date)||b.loggedAt-a.loggedAt);
+}
 function contactHistory(id){
  const events=state.events.filter(e=>e.company===id);
  const linked=new Map(events.map(e=>[e.id,e]));
- const entries=state.logs.filter(l=>l.company===id&&l.kind!=='내부 메모').map(l=>{
+ const entries=state.logs.filter(l=>l.company===id&&l.kind!=='내부 메모'&&(!linked.has(l.eventId)||(linked.get(l.eventId).done&&['미팅','전화'].includes(linked.get(l.eventId).kind)))).map(l=>{
   const event=linked.get(l.eventId);
   return {...l,event,date:event?.done&&l.date>today&&l.date===event.date?event.completedOn||today:l.date};
  });
@@ -54,7 +62,7 @@ function contactHistory(id){
   if(!event.done||!['미팅','전화'].includes(event.kind)||logged.has(event.id))continue;
   entries.push({event,eventId:event.id,kind:event.kind,company:id,date:event.completedOn||(event.date>today?today:event.date),note:event.title,automatic:true});
  }
- return entries.reverse().sort((a,b)=>b.date.localeCompare(a.date)||(b.event?.time||'').localeCompare(a.event?.time||''));
+ return entries.reverse().concat(reminderHistory(id)).sort((a,b)=>b.date.localeCompare(a.date)||(b.loggedAt||0)-(a.loggedAt||0)||(b.event?.time||'').localeCompare(a.event?.time||''));
 }
 const eventOrder=()=>[...state.events].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
 const firm=id=>clients.find(c=>c.id===id),name=id=>firm(id)?.name||'미지정';
@@ -245,7 +253,7 @@ function fit(x,id){
  const weights={...defaults,...rules(id)},w={...weights}, text=[x.title,x.label,x.summary,...x.tags].join(' ').toLowerCase();
  const local=w.regions.split(/[,，]/).map(s=>s.trim()).filter(s=>s&&text.includes(s.toLowerCase()));
  const terms=matched(x,id);
- const notes=state.logs.filter(r=>r.company===id).map(r=>[r.note,r.discussion,r.request].join(' ')).join(' ').toLowerCase();
+ const notes=contactHistory(id).concat(state.logs.filter(r=>r.company===id&&r.kind==='내부 메모')).map(r=>[r.note,r.discussion,r.request].join(' ')).join(' ').toLowerCase();
  const shared=[...new Set([...x.tags,...topics,'달러','금리','수출','수입','곡물','반도체','전시','물가','환율','설비'])]
   .filter(t=>text.includes(t.toLowerCase())&&notes.includes(t.toLowerCase()));
  const hits={base:!x.suggestion&&x.companies.includes(id),interest:terms.join(', ')||(x.suggestion?x.topic:''),history:shared.join(', '),local:local.join(', ')};
@@ -346,8 +354,7 @@ function alertFeed(){
 }
 function relationshipPage(company=''){
  const rows=relationRows(company);
- const items=state.relations.filter(r=>!company||r.company===company);
- const history=items.flatMap(r=>r.history.map(h=>({...h,r}))).sort((a,b)=>b.on.localeCompare(a.on));
+ const history=reminderHistory(company);
  const companyLink=r=>company?'':`<a class="company-link" href="#clients/${esc(r.company)}/relations">${esc(name(r.company))} ›</a>`;
  const sources=new Set(candidates(true).map(x=>x.id));
  const relationRow=r=>`<article class="rel-row"><div><b class="${r.due&&r.days<=3?'rel-now':''}">${relationCountdown(r)}</b><small>${r.date}</small></div>
@@ -357,7 +364,7 @@ function relationshipPage(company=''){
  ${r.memo?`<p>${esc(r.memo)}</p>`:''}</div>
  <div class="actions">${button('연락 기록','rel-record','',r.id)}${button('편집','rel-edit','',r.id)}</div></article>`;
  const filter=active==='signals'?`<select id="signal-company" aria-label="고객 필터">${option('','전체 기업',company)}${clients.map(c=>option(c.id,c.name,company)).join('')}</select>`:'';
- const log=history.map(({on,note,r,occasion})=>`<article class="rel-row"><div>${on}</div><div>${companyLink(r)}<strong>${esc(r.title)}</strong><small>기념일 / 일정 ${occasion}</small><p>${esc(note)||'연락 완료'}</p></div>${r.closed?button('편집','rel-edit','',r.id):''}</article>`).join('');
+ const log=history.map(h=>`<article class="rel-row"><div>${esc(h.date)}</div><div>${companyLink(h.relation)}<strong>${esc(h.title)}</strong><small>${esc(h.kind)} / 일정 ${esc(h.occasion)}</small><p>${esc(h.note)}</p></div><div class="actions">${historyEdit(h)}${h.relation.closed?button('알림 편집','rel-edit','',h.relation.id):''}</div></article>`).join('');
  const due=rows.filter(r=>r.due),later=rows.filter(r=>!r.due);
  return `<div class="desk-stack">${panel('연락할 고객 '+due.length+'건',due.map(relationRow).join('')||empty('지금 연락할 고객이 없습니다.'),`<div class="actions">${filter}${button('+ 기념일 등록','rel-new','primary')}</div>`)}
  ${later.length?panel('예정된 알림',later.map(relationRow).join('')):''}
@@ -374,9 +381,19 @@ function nextAnniversary(r,after=date()){
  }while(next<=after);
  return next;
 }
+const historyEdit=h=>button('기록 수정','rel-history','',h.relation.id+'/'+h.index);
 function relationDialog(act,id,item=null){
+ let index;
+ if(act==='rel-history'){
+  const split=id.lastIndexOf('/');
+  index=Number(id.slice(split+1));
+  id=id.slice(0,split);
+ }
  const old=id&&state.relations.find(r=>r.id===id);
- const record=act==='rel-record';
+ const previous=old?.history?.[index];
+ const record=act==='rel-record'||!!previous;
+ if(act==='rel-history'&&!previous||act==='rel-record'&&(!old||old.closed))return;
+ const method=previous?.kind||'고객 연락';
  const selected=active==='clients'?clientId:active==='signals'?signalCompany:'';
  const r=old||(item?{
   sourceId:item.id,company:selected||item.matches[0]?.id||'',date:item.date<today?today:item.date,
@@ -385,9 +402,11 @@ function relationDialog(act,id,item=null){
  }:{company:selected,date:date(),annual:true,lead:14,history:[]});
  const choices=item?[...item.matches.map(m=>firm(m.id)),...clients.filter(c=>!item.matches.some(m=>m.id===c.id))]:clients;
  lastFocus=document.activeElement;
- modal.innerHTML=`<form class="rel-form"><div class="panel-h"><h2 id="dialog-title">${record?'연락 기록':old?'고객 알림 편집':item?'관심 고객 알림에 추가':'기념일 등록'}</h2>${button('닫기','close')}</div>
- ${record?`<strong>${esc(name(r.company))} / ${esc(r.title)}</strong><small>${r.date} ${esc(r.owner)}</small><p>${esc(r.memo)}</p>
- <label class="field">연락 내용<textarea name="note" maxlength="800" placeholder="축하 연락, 고객 반응 등"></textarea></label>`:`
+ modal.innerHTML=`<form class="rel-form"><div class="panel-h"><h2 id="dialog-title">${previous?'연락 기록 수정':record?'연락 기록':old?'고객 알림 편집':item?'관심 고객 알림에 추가':'기념일 등록'}</h2>${button('닫기','close')}</div>
+ ${record?`<strong>${esc(name(r.company))} / ${esc(previous?.title??r.title)}</strong><small>${previous?.occasion||r.date} ${esc(previous?.owner??r.owner)}</small><p>${esc(r.memo)}</p>
+ <label class="field">연락일<input type="date" name="on" required max="${date()}" value="${previous?.on||date()}"></label>
+ <label class="field">연락 방법<select name="kind">${['고객 연락','전화','문자','이메일','미팅'].map(k=>option(k,k,method)).join('')}</select></label>
+ <label class="field">연락 내용<textarea name="note" maxlength="800" placeholder="연락 내용과 고객 반응">${esc(previous?.note)}</textarea></label>`:`
  <label class="field">기업<select name="company" required ${old?'disabled':''}><option value="">기업 선택</option>${choices.map(c=>option(c.id,c.name+(item?.matches.some(m=>m.id===c.id)?' (추천)':''),r.company)).join('')}</select></label>
  <label class="field">기념일 또는 연락 목적<input name="title" required pattern=".*\\S.*" maxlength="80" value="${esc(r.title)}"></label>
  <label class="field">다음 일정<input type="date" required name="date" min="1900-01-01" max="2200-12-31" value="${r.date}"></label>
@@ -395,7 +414,7 @@ function relationDialog(act,id,item=null){
  <label class="field">사전 알림<select name="lead">${[0,1,3,7,14,30,60].map(n=>option(n,n?n+'일 전':'당일',r.lead)).join('')}</select></label>
  <label class="field">담당자<input name="owner" maxlength="50" value="${esc(r.owner)}"></label>
  <label class="field">메모<textarea name="memo" maxlength="800">${esc(r.memo)}</textarea></label>`}
- <div class="actions">${old&&!record?button('삭제','rel-delete','',id):''}<button class="btn primary">${record?'연락 완료':'저장'}</button></div></form>`;
+ <div class="actions">${old&&!record?button('삭제','rel-delete','',id):''}<button class="btn primary">${previous?'수정 저장':record?'연락 완료':'저장'}</button></div></form>`;
  const form=modal.querySelector('form');
  if(item)form.elements.company.onchange=()=>form.elements.company.setCustomValidity('');
  form.onsubmit=e=>{
@@ -407,7 +426,13 @@ function relationDialog(act,id,item=null){
    return;
   }
   if(record){
-   r.history.unshift({on:date(),occasion:r.date,note:data.note.trim()});
+   const contact={on:data.on,kind:data.kind,note:data.note.trim()};
+   if(previous){
+    Object.assign(previous,contact);
+    commitRelation('연락 기록을 수정했습니다.');
+    return;
+   }
+   r.history.unshift({...contact,loggedAt:Date.now(),occasion:r.date,title:r.title,owner:r.owner||''});
    if(r.annual)r.date=nextAnniversary(r);
    else r.closed=true;
   }else{
@@ -416,13 +441,14 @@ function relationDialog(act,id,item=null){
     r.closed=false;
    }
    if(data.annual)r.closed=false;
+   for(const h of r.history){h.title??=r.title;h.owner??=r.owner||''}
    Object.assign(r,data,{title:data.title.trim(),annual:!!data.annual,lead:Number(data.lead)});
    if(r.annual&&r.date<date()){
     r.date=nextAnniversary({...r,date:String(Number(date().slice(0,4))-1)},dt(date(),-1));
    }
    if(!old){r.id=crypto.randomUUID();state.relations.push(r)}
   }
-  commitRelation(item?name(r.company)+' 뉴스와 행사에 연결했습니다.':undefined);
+  commitRelation(record?'기업 접촉 이력에 반영했습니다.':item?name(r.company)+' 뉴스와 행사에 연결했습니다.':undefined);
  };
  modal.showModal();
 }
@@ -1147,10 +1173,11 @@ function clientsPage(){
  const record=r=>`<div class="desk-row history-entry"><div>
   <small>${esc(r.date)} ${esc(r.event?.time)}　${esc(r.kind)}　${esc(r.owner)} ${r.event?.manager?'담당자 '+esc(r.event.manager):''}</small>
   ${r.event?`<h3>${esc(r.event.title)}</h3>${r.event.assignees?`<small>참석자 ${esc(r.event.assignees)}</small>`:''}`:''}
-  ${r.automatic?'':recordBody(r)}
+  ${r.relation?`<h3>${esc(r.title)}</h3>`:''}
+  ${r.automatic||r.relation&&r.note===r.title?'':recordBody(r)}
   ${r.fixing?`<div class="fixing">${esc(fixingText(r.fixing,r.date))}</div>`:''}</div>
   <div class="actions">${r.event?.done&&['미팅','전화'].includes(r.event.kind)&&section==='activity'?completionButton(r.event):''}
-  ${r.automatic?button('일지 작성','meeting-result','',r.eventId):button('편집','edit-log','',r.id)}</div></div>`;
+  ${r.relation?historyEdit(r):r.automatic?button('일지 작성','meeting-result','',r.eventId):button('편집','edit-log','',r.id)}</div></div>`;
  const more=(id,text='전체 보기')=>`<a class="company-link" href="${route(id)}">${text}</a>`;
  const list=(rows,draw,msg,limit=rows.length)=>rows.slice(0,limit).map(draw).join('')||empty(msg);
  const stories=(limit)=>list(items,x=>`<a class="news-link" href="#signals/${clientId}/${encodeURIComponent(x.id)}">${isV3()?score(x):''}<small>${isV3()?'':score(x)} ${esc(x.publisher)}  ${esc(x.date)}</small><span>${esc(x.title)}</span></a>`, '연결된 자료가 없습니다.',limit);
@@ -1173,7 +1200,7 @@ function clientsPage(){
   return `<div class="account-stats ${next?'has-next':''}" >
    ${next?card('다음 일정',md(next.date)+' '+(next.time||'시간 미정'),next.title,'activity/'+encodeURIComponent(next.id)):
    '<button type="button" data-act="new-event"><small>다음 일정 ＋</small><b>일정 없음</b><span>새 일정 등록</span></button>'}
-   ${card('최근 접촉',last?.date||'기록 없음',last?[last.kind,last.event?.title||last.owner].filter(Boolean).join('  '):'접촉 기록을 추가하세요','activity')}
+   ${card('최근 접촉',last?.date||'기록 없음',last?[last.kind,last.title||last.event?.title||last.owner].filter(Boolean).join('  '):'접촉 기록을 추가하세요','activity')}
 
    ${card('관련 자료',(items.length+links.size)+'건',keywords(clientId).join('  ')||'관심 키워드 설정','news')}
   </div>
@@ -1188,7 +1215,7 @@ function clientsPage(){
   return `<div class="desk-stack compact-profile">
    ${todos(overdue)}
    <div class="account-columns">
-    ${panel('과거 미팅 내역',contacts.map(record).join('')+schedule(past)||empty('기록이 없습니다.'))}
+    <div class="desk-stack">${panel('접촉 이력',contacts.map(record).join('')||empty('접촉 기록이 없습니다.'))}${past.length?panel('완료한 일정',schedule(past)):''}</div>
     ${panel('예정된 일정',schedule(upcoming)||empty('예정된 일정이 없습니다.'))}
    </div></div>`;
  }
@@ -1493,12 +1520,25 @@ function attachDraft(item){
  meetings['event:'+item.id]={checked:meetings.draft.checked||[]};
  delete meetings.draft;
 }
+function syncEventLinks(original,item){
+  if(original&&original.company!==item.company){
+   for(const log of state.logs)if(log.eventId===item.id)log.company=item.company;
+   const k='event:'+item.id;
+   const before=state.briefs[original.company]?.meetings;
+   if(before?.[k]){
+    const next=state.briefs[item.company]??={};
+    (next.meetings??={})[k]=before[k];
+    delete before[k];
+   }
+  }
+}
 function finishMeeting(event){
  const log=state.logs.find(l=>l.eventId===event.id);
  edit('log',log?.id,event,true);
 }
 function edit(type,id,event=null,finishing=false){
  const isEvent=type==='event', key=isEvent?'events':'logs', original=state[key].find(x=>x.id===id);
+ if(type==='log'&&original?.eventId&&!event)event=state.events.find(e=>e.id===original.eventId);
  const x=original?{...original}:{company:active==='clients'?clientId:clientId,date:isEvent&&active==='calendar'?selected:today,kind:isEvent?'미팅':type==='note'?'내부 메모':'전화',time:'09:00'};
  const field=(label,el,full=false)=>`<label class="field ${full?'full':''}">${label}${el}</label>`;
  const input=(name,type,v,more='')=>`<input name="${name}" type="${type}" value="${esc(v)}" ${more}>`;
@@ -1544,6 +1584,7 @@ function edit(type,id,event=null,finishing=false){
  function commitMeeting(){
   const i=state.events.findIndex(r=>r.id===event.id);
   const completed={...event,done:true,completedOn:form.elements.date.value&&form.elements.date.value<=today?form.elements.date.value:today};
+  syncEventLinks(state.events[i],completed);
   if(i<0){attachDraft(completed);state.events.push(completed)}else state.events[i]=completed;
   if(active==='calendar'){selected=event.date;month=selected.slice(0,7)}
  }
@@ -1582,21 +1623,19 @@ function edit(type,id,event=null,finishing=false){
    data.company=event.company;
    data.kind=x.kind;
    data.eventId=event.id;
-   if(finishing)commitMeeting();else event.done=Boolean(data.complete);
+   if(finishing)commitMeeting();
+   else{
+    event.done=Boolean(data.complete);
+    if(event.done)event.completedOn=data.date>today?today:data.date;
+    else delete event.completedOn;
+   }
    delete data.complete;
   }
   const item={...original,...data,id:original?.id||(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2))};
-  if(isEvent&&original&&original.company!==item.company){
-   const k='event:'+item.id;
-   const before=state.briefs[original.company]?.meetings;
-   if(before?.[k]){
-    const next=state.briefs[item.company]??={};
-    (next.meetings??={})[k]=before[k];
-    delete before[k];
-   }
-  }
+  if(!isEvent)item.loggedAt=original?.loggedAt||Date.now();
   if(isEvent&&!item.done)delete item.completedOn;
   if(isEvent&&item.kind==='미팅'&&item.done&&!original?.done)return finishMeeting(item);
+  if(isEvent)syncEventLinks(original,item);
   if(isEvent&&!original)attachDraft(item);
   state[key]=original?state[key].map(r=>r.id===id?item:r):[...state[key],item];
   if(active==='clients'&&item.company!==clientId){clientId=item.company;history.replaceState(null,'','#clients/'+clientId)}
@@ -1605,7 +1644,9 @@ function edit(type,id,event=null,finishing=false){
   modal.close();const ok=save();render();toast(ok?(!isEvent&&!data.fixing?'환율 없이 기록을 저장했습니다.':'저장했어요.'):'현재 화면에만 반영했어요. 브라우저 저장은 차단돼 있어요.');
  });
  modal.querySelector('[data-act=delete]')?.addEventListener('click',()=>{
-  if(!window.confirm('이 기록을 이 브라우저에서 삭제할까요?'))return;
+  const linkedLog=isEvent&&state.logs.some(l=>l.eventId===id);
+  if(!window.confirm(linkedLog?'일정과 연결된 상담 기록을 함께 삭제할까요?':'이 기록을 이 브라우저에서 삭제할까요?'))return;
+  if(linkedLog)state.logs=state.logs.filter(l=>l.eventId!==id);
   state[key]=state[key].filter(r=>r.id!==id);modal.close();const ok=save();render();toast(ok?'삭제했어요.':'현재 화면에서만 삭제했어요. 브라우저 저장은 차단돼 있어요.');
  });
 }
@@ -1640,7 +1681,7 @@ document.addEventListener('click',e=>{
   }
   return;
  }
- if(['rel-new','rel-record','rel-edit'].includes(act))return relationDialog(act,id);
+ if(['rel-new','rel-record','rel-edit','rel-history'].includes(act))return relationDialog(act,id);
  if(act==='register-client'){
   lastFocus=b;
   modal.innerHTML=`<form><div class="panel-h"><h2 id="dialog-title">기업 등록</h2>${button('닫기','close')}</div>
