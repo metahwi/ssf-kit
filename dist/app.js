@@ -15,7 +15,7 @@ const symbols={
  signals:'<rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path class="secondary" d="M7.5 9.5h4v4h-4zm7 0h2m-2 4h2"/>',
 };
 const icon=n=>`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${symbols[n]}</svg>`;
-const tabs={dashboard:['대시보드','OVERVIEW'],clients:['기업 관리','CLIENTS'],calendar:['캘린더','SCHEDULE'],filings:['공시 데이터','DISCLOSURES'],signals:['뉴스와 행사','SIGNALS'],adaptive:['능동적 환헤지','ACTIVE HEDGE'],simulator:['시뮬레이터','SIMULATOR']};
+const tabs={dashboard:['대시보드','OVERVIEW'],clients:['기업 관리','CLIENTS'],calendar:['캘린더','SCHEDULE'],filings:['공시 데이터','DISCLOSURES'],signals:['뉴스와 행사','SIGNALS'],simulator:['시뮬레이터','SIMULATOR'],adaptive:['능동적 환헤지','ACTIVE HEDGE']};
 const companies=[
 ['c1','가람정밀','산업재','수출 중심','120','45'],
 ['c2','로움기계','산업재','혼합형','56','70'],
@@ -144,7 +144,7 @@ const md=d=>d.slice(5).replace('-','/');
 const keywords=id=>String(state.interests?.[id]||'').split(/[,，]/).map(t=>t.trim()).filter(Boolean);
 const matched=(item,id)=>keywords(id).filter(t=>[item.title,item.summary,...item.tags].join(' ').toLowerCase().includes(t.toLowerCase()));
 
-let currency='USD',span=3,bands=true,maDays=200;
+let currency='USD',span=3,bands=false,maDays=200;
 try{if(localStorage.getItem('kit-ma-days')==='100')maDays=100}catch{}
 const periods={1:'1개월',3:'3개월',6:'6개월',12:'1년',36:'3년',60:'5년','-7':'7일','-14':'14일'};
 const levels=[2,1.5,1,.5,0,-.5,-1,-1.5,-2];
@@ -198,7 +198,7 @@ function rateChart(){
  for(const a of labels)previous=a.pos=Math.max(previous+14,y(a.v));
  let next=h+8;
  for(const a of labels.slice().reverse())next=a.pos=Math.min(next-14,a.pos);
- return `<div class="desk-head"><h2>환율 추이</h2>${detail?'':'<a href="#adaptive">능동적 환헤지 상세 ›</a>'}</div>
+ return `<div class="desk-head"><h2>환율 추이</h2>${detail||!bands?'':'<a href="#adaptive">능동적 환헤지 상세 ›</a>'}</div>
  ${quotes()}
  <div class="band-controls"><div class="switches">${[-7,-14,1,3,6,12,36,60].map(n=>`<button data-act="span" data-id="${n}" aria-pressed="${n===span}">${periods[n]}</button>`).join('')}</div>
  <div class="band-options">
@@ -553,15 +553,16 @@ function exposure(){
 }
 function dashboard(){
  const {work,outreach}=dailyBrief();
- const areas={work:'업무 관리',market:'시장 동향',sales:'영업 기회'};
+ const areas={work:'업무 관리',sales:'영업 기회',market:'시장 동향'};
  const heading=id=>`<h2 tabindex="-1" class="flow-title" id="area-${id}">${areas[id]}</h2>`;
  return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
  <nav class="flow-links" aria-label="대시보드 바로가기">${Object.entries(areas).map(([id,label])=>`<button data-act="jump" aria-controls="area-${id}">${label}</button>`).join('')}</nav>
  <div class="desk-stack flow">
  ${heading('work')}${weekly()}<div class="flow-pair work-lists">${work}${alertFeed()}</div>
- ${heading('market')}<section class="panel" id="rates">${rateChart()}</section>
- <div class="flow-pair">${economicCalendar()}<kit-wire></kit-wire></div>
- ${heading('sales')}${exposure()}<div class="flow-pair">${outreach}${customerEvents()}</div>${radar()}</div>`;
+ ${heading('sales')}<div class="flow-pair">${outreach}${customerEvents()}</div>
+ ${radar()}${exposure()}
+ ${heading('market')}<div class="flow-pair">${economicCalendar()}<kit-wire></kit-wire></div>
+ <section class="panel" id="rates">${rateChart()}</section></div>`;
 }
 function calendar(){
  const [y,m]=month.split('-').map(Number),f=dayStr(y,m-1,1),start=dt(f,-new Date(f+'T03:00:00Z').getUTCDay());
