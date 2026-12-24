@@ -808,19 +808,31 @@ function dartReport(c){
  const d=window.KIT_DART?.[c.code];
  if(!d)return c.code?panel('외환 거래 및 위험관리','공시 자료 미확인'):'';
  const source=(path,label)=>`<a href="https://dart.fss.or.kr/${esc(path)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
- const fact=(label,text,ref)=>`<div><dt>${label}</dt><dd>${text?esc(text):'<small>미확인</small>'}</dd> ${text?'<dd>'+source(d.links[ref],'<span class="dart-ref">'+label+' </span>원문 ↗')+'</dd>':''}</div>`;
- const trends=d.series.map(({title,points,rates})=>{
-  const max=Math.max(...points.map(p=>Math.abs(p.value)),1);
-  return `<div class="dart-series"><h3>${esc(title)}</h3><div>${points.map(({value,url},i)=>{
-   const rate=rates?` · +${rates[i]}%`:'';
-   return source(url,`<small>${2023+i}${rate}</small><b>${value.toLocaleString('ko-KR',{maximumFractionDigits:2})}</b><i aria-hidden="true" style="width:${100*Math.abs(value)/max}%" class="${value<0?'minus':''}"></i>`);
+ const fact=(label,content,ref,style="")=>{
+  const rows=Array.isArray(content)?content.map(([name,detail])=>
+   `<div class="dart-pair"><b>${esc(name)}</b>${detail?`<span>${esc(detail)}</span>`:''}</div>`).join(''):esc(content);
+  return `<div><dt>${label}</dt><dd class="${style}">${rows||'<small>미확인</small>'}</dd>${rows?'<dd>'+source(d.links[ref],'<span class="dart-ref">'+label+' </span>원문 ↗')+'</dd>':''}</div>`;
+ };
+ const trends=d.series.map(({title,unit,points,rates})=>{
+  const values=points.map(p=>p.value);
+  const low=Math.min(0,...values), high=Math.max(0,...values);
+  const range=high-low||1, zero=-low/range*100;
+  return `<div class="dart-series"><h3>${esc(title)}<small>단위: ${esc(unit)}</small></h3><div style="--zero:${zero}%">${points.map(({value,url},i)=>{
+   const rate=rates?` (+${rates[i]}%)`:'';
+   const bar=`<span class="dart-track" aria-hidden="true"><i class="${value<0?'minus':''}" style="left:${(Math.min(0,value)-low)/range*100}%;width:${Math.abs(value)/range*100}%"></i></span>`;
+   return source(url,`<span>${2023+i}${rate}</span>${bar}<b>${value.toLocaleString('ko-KR',{maximumFractionDigits:2})}</b><small>↗</small>`);
   }).join('')}</div></div>`;
  }).join('');
  return `<section class="panel dart-report">
   <div class="panel-h"><h2>외환 거래 및 위험관리</h2>${source('dsaf001/main.do?rcpNo='+d.doc,'2025 사업보고서 ↗')}</div>
-  <small>2025년 말 기준 · 주요 공시 사례 · 임원과 계약은 보고 이후 변경될 수 있습니다.</small>
-  <dl>${fact('환위험 관리',d.policy,'r')}${fact('파생상품 상대방',d.partner,'r')}${fact('계약 규모·만기',d.deal,'r')}${d.result?fact('파생상품 손익',d.result,'r'):''}${fact('금융기관·약정',d.bank,'b')}${fact('재무 담당 임원',d.person,'p')}${d.career?fact('공시 기재 경력',d.career,'p'):''}</dl>
-  <small>금융기관과의 약정만으로 파생상품 상대방을 판단할 수 없습니다. 미확인은 거래 여부를 확인하지 못한 항목입니다.</small>
+  <small>2025년 말 기준입니다. 임원과 계약은 보고 이후 변경될 수 있습니다.</small>
+  <dl>${fact('환위험 관리',d.policy,'r')}${fact('파생상품 상대방',d.partner,'r')}
+  ${fact('계약 조건',d.deal.map(item=>{
+   const pair=item.match(/^(계약액|약정환율|만기|가중평균|평균 만기|위험회피 종료|통화스왑 종료) (.+)$/);
+   return pair?pair.slice(1):[item];
+   }),'r','dart-deal')}${d.result?fact('파생상품 손익',d.result,'r'):''}
+  ${fact('금융기관 및 약정',d.bank,'b')}${fact('재무 담당 임원',d.person,'p')}${d.career?fact('주요 경력',d.career,'p'):''}</dl>
+  <small>일반 금융 약정과 파생상품 계약은 별개입니다. ‘미확인’은 공시에서 확인하지 못한 항목입니다.</small>
   ${trends}
   <small>연도별 수치를 누르면 해당 공시가 열립니다. ${c.code==='005930'?'통화선도 손익에는 헤지 대상의 손익이 포함되지 않습니다.':c.code==='068270'?'민감도 가정은 2023년 4%, 이후 8%입니다. 총액결제는 2023년 선도, 이후 선도와 옵션을 포함합니다.':d.series.some(s=>s.title.includes('손익'))?'손익 영향은 공시 가정에 따른 민감도입니다.':d.series[0].title.includes('자산 −')?'결산일 달러 자산에서 부채를 차감한 값입니다.':''}</small>
   <aside><b>미팅에서 확인할 질문</b><p>${esc(d.question)}</p></aside>
