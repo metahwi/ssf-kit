@@ -458,3 +458,4 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
  }
 }
 .workspace .top .head-right{margin-left:auto}@media(min-width:721px){.workspace .top #top-date{display:block;white-space:nowrap}}
+#main .exposure h3 + article > div.asset{background:transparent!important;box-shadow:none;border:0}
