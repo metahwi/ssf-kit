@@ -44,9 +44,12 @@
   let body='';
   if(transfer){
    const note=saved.handover??[saved.opportunity,saved.next].filter(Boolean).join('\n');
-   const editor=field('','handover',note,'진행 중인 안건과 다음 담당자가 확인할 내용을 적어 주세요')+
-    `<div class="actions"><small role="status">${saved.handoverAt?'마지막 저장 '+esc(saved.handoverAt):'입력 시 자동 저장'}</small><button type="button" class="btn primary" data-note-save>메모 저장</button></div>`;
-   body=`<div class="handoff-layout">${card('인수인계 메모',editor)}${transfer}</div>`;
+   const draft=saved.handoffDraft||'';
+   const editor=`<div class="handoff-editor">${field('','handover',draft,'진행 중인 안건과 다음 담당자가 확인할 내용을 적어 주세요')}
+    <div class="actions"><small role="status">${draft?'초안 불러옴':'작성 중인 초안은 자동 저장됩니다.'}</small><button type="button" class="btn primary" data-note-save ${draft.trim()?'':'disabled'}>메모 저장</button></div></div>`;
+   const history=(saved.handoffNotes||[]).map(entry=>handoffRow(ctx,entry)).join('')+
+    (note.trim()?handoffRow(ctx,{text:note},saved.handoverAt):'');
+   body=`<div class="handoff-layout">${card('인수인계 메모',editor+'<div class="handoff-history">'+history+'</div>')}${transfer}</div>`;
   }else{
    const select=events.length>1?`<select aria-label="준비할 일정" data-brief-event>
     ${!selected?'<option value="">일정 선택</option>':''}
@@ -67,16 +70,37 @@
   }
   return `<article class="kit-brief">${header}${body}</article>`;
  }
+ const stamp=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ function handoffRow({esc},entry,legacyTime){
+  const label=entry.at?stamp.format(new Date(entry.at)):['기존 메모',legacyTime].filter(Boolean).join(' · ');
+  return `<article class="handoff-entry"><time ${entry.at?'datetime="'+esc(entry.at)+'"':''}>${esc(label)}</time><p>${esc(entry.text)}</p></article>`;
+ }
  function saveHandoff(root,field,manual){
   const {ctx}=current;
   const company=ctx.state.briefs[ctx.c.id]??={};
-  company.handover=field.value;
-  field.nextElementSibling.textContent=field.value||'—';
-  const previous=company.handoverAt;
-  company.handoverAt=new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
-  const ok=ctx.save();
-  if(!ok)company.handoverAt=previous;
-  root.querySelector('[role=status]').textContent=ok?(manual?'저장 완료 · ':'자동 저장 · ')+company.handoverAt:'저장 실패 · 브라우저 저장 공간을 확인해 주세요.';
+  const status=root.querySelector('[role=status]');
+  const button=root.querySelector('[data-note-save]');
+  const text=field.value.trim();
+  button.disabled=!text;
+  company.handoffDraft=field.value;
+  if(!manual||!text){
+   status.textContent=ctx.save()?(field.value?'초안 자동 저장됨':'작성 중인 초안은 자동 저장됩니다.'):'초안 저장 실패 · 브라우저 저장 공간을 확인해 주세요.';
+   return;
+  }
+  const entry={text,at:new Date().toISOString()};
+  (company.handoffNotes??=[]).unshift(entry);
+  company.handoffDraft='';
+  if(!ctx.save()){
+   company.handoffNotes.shift();
+   company.handoffDraft=field.value;
+   status.textContent='메모 저장 실패 · 브라우저 저장 공간을 확인해 주세요.';
+   return;
+  }
+  root.querySelector('.handoff-history').insertAdjacentHTML('afterbegin',handoffRow(ctx,entry));
+  field.value='';
+  button.disabled=true;
+  status.textContent='메모를 저장했습니다.';
+  field.focus();
  }
  document.addEventListener('input',e=>{
   const field=e.target;

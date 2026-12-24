@@ -39,7 +39,7 @@
 }
 .handoff-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:var(--gap);align-items:start}
 .handoff-layout .panel{min-width:0}
-.handoff-layout .kb-note textarea{min-height:16rem;line-height:1.75;padding:1rem;border-radius:10px}
+.handoff-layout .kb-note textarea{min-height:8rem;height:9rem;line-height:1.75;padding:1rem;border-radius:10px}
 .handoff-layout .actions{margin-top:12px;justify-content:space-between}
 .handoff-layout #staff-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(5rem,.65fr);gap:8px;margin:12px 0}
 .handoff-layout #staff-form>*{min-width:0;width:100%;padding:9px;border-radius:8px;font:inherit}
@@ -48,3 +48,8 @@
 .handoff-layout .mini-row small{margin-left:auto;white-space:nowrap}
 @media(max-width:1050px){.handoff-layout{grid-template-columns:minmax(0,1fr)}}
 @media print{.handoff-layout{display:block}.handoff-layout :is(form,.actions){display:none}}
+.handoff-editor button:disabled{opacity:.48;cursor:default}
+.handoff-entry{margin-top:16px;padding-top:16px;border-top:1px solid var(--line,#8999ac40);break-inside:avoid}
+.handoff-entry time{font-size:.875rem;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.handoff-entry p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+@media print{.handoff-editor{display:none}}
