@@ -1210,7 +1210,7 @@ function radar(){
 }
 function strategy(ctx){
  const {c,plays,questions}=ctx,p=state.pipeline[c.id]||{},r=opportunity(c);
- return `<div class="desk-stack">${planSummary(c.id,true)}<div class="account-columns">
+ return `<div class="desk-stack">${planSummary(c.id,true)}${window.KitStrategyPeers.view(c.id)}<div class="account-columns">
  <section class="panel play" ><div class="panel-h"><h2>상담 전략</h2></div>
  ${isV3()?`<div class="play-read"><p>${esc(plays.join('\n'))}</p>${review(c)}</div><details class="play-edit"><summary>상담 전략 수정</summary>`:''}
  <label class="field strategy-text">상담 방향<textarea name="strategy" form="pipeline" rows="6" maxlength="3000">${esc(plays.join('\n'))}</textarea></label>

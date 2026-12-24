@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 global.window = global;
 global.document = {addEventListener() {}};
-for (const file of ['annual','dart-data','history-fx','fx-basis','ent-data','ent','insights','fieldwork']) require('../dist/'+file+'.js');
+for (const file of ['annual','dart-data','history-fx','fx-basis','ent-data','ent','insights','fieldwork','strategy-peers']) require('../dist/'+file+'.js');
 const {calculate,profile,scenario,peers} = KitFieldwork;
 const close = (n, expected) => assert.ok(Math.abs(n-expected)<0.005, n+' differs from '+expected);
 assert.equal(Object.keys(KIT_FX_BASIS).length,25);
@@ -98,3 +98,28 @@ for(const year of [2023,2024,2025])for(const unit of ['USD','JPY']){
  assert.match(html,/전체 외화 \/ 세전손익/);
 }
 console.log('Entertainment filings / 4 issuers / 16 periods and FX scenarios passed');
+
+// Account strategy uses the same filing data, with the active company first.
+const {members,content}=KitStrategyPeers;
+for(const {code,sector} of KIT_ANNUAL){
+ const rows=members(code);
+ assert.equal(rows[0].code,code);
+ assert.deepEqual(rows.map(r=>r.code).sort(),KIT_ANNUAL.filter(r=>r.sector===sector).map(r=>r.code).sort());
+ for(const mode of ['main','contracts','impact']){
+  const html=content(code,{mode});
+  assert.doesNotMatch(html,/undefined|NaN|Infinity/);
+  assert.match(html,/https:\/\/dart\.fss\.or\.kr\//);
+  assert.equal(html.match(/scope="col" data-peer-code/g).length,rows.length);
+  assert.match(html,new RegExp('scope="col" data-peer-code="'+code+'" class="sp-current"'));
+ }
+}
+assert.equal(members('352820')[1].code,'122870');
+assert.equal(members('122870')[1].code,'352820');
+const q3=content('352820',{period:0,breakdown:true});
+for(const value of ['-1,463.63','-30.50','외환차손익','외화환산손익','김수경 이사','이경준'])assert.ok(q3.includes(value));
+const jpy=content('122870',{mode:'impact',unit:'JPY',move:-5});
+for(const value of ['전체 외화','JPY','2023년 말','2025년 말'])assert.ok(jpy.includes(value));
+assert.ok(content('009150',{mode:'contracts'}).includes('신한은행'));
+assert.ok(content('custom',{sector:'식품'}).includes('삼양식품'));
+assert.ok(content('custom').includes('업종 선택'));
+console.log('Inline strategy comparisons / 25 accounts / 3 modes passed');

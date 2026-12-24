@@ -149,5 +149,5 @@ window.KitFieldwork = (() => {
   const root=e.target.closest('[data-case]');
   if(root)root.querySelector('.fw-output').innerHTML=result(root.dataset.case,Number(root.querySelector('[name=ratio]').value),root.querySelector('[name=period]').value,root.querySelector('[name=currency]')?.value);
  });
- return {profile,peers,scenario,calculate,sectorLink,capture};
+ return {category,profile,peers,scenario,calculate,sectorLink,capture};
 })();
