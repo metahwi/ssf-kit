@@ -11,7 +11,7 @@
   const events=state.events.filter(r=>r.company===c.id).sort((a,b)=>(a.date+(a.time||'24:00')).localeCompare(b.date+(b.time||'24:00')));
   const open=events.filter(r=>!r.done);
   const upcoming=open.filter(r=>r.date>=today);
-  const selected=events.find(r=>encodeURIComponent(r.id)===location.hash.split('/')[3])||upcoming[0]||open.at(-1)||events.at(-1);
+  const selected=events.find(r=>encodeURIComponent(r.id)===location.hash.split('/')[3])||upcoming.find(r=>r.kind==='미팅')||upcoming[0]||open.at(-1)||events.at(-1);
   const saved=state.briefs[c.id]||{};
   const key=selected?'event:'+selected.id:'draft';
   const prep=saved.meetings?.[key]||{};
@@ -53,16 +53,22 @@
   }else{
    const select=events.length>1?`<select aria-label="준비할 일정" data-brief-event>
     ${!selected?'<option value="">일정 선택</option>':''}
-    ${events.map(r=>`<option value="${encodeURIComponent(r.id)}" ${r===selected?'selected':''}>${esc(r.date)} ${esc(r.time)} ${esc(r.title)}${r.done?' (완료)':''}</option>`).join('')}</select>`:'';
-   const subject=selected?`${select||`<a href="${base}/activity/${encodeURIComponent(selected.id)}">${esc(selected.date)} ${esc(selected.time)} / ${esc(selected.title)}${selected.done?' (완료)':''}</a>`}
+    ${events.map(r=>`<option value="${encodeURIComponent(r.id)}" ${r===selected?'selected':''}>${esc(r.date)} ${esc(r.time)} / ${esc(r.kind)} / ${esc(r.title)}${r.done?' (완료)':''}</option>`).join('')}</select>`:'';
+   const subject=selected?`${select||`<a href="${base}/activity/${encodeURIComponent(selected.id)}">${esc(selected.date)} ${esc(selected.time)} / ${esc(selected.kind)} / ${esc(selected.title)}${selected.done?' (완료)':''}</a>`}
     ${selected.note?`<p>${esc(selected.note)}</p>`:''}`:'<button class="btn" data-act="new-event" type="button">+ 일정 등록</button>';
    const agenda=`<div class="kb-subject"><div>${subject}
     ${selected?.manager?`<small>담당자 ${esc(selected.manager)}</small>`:''}</div>
     ${selected?`<div class="actions">${ctx.button('편집','edit-event','',selected.id)}${ctx.completionButton(selected)}</div>`:''}</div>`;
    const past=events.filter(r=>r!==selected&&(r.done||r.date<today)&&(!selected||r.date<=selected.date)).reverse()
     .flatMap(r=>(r.question||'').split(/\n/).map(q=>({date:r.date,q:q.trim()}))).filter(x=>x.q).slice(0,5);
+   const suggestion=window.KIT_DART[c.id]?.question;
+   const ask=q=>`<p>${esc(q)}</p><button class="btn" type="button" data-use-question="${esc(q)}">질문에 추가</button>`;
    const checklist=card('이번 상담에서 확인할 내용',
     field('','memo',selected?selected.question:prep.memo,'질문을 한 줄씩 입력하세요')+
+    (suggestion?`<div class="fw-ask"><strong>공시 기반 질문</strong>${ask(suggestion)}</div>`:'')+
+    `<details class="fw-standards"><summary>IFRS 18 도입 관련 질문</summary>
+      <p>2027년 1월 1일 이후 시작하는 회계연도부터 영업손익 등 손익계산서 표시 기준이 달라집니다. 기준서가 환헤지를 의무화하지는 않습니다. <a href="https://www.ifrs.org/issued-standards/list-of-standards/ifrs-18-presentation-and-disclosure-in-financial-statements/" target="_blank" rel="noopener noreferrer">IFRS 재단 원문 ↗</a></p>
+      ${ask('IFRS 18 적용을 준비하면서 외환손익의 보고 방식이나 환위험 관리 기준을 다시 검토하고 계신가요?')}</details>`+
     (past.length?'<small>지난 질문</small>'+past.map(r=>row(esc(r.date),esc(r.q))).join(''):''));
    const materials=card('준비 자료',check('공시와 거래 통화 검토','prep')+check('환율별 손익 비교','prep')+check('지난 상담 요청사항 확인','prep'));
    const recent=card('지난 상담',last?record(last):'<small>접촉 기록이 없습니다.</small>','activity','이력 보기');
@@ -131,6 +137,18 @@
   if(e.target.matches('[data-brief-event]')&&e.target.value)location.hash='clients/'+current.ctx.c.id+'/meeting/'+e.target.value;
  });
  document.addEventListener('click',e=>{
+  if(e.target.closest('[data-use-question]')&&current){
+   const root=e.target.closest('.kit-brief');
+   const field=root.querySelector('[data-brief-field="memo"]');
+   const q=e.target.closest('[data-use-question]').dataset.useQuestion;
+   const value=[field.value.trimEnd(),q].filter(Boolean).join('\n');
+   if(field.value.includes(q))return current.ctx.toast('이미 추가한 질문입니다.');
+   if(value.length>field.maxLength)return current.ctx.toast('질문 입력란의 남은 공간이 부족합니다.');
+   field.value=value;
+   field.dispatchEvent(new Event('input',{bubbles:true}));
+   field.focus();
+   return;
+  }
   const button=e.target.closest('[data-note-save]');
   if(button&&current){
    const root=button.closest('.kit-brief');
