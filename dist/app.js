@@ -1045,6 +1045,12 @@ function desk(id=clientId){
 }
 window.profileExamples(state,today,dt);
 window.profileFollowups(state,today,dt);
+if(!state.celltrionMondayV1){
+ if(!state.events.some(e=>e.company==="068270"&&e.date===weekStart&&e.kind==="미팅")){
+  state.events.push({id:"celltrion-monday",company:"068270",date:weekStart,time:"10:00",kind:"미팅",title:"유럽 법인 유로화 회수 일정 검토",manager:"윤지수",assignees:"윤지수",done:false,kitSample:includeSamples});
+ }
+ state.celltrionMondayV1=true;
+}
 function gradePanel(){
  const grades=[...(desk().grades||[]),...desk().owners.filter(o=>o.grade)];
  return panel('기업 등급 평가',`<form id="staff-form">
