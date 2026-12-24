@@ -11,9 +11,16 @@
   const events=state.events.filter(r=>r.company===c.id).sort((a,b)=>(a.date+(a.time||'24:00')).localeCompare(b.date+(b.time||'24:00')));
   const open=events.filter(r=>!r.done);
   const upcoming=open.filter(r=>r.date>=today);
-  const selected=events.find(r=>encodeURIComponent(r.id)===location.hash.split('/')[3])||upcoming.find(r=>r.kind==='미팅')||upcoming[0]||open.at(-1)||events.at(-1);
+  const draft=state.briefs[c.id]?.meetings?.draft;
+  const route=location.hash.split('/')[3];
+  const remembered=!route&&!transfer&&ctx.prepTarget.get(c.id);
+  const explicitDraft=route==='draft'||(!route&&draft&&remembered==='draft');
+  const selected=explicitDraft?null:events.find(r=>encodeURIComponent(r.id)===route)
+   ||upcoming.find(r=>'event:'+r.id===remembered)||upcoming.find(r=>r.kind==='미팅')
+   ||(draft?null:upcoming[0]||open.at(-1)||events.at(-1));
   const saved=state.briefs[c.id]||{};
   const key=selected?'event:'+selected.id:'draft';
+  if(!transfer&&(explicitDraft||(selected?.kind==='미팅'&&!selected.done)))ctx.prepTarget.set(c.id,key);
   const prep=saved.meetings?.[key]||{};
   current={ctx,key,selected};
   const last=logs.find(r=>r.kind!=='내부 메모'&&(!selected||r.eventId!==selected.id&&r.date<=selected.date));
@@ -26,7 +33,10 @@
    const id=group+':'+label;
    return `<label class="kb-tick"><input type="checkbox" data-brief-check="${esc(id)}" ${prep.checked?.includes(id)?'checked':''}><span>${esc(label)}</span></label>`;
   };
+  const remaining=logs.filter(r=>r.followTask&&!r.followTask.done);
   const commitments=card('후속 업무 메모',
+   (remaining.length?`<div class="remaining-follow"><a href="${base}/activity">남은 후속 조치 ${remaining.length}건 ›</a>
+    ${remaining.slice(0,3).map(r=>row(esc(r.followTask.due?r.followTask.due+'까지':'기한 미정'),esc(r.followUp))).join('')}</div>`:'')+
    field('고객에게 전달할 내용','promises',saved.promises,'자료, 회신 내용과 전달 기한')+
    field('추가로 확인할 내용','issues',saved.issues,'다음 상담에서 확인할 사항')+
    `<div class="actions"><small role="status" data-note-status>기업별 자동 저장</small><button type="button" class="btn" data-note-save>메모 저장</button></div>`);
@@ -51,11 +61,11 @@
     (note.trim()?handoffRow(ctx,{text:note},saved.handoverAt):'');
    body=`<div class="handoff-layout">${card('인수인계 메모',editor+'<div class="handoff-history">'+history+'</div>')}${transfer}</div>`;
   }else{
-   const select=events.length>1?`<select aria-label="준비할 일정" data-brief-event>
-    ${!selected?'<option value="">일정 선택</option>':''}
+   const select=events.length>1||draft||explicitDraft?`<select aria-label="준비할 일정" data-brief-event>
+    ${draft||explicitDraft?`<option value="draft" ${!selected?'selected':''}>새 미팅을 위한 초안</option>`:''}
     ${events.map(r=>`<option value="${encodeURIComponent(r.id)}" ${r===selected?'selected':''}>${esc(r.date)} ${esc(r.time)} / ${esc(r.kind)} / ${esc(r.title)}${r.done?' (완료)':''}</option>`).join('')}</select>`:'';
    const subject=selected?`${select||`<a href="${base}/activity/${encodeURIComponent(selected.id)}">${esc(selected.date)} ${esc(selected.time)} / ${esc(selected.kind)} / ${esc(selected.title)}${selected.done?' (완료)':''}</a>`}
-    ${selected.note?`<p>${esc(selected.note)}</p>`:''}`:'<button class="btn" data-act="new-event" type="button">+ 일정 등록</button>';
+    ${selected.note?`<p>${esc(selected.note)}</p>`:''}`:`${select}<button class="btn" data-act="new-event" type="button">+ 일정 등록</button>`;
    const agenda=`<div class="kb-subject"><div>${subject}
     ${selected?.manager?`<small>담당자 ${esc(selected.manager)}</small>`:''}</div>
     ${selected?`<div class="actions">${ctx.button('편집','edit-event','',selected.id)}${ctx.completionButton(selected)}</div>`:''}</div>`;
@@ -70,9 +80,30 @@
       <p>2027년 1월 1일 이후 시작하는 회계연도부터 영업손익 등 손익계산서 표시 기준이 달라집니다. 기준서가 환헤지를 의무화하지는 않습니다. <a href="https://www.ifrs.org/issued-standards/list-of-standards/ifrs-18-presentation-and-disclosure-in-financial-statements/" target="_blank" rel="noopener noreferrer">IFRS 재단 원문 ↗</a></p>
       ${ask('IFRS 18 적용을 준비하면서 외환손익의 보고 방식이나 환위험 관리 기준을 다시 검토하고 계신가요?')}</details>`+
     (past.length?'<small>지난 질문</small>'+past.map(r=>row(esc(r.date),esc(r.q))).join(''):''));
-   const materials=card('준비 자료',check('공시와 거래 통화 검토','prep')+check('환율별 손익 비교','prep')+check('지난 상담 요청사항 확인','prep'));
+   const sources=new Map(prep.resources?.some(r=>r.source)?ctx.ranked(c.id).map(x=>[x.id,x]):[]);
+   const resources=(prep.resources||[]).map((r,i)=>{
+    const item=sources.get(r.source);
+    const href=r.params?base+'/hedge/'+encodeURIComponent(r.params):
+     item?'#signals/'+(item.points?c.id:'all')+'/'+encodeURIComponent(r.source):'';
+    return `<article class="meeting-resource">
+     <div><small>${esc(r.kind)}</small><button type="button" data-unpin="${i}" aria-label="${esc(r.title)} 자료 제외">제외</button></div>
+     ${href?`<a href="${href}">${esc(r.title)} ›</a>`:`<strong>${esc(r.title)}</strong>`}
+     <p>${esc(r.note)}</p>
+     ${r.question&&r.question!==suggestion?ask(r.question):''}
+    </article>`;
+   }).join('');
+   const disclosure=window.KIT_DART[c.id];
+   const overview=disclosure?`<details class="brief-disclosure">
+    <summary>재무 담당 임원과 거래은행</summary>
+    <small>2025년 사업보고서</small>
+    ${[['재무 담당',disclosure.person],['금융기관 약정',disclosure.bank],['파생상품 상대방',disclosure.partner]].map(([k,list])=>row(k,list?.length?list.map(pair=>esc(pair.join(' / '))).join('<br>'):'미확인')).join('')}
+    <p>${esc(disclosure.policy)}</p>
+    <div class="resource-links"><a href="${base}">기업 개요 ›</a><a href="${window.KitFieldwork.sectorLink(c.id)}">${esc(c.sector)} 헤지 사례 ›</a></div>
+   </details>`:'';
+   const materials=card('준비 자료',resources+overview+
+    `<div class="resource-links"><a href="#signals/${c.id}">뉴스와 행사 ›</a>${suggestion?`<a href="${base}/hedge">헤지 비교 ›</a>`:''}</div>`+check('공시와 거래 통화 검토','prep')+check('환율별 손익 비교','prep')+check('지난 상담 요청사항 확인','prep'));
    const recent=card('지난 상담',last?record(last):'<small>접촉 기록이 없습니다.</small>','activity','이력 보기');
-   body=agenda+`<div class="kb-grid">${checklist}${recent}${materials}${commitments}${strategy}${hedge}</div>`;
+   body=agenda+`<div class="kb-grid">${checklist}${materials}${recent}${commitments}${strategy}${hedge}</div>`;
   }
   return `<article class="kit-brief">${header}${body}</article>`;
  }
@@ -137,6 +168,19 @@
   if(e.target.matches('[data-brief-event]')&&e.target.value)location.hash='clients/'+current.ctx.c.id+'/meeting/'+e.target.value;
  });
  document.addEventListener('click',e=>{
+  if(e.target.matches('[data-unpin]')&&current){
+   const {ctx,key}=current;
+   const rows=ctx.state.briefs[ctx.c.id].meetings[key].resources;
+   const index=Number(e.target.dataset.unpin);
+   const [removed]=rows.splice(index,1);
+   if(!ctx.save()){
+    rows.splice(index,0,removed);
+    return ctx.toast('저장 실패');
+   }
+   ctx.render();
+   ctx.toast('이 미팅의 준비 자료에서 제외했습니다.');
+   return;
+  }
   if(e.target.closest('[data-use-question]')&&current){
    const root=e.target.closest('.kit-brief');
    const field=root.querySelector('[data-brief-field="memo"]');

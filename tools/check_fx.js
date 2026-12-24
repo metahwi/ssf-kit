@@ -43,4 +43,12 @@ close(-cell[0].diff-cell[2].diff,173.63);
 close(cell.reduce((s,r)=>s+r.diff,0),-60.69);
 close(calculate('068270',50,'63','EUR')[2].after,349.44);
 close(calculate('068270',50,'down','EUR')[2].diff,687.49);
+// Opening a saved comparison restores all three inputs without trusting the hash.
+const saved=scenario('068270','EUR-down-70');
+assert.match(saved,/value="EUR" selected/);
+assert.match(saved,/value="down" selected/);
+assert.match(saved,/value="70" selected/);
+assert.ok(saved.includes('-412.50'));
+assert.equal(scenario('068270','invalid-nope-103'),scenario('068270'));
+assert.equal(scenario('196170','EUR-126-50'),scenario('196170'));
 console.log('25 issuers / 75 DART reports / 9 industries / scenario checks passed');

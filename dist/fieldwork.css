@@ -83,3 +83,61 @@
  .fw-controls select{max-width:68%;min-width:0}
 }
 @media print{.fw-standards:not([open]),[data-use-question]{display:none}}
+
+/* Research, preparation and actions use the same existing meeting and task cards. */
+.sales-topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(264px,100%),1fr));gap:0}
+.sales-topics article{min-width:0;padding:0 clamp(14px,1.6vw,25px);display:flex;flex-direction:column;gap:9px;word-break:keep-all;overflow-wrap:anywhere}
+.sales-topics article+article{border-left:1px solid var(--line)}
+.sales-topics article:first-child{padding-left:0}
+.sales-topics article:last-child{padding-right:0}
+.sales-topics article>a{display:grid;gap:6px;color:inherit;font-size:1.06rem}
+.sales-topics article>a:hover strong{color:var(--blue);text-decoration:underline}
+.sales-topics article>div{margin-top:auto;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
+.sales-topics p{line-height:1.6;font-size:.95rem;margin:0 0 5px}
+.sales-topics small,.material-picker small,.meeting-resource small,.mini-row small{color:var(--muted);font-size:.88rem}
+.sales-topics .company-link{display:flex;align-items:center;gap:6px;font-weight:650}
+.fw-prospects .btn{margin-left:auto}
+.material-picker,.resource-summary{display:grid;gap:14px;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.material-picker .field{display:grid;gap:6px;min-width:0}
+.material-picker select{min-width:0;width:100%;text-overflow:ellipsis}
+.resource-summary,.meeting-resource{background:linear-gradient(115deg,#6b9bff16,#48c3ba12);border-radius:12px;padding:14px 16px}
+.resource-summary small,.meeting-resource p{white-space:pre-line;line-height:1.6}
+.resource-summary{gap:6px}
+.material-picker .actions,.resource-links,.follow-control,.follow-control label,.meeting-resource>div{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.material-picker .actions{justify-content:flex-end}
+.meeting-resource+.meeting-resource{margin-top:8px}
+.meeting-resource>div,.follow-control{justify-content:space-between}
+.meeting-resource>div button{background:none;border:0;font:inherit;color:var(--muted);font-size:.9rem;cursor:pointer;padding:4px}
+.meeting-resource>div button:hover{text-decoration:underline}
+.meeting-resource a{display:inline-block;margin:4px 0}
+.meeting-resource p{font-size:.94rem}
+.meeting-resource .btn{margin-top:5px}
+.resource-links{font-size:.95rem;gap:18px;margin:12px 0}
+#modal .follow-control{background:#579add10;padding:12px;border-radius:10px;font-size:.95rem}
+#modal .follow-control input[type=checkbox]{margin:0;min-height:0;width:18px;height:18px;accent-color:var(--blue)}
+#modal .follow-control input[type=date]{width:auto;min-width:0}
+#modal .follow-control[hidden],#modal .follow-control label[hidden]{display:none}
+.mini-row label,.task-row b{overflow-wrap:anywhere;min-width:0}
+.mini-row small{white-space:nowrap}
+@media(max-width:1100px){
+ .sales-topics{grid-template-columns:1fr}
+ .sales-topics article{padding:12px 0;gap:5px}
+ .sales-topics article+article{border-left:none;border-top:1px solid var(--line)}
+ .sales-topics article>a{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px}
+ .sales-topics article:last-child{padding-bottom:0}
+}
+@media(max-width:560px){
+ .fw-prospects .btn{margin-left:0}
+ .material-picker .actions{flex-wrap:wrap}
+ .mini-row:has([data-todo]){flex-wrap:wrap}
+ .mini-row:has([data-todo]) label{flex-basis:100%}
+}
+@media print{.resource-links,.meeting-resource button{display:none}}
+.brief-disclosure{margin:12px 0;padding:12px 0;border-block:1px solid var(--line);line-height:1.55}
+.brief-disclosure summary{cursor:pointer;font-weight:650}
+.brief-disclosure[open] summary,.brief-disclosure>small{display:block;margin-bottom:10px}
+.brief-disclosure[open] summary{display:list-item}
+.brief-disclosure>p{margin-top:10px;font-size:.95rem}
+.remaining-follow{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.remaining-follow>a{display:inline-block;margin-bottom:10px}
+.remaining-follow .kb-line{overflow-wrap:anywhere}

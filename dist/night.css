@@ -17,6 +17,7 @@
     & .sidebar #settings-open{color:white;background:#ffffff12;border-color:#ffffff38}
     & .sidebar #settings-open:hover{background:#ffffff24}
     & .sidebar #nav a[aria-current]:not(.subnav a){background:#e7f0ff;color:#162856}
+    & #modal{--ink:#edf3fb;--muted:#b1bfd1}
     & #settings,& #modal,& #main #recommend{background:var(--surface);color:var(--ink);border-color:var(--line)}
     & #settings,& #settings :is(form,header,h2,button,label,legend,span,select){color:#edf3fb!important}
     & #settings input:checked+span{background:var(--mist);border-color:#70ccdc}

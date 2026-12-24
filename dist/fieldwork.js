@@ -76,14 +76,18 @@ window.KitFieldwork = (() => {
    return {...row,report,start,end,a,b,move,before,after,diff:after-before};
   });
  }
+ function totals(rows){
+  const valid=rows.filter(r=>!r.missing);
+  const reduced=valid.reduce((s,r)=>s+Math.max(0,r.diff),0);
+  const forgone=valid.reduce((s,r)=>s+Math.max(0,-r.diff),0);
+  return {valid,reduced,forgone};
+ }
  const disclaimer='실제 손익이나 거래 실적이 아닌 가상 비교입니다. 기존 헤지 효과가 공시에 포함될 수 있습니다.';
  function result(code,ratio,mode,currency='USD'){
   const data=inputs[code],rows=calculate(code,ratio,mode,currency);
   const historic=mode==='63'||mode==='126';
-  const valid=rows.filter(r=>!r.missing);
+  const {valid,reduced,forgone}=totals(rows);
   if(!valid.length)return '<p>기간 환율이 부족합니다. 환율 상승 또는 하락 가정을 선택해 주세요.</p>';
-  const reduced=valid.reduce((s,r)=>s+Math.max(0,r.diff),0);
-  const forgone=valid.reduce((s,r)=>s+Math.max(0,-r.diff),0);
   const peak=Math.max(...valid.map(r=>Math.abs(r.before)))||1;
   const bar=v=>`<i style="width:${Math.abs(v)/peak*50}%;${v<0?'right':'left'}:50%"></i>`;
   return `<div class="fw-summary">
@@ -105,19 +109,38 @@ window.KitFieldwork = (() => {
     ${historic?'<a href="https://frankfurter.dev/" target="_blank" rel="noopener noreferrer">Frankfurter 기준환율 ↗</a>':''}
    </details>`;
  }
- function scenario(code){
+ function capture(root){
+  const code=root.dataset.case;
+  const value=k=>root.querySelector('[name='+k+']')?.value;
+  const period=value('period'),ratio=value('ratio'),currency=value('currency')||'USD';
+  const params=[currency,period,ratio].join('-');
+  const {valid:rows,reduced:loss,forgone:gain}=totals(calculate(code,Number(ratio),period,currency));
+  const recent=rows.at(-1);
+  const summary=recent?`${recent.year}년 공시 기준 ${signed(recent.before)}억 원 → ${signed(recent.after)}억 원`:'환율 자료 부족';
+  const label=root.querySelector('[name=period] option:checked').textContent;
+  return {kind:'가상 비교',key:'fx:'+params,params,
+   title:`${inputs[code].usd?currency:'전체 외화'} ${ratio}% 헤지 / ${label}`,
+   note:`2023~2025년 공시 기준 / ${rows.length}개 구간 합산\n줄어든 손실 ${number(loss)}억 원 / 포기한 이익 ${number(gain)}억 원\n${summary}\n거래 비용 제외, 실제 거래 손익과 다름`,
+   question:facts[code].question};
+ }
+ function scenario(code,params=''){
   const data=inputs[code];
   if(!data)return '';
-  const mode=data.usd?'63':'down';
+  const [unit,period,pct]=params.split('-');
+  const periods={...(data.usd?{'63':'공시 후 63일 (고시일 기준)','126':'공시 후 126일 (고시일 기준)'}:{}),down:'5% 하락 가정',up:'5% 상승 가정'};
+  const mode=Object.hasOwn(periods,period)?period:Object.keys(periods)[0];
+  const ratio=/^(100|[1-9]0|0)$/.test(pct)?Number(pct):50;
   const hasEuro=data.rows.every(row=>Number.isFinite(row.eur));
+  const currency=hasEuro&&unit==='EUR'?'EUR':'USD';
   return `<section class="panel fw fw-scenario" data-case="${code}">
    <div class="fw-context"><h2>3개년 가상 헤지 비교</h2><a href="${sectorLink(code)}">동종 업계 사례 ›</a></div>
    <p class="fw-muted">${data.usd?'2023~2025년 결산 공시 기준 / '+(hasEuro?'':'USD / ')+data.basis:'전체 외화 민감도만 사용해 동일한 환율 충격을 비교합니다. 개별 통화로 환산하지 않습니다.'}</p>
    <div class="fw-controls">
-    ${hasEuro?'<label>거래 통화 <select name="currency"><option value="USD">USD</option><option value="EUR">EUR</option></select></label>':''}
-    <label>비교 구간 <select name="period">${data.usd?'<option value="63">공시 후 63일 (고시일 기준)</option><option value="126">공시 후 126일 (고시일 기준)</option>':''}<option value="down">5% 하락 가정</option><option value="up">5% 상승 가정</option></select></label>
-    <label>가상 헤지 비율 <select name="ratio">${[0,10,20,30,40,50,60,70,80,90,100].map(n=>`<option value="${n}" ${n===50?'selected':''}>${n}%</option>`).join('')}</select></label></div>
-   <div class="fw-output" aria-live="polite">${result(code,50,mode)}</div>
+    ${hasEuro?`<label>거래 통화 <select name="currency"><option value="USD">USD</option><option value="EUR" ${currency==='EUR'?'selected':''}>EUR</option></select></label>`:''}
+    <label>비교 구간 <select name="period">${Object.entries(periods).map(([k,v])=>`<option value="${k}" ${k===mode?'selected':''}>${v}</option>`).join('')}</select></label>
+    <label>가상 헤지 비율 <select name="ratio">${[0,10,20,30,40,50,60,70,80,90,100].map(n=>`<option value="${n}" ${n===ratio?'selected':''}>${n}%</option>`).join('')}</select></label>
+    <button class="btn" data-act="attach-case" type="button">미팅 자료에 추가</button></div>
+   <div class="fw-output" aria-live="polite">${result(code,ratio,mode,currency)}</div>
    <p class="fw-muted">${disclaimer} 거래 비용은 제외했습니다.</p>
    <div class="fw-ask"><strong>상담 질문</strong> ${facts[code].question} <a href="${link(code,'meeting')}">미팅 준비 ›</a></div>
   </section>`;
@@ -126,5 +149,5 @@ window.KitFieldwork = (() => {
   const root=e.target.closest('[data-case]');
   if(root)root.querySelector('.fw-output').innerHTML=result(root.dataset.case,Number(root.querySelector('[name=ratio]').value),root.querySelector('[name=period]').value,root.querySelector('[name=currency]')?.value);
  });
- return {profile,peers,scenario,calculate,sectorLink};
+ return {profile,peers,scenario,calculate,sectorLink,capture};
 })();

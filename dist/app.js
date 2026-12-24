@@ -276,7 +276,8 @@ function fit(x,id){
  const keys=Object.keys(hits).filter(k=>hits[k]&&w[k]);
  const total=Object.keys(factors).reduce((n,k)=>n+weights[k],0);
  const points=10*keys.reduce((n,k)=>n+w[k],0)/total;
- return {id,points,why:keys.map(k=>(k==='interest'&&!terms.length?(x.suggestion?'추천 주제':'거래 / 업종 연관'):factors[k])+(hits[k]===true?'':' ('+hits[k]+')')+' +'+w[k]).join('  ')};
+ const reason=hits.interest?(terms.length?'관심 키워드 ':'')+hits.interest:hits.history?'상담 기록 '+hits.history:hits.local?'관심 지역 '+hits.local:'등록 일정';
+ return {id,points,reason,why:keys.map(k=>(k==='interest'&&!terms.length?(x.suggestion?'추천 주제':'거래 / 업종 연관'):factors[k])+(hits[k]===true?'':' ('+hits[k]+')')+' +'+w[k]).join('  ')};
 }
 function ranked(scope){
  const linked=new Set(state.relations.filter(r=>r.sourceId&&r.company===scope).map(r=>r.sourceId));
@@ -301,10 +302,26 @@ function firmMark(id){
  return c?`<img class="firm-mark" src="assets/logos/${c.code}.png" alt="">`:
  `<i class="firm-mark" aria-hidden="true">${esc(Array.from(name(id))[0])}</i>`;
 }
+// A linked task belongs to the journal. Undo, moving a meeting or removing its log
+// changes its visibility everywhere without creating a second entry in the desk.
+function tasksFor(id){
+ const follow=contactHistory(id).filter(r=>r.followTask).map(r=>r.followTask);
+ return [...follow,...(state.desks[id]?.tasks||[])];
+}
+function taskDue(d){
+ if(!d)return '';
+ if(d===today)return '오늘까지';
+ if(d<today)return Math.round((Date.parse(today)-Date.parse(d))/86400000)+'일 경과';
+ return md(d)+'까지';
+}
 function openTasks(due){
- const manual=clients.flatMap(c=>(state.desks[c.id]?.tasks||[])
+ const manual=clients.flatMap(c=>tasksFor(c.id)
   .filter(t=>!t.done).map(t=>({...t,company:c.id,manual:true})));
- return [...due.slice(0,3),...manual.slice(0,2),...due.slice(3),...manual.slice(2)];
+ const follow=manual.filter(t=>t.logId).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+ const other=manual.filter(t=>!t.logId);
+ const urgent=follow.filter(t=>t.due&&t.due<=today);
+ const later=follow.filter(t=>!t.due||t.due>today);
+ return [...urgent,...due.slice(0,2),...later.slice(0,2),...other.slice(0,2),...due.slice(2),...later.slice(2),...other.slice(2)];
 }
 function contactCards(idle,due,days){
  const tasks=openTasks(due);
@@ -314,7 +331,7 @@ function contactCards(idle,due,days){
  ${firmMark(c.id)}<span>${esc(c.name)}</span><i aria-hidden="true" style="--age:${Math.min(100,age/90*100)}%"></i><small>마지막 교류 <b>${age}일 전</b></small></a>`));
  const work=section('해야 할 일',tasks.map(r=>`<div class="task-row">
  <button type="button" data-act="${r.manual?'finish-task':'toggle-done'}"  data-id="${esc(r.id||'')}" data-company="${esc(r.company)}" aria-label="${esc(name(r.company)+' '+r.title)} 완료"></button>
- <a href="#clients/${r.company}/activity${r.manual?'':'/'+encodeURIComponent(r.id)}"><span>${esc(name(r.company))}</span><b>${esc(r.title)}</b><small>${esc([r.manager,r.date&&(-days(r.date)+'일 경과')].filter(Boolean).join(' / '))}</small></a></div>`));
+ <a href="#clients/${r.company}/activity${r.manual?'':'/'+encodeURIComponent(r.id)}"><span>${esc(name(r.company))}</span><b>${esc(r.title)}</b><small>${esc([r.manager,r.logId?'후속 조치':'',r.due?taskDue(r.due):r.date&&(-days(r.date)+'일 경과')].filter(Boolean).join(' / '))}</small></a></div>`));
  return {work,outreach};
 }
 function matchMarks(matches){
@@ -484,8 +501,97 @@ function dailyBrief(){
  const due=eventOrder().filter(r=>!r.done&&r.date<today);
  return contactCards(idle,due,days);
 }
-function customerEvents(){
- const rows=ranked('').filter(x=>x.kind==='행사'&&!ended(x)&&!x.done&&x.points)
+function salesTopics(signals){
+ const eligible=signals.filter(x=>x.points>0&&(x.kind==='뉴스'||x.kind==='지표'&&!ended(x))&&window.salesAngle(x));
+ const news=eligible.filter(x=>x.kind==='뉴스').sort((a,b)=>b.date.localeCompare(a.date));
+ const calendar=eligible.filter(x=>x.kind==='지표');
+ const rows=[],questions=new Set(),chosen=new Set();
+ for(const x of [news[0],calendar[0],...eligible].filter(Boolean)){
+  const question=window.salesAngle(x)[1];
+  if(questions.has(question))continue;
+  // Only break a tie between equally relevant companies.
+  const match=x.matches.find(m=>m.points===x.points&&!chosen.has(m.id))||x.matches[0];
+  if(chosen.has(match.id)&&eligible.some(y=>!questions.has(window.salesAngle(y)[1])&&y.matches.some(m=>m.points===y.points&&!chosen.has(m.id))))continue;
+  questions.add(question);
+  chosen.add(match.id);
+  rows.push({x,match,question});
+  if(rows.length===3)break;
+ }
+ if(!rows.length)return '';
+ return panel('추천 상담 주제',`<div class="sales-topics">${rows.map(({x,match,question})=>{
+  return `<article>
+   <a href="#signals/${esc(match.id)}/${encodeURIComponent(x.id)}"><small>${esc(x.kind)}　${esc(md(x.date))}</small><strong>${esc(x.title)} ›</strong></a>
+   <p>${esc(question)}</p>
+   <div><a class="company-link" data-source-id="${esc(x.id)}" href="#clients/${esc(match.id)}">${firmMark(match.id)}${esc(name(match.id))}</a>
+    <small>${esc(match.reason)}</small></div>
+  </article>`;
+ }).join('')}</div>`,'<a href="#signals/all">영업 자료 찾기 ›</a>');
+}
+// Remember which upcoming meeting the user is actively preparing in this tab.
+const prepTarget=new Map();
+function materialPicker(source,company){
+ const item=source?ranked(company||'').find(x=>x.id===source):null;
+ if(source&&!item)return toast('자료를 찾을 수 없습니다.');
+ const matches=item?.matches.map(m=>m.id)||[];
+ const ids=item?[...new Set([company,...matches,...clients.map(c=>c.id)].filter(firm))]:[company];
+ const material=item?{
+  key:'signal:'+item.id,kind:item.kind,title:item.title,source:item.id,
+  note:[item.publisher,item.label].filter(Boolean).join(' / ')+
+   (item.summary&&item.summary!==item.title?'\n'+item.summary.slice(0,220)+(item.summary.length>220?'…':''):''),
+  question:item.kind==='행사'?'':item.question||window.salesAngle(item)?.[1]||''
+ }:fieldwork.capture($('.fw-scenario'));
+ if(!modal.open)lastFocus=document.activeElement;
+ modal.innerHTML=`<form class="material-picker">
+  <div class="panel-h"><h2 id="dialog-title">미팅 자료에 추가</h2>${button('닫기','close')}</div>
+  <div class="resource-summary"><strong>${esc(material.title)}</strong><small>${esc(material.note)}</small></div>
+  <label class="field">기업<select name="client" required>${ids.map(id=>option(id,name(id),company)).join('')}</select></label>
+  <label class="field">미팅<select name="meeting"></select></label>
+  <small role="status"></small>
+  <div class="actions"><button class="btn" name="next" value="stay">추가</button>
+  <button class="btn primary" name="next" value="open">추가하고 미팅 준비 열기</button></div>
+ </form>`;
+ const form=modal.querySelector('form'),{client,meeting}=form.elements;
+ const existing=()=>state.briefs[client.value]?.meetings?.[meeting.value]?.resources?.some(r=>r.key===material.key);
+ function sync(){
+  const added=existing();
+  form.querySelector('[role=status]').textContent=added?'이미 이 미팅에 추가한 자료입니다.':meeting.value==='draft'?'이 기업의 다음 미팅을 새로 등록하면 자동으로 연결됩니다.':'';
+  form.querySelector('[value=stay]').disabled=!!added;
+  form.querySelector('[value=open]').textContent=added?'미팅 준비 열기':'추가하고 미팅 준비 열기';
+ }
+ function options(){
+  const events=eventOrder().filter(r=>r.company===client.value&&r.kind==='미팅'&&!r.done&&r.date>=today);
+  meeting.innerHTML=events.map(r=>option('event:'+r.id,[r.date,r.time,r.title].filter(Boolean).join(' / '))).join('')+option('draft','새 미팅을 위한 초안');
+  const remembered=prepTarget.get(client.value);
+  if([...meeting.options].some(o=>o.value===remembered))meeting.value=remembered;
+  sync();
+ }
+ options();
+ client.onchange=options;
+ meeting.onchange=sync;
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const id=client.value,key=meeting.value;
+  if(!existing()){
+   const company=state.briefs[id]??={};
+   const prep=(company.meetings??={})[key]??={};
+   (prep.resources??=[]).push(material);
+   if(!save()){
+    prep.resources.pop();
+    form.querySelector('[role=status]').textContent='브라우저 저장 공간을 확인해 주세요.';
+    return;
+   }
+  }
+  prepTarget.set(id,key);
+  modal.close();
+  toast(name(id)+' 미팅 자료에 저장했습니다.');
+  if(e.submitter?.value==='open')location.hash='clients/'+id+'/meeting/'+(key==='draft'?'draft':encodeURIComponent(key.slice(6)));
+ };
+ if(!modal.open)modal.showModal();
+ modal.scrollTop=0;
+ client.focus();
+}
+function customerEvents(signals){
+ const rows=signals.filter(x=>x.kind==='행사'&&!ended(x)&&!x.done&&x.points)
   .map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong>${matchMarks(x.matches)}</a>`);
  return panel('고객 맞춤 행사',`<div class="client-events">${limitedRows(rows,'예정된 맞춤 행사가 없습니다.',5)}</div>`,'<a href="#signals/settings">추천 설정 ›</a>');
 }
@@ -553,14 +659,14 @@ function exposure(){
  ${flows.some(r=>r.net)?`<h3>월 결제액 원화 환산 영향</h3><article>${group(1,true)}${group(-1,true)}</article><small>월 수취액과 지급액의 차이 × 기간 환율 변동폭 / 헤지 전</small>`:''}</section>`;
 }
 function dashboard(){
- const {work,outreach}=dailyBrief();
+ const {work,outreach}=dailyBrief(),signals=ranked('');
  const areas={work:'업무 관리',sales:'영업 기회',market:'시장 동향'};
  const heading=id=>`<h2 tabindex="-1" class="flow-title" id="area-${id}">${areas[id]}</h2>`;
  return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
  <nav class="flow-links" aria-label="대시보드 바로가기">${Object.entries(areas).map(([id,label])=>`<button data-act="jump" aria-controls="area-${id}">${label}</button>`).join('')}</nav>
  <div class="desk-stack flow">
  ${heading('work')}${weekly()}<div class="flow-pair work-lists">${work}${alertFeed()}</div>
- ${heading('sales')}<div class="flow-pair">${outreach}${customerEvents()}</div>
+ ${heading('sales')}${salesTopics(signals)}<div class="flow-pair">${outreach}${customerEvents(signals)}</div>
  ${radar()}${exposure()}
  ${heading('market')}<div class="flow-pair">${economicCalendar()}<kit-wire></kit-wire></div>
  <section class="panel" id="rates">${rateChart()}</section></div>`;
@@ -907,7 +1013,7 @@ function review(c){
  return `<dl class="review-list">${Object.entries(reviewFields).map(([key,label])=>`<dt>${label}</dt><dd>${esc(plan[key]||'—')}</dd>`).join('')}</dl>`;
 }
 function context(c){
- const ctx={c,clients,state,completionButton,button,contactHistory,today,esc,save,render,toast,ranked,filingId:directory.find(d=>d.code===c.id)?.id};
+ const ctx={c,clients,state,prepTarget,completionButton,button,contactHistory,today,esc,save,render,toast,ranked,filingId:directory.find(d=>d.code===c.id)?.id};
  const h=state.hedges[c.id]||{};
  const plays=[];
  if(h.margin!=='충분')plays.push(h.margin?'증거금 부담을 먼저 점검하고 자금 한도를 확인하세요.':'증거금으로 쓸 수 있는 자금과 추가 납입 한도를 확인하세요.');
@@ -929,7 +1035,7 @@ function opportunity(c){
  const age=last?Math.round((Date.parse(today)-Date.parse(last.date))/86400000):0;
  const pending=eventOrder().filter(e=>e.company===c.id&&!e.done&&!topics.includes(e.kind));
  const urgent=pending.find(e=>e.date<=dt(today,3));
- const tasks=state.desks[c.id]?.tasks?.filter(t=>!t.done)||[];
+ const tasks=tasksFor(c.id).filter(t=>!t.done);
  const contact=urgent?[10,urgent.date<today?'기한 경과 '+urgent.title:md(urgent.date)+' '+urgent.title]:
   tasks.length?[8,'할 일 '+tasks.length+'건 / '+tasks[0].title]:
   [Math.min(7,age/7),last?'마지막 교류 '+age+'일 전':'접촉 기록 없음'];
@@ -1163,8 +1269,8 @@ function personEditor(id){
  modal.showModal();
 }
 function todos(overdue){
- const tasks=desk().tasks;
- const draw=t=>`<div class="mini-row"><label><input type="checkbox" data-todo="${t.id}" ${t.done?'checked':''}> ${esc(t.title)}</label>${button('삭제','drop-task','',t.id)}</div>`;
+ const tasks=tasksFor(clientId);
+ const draw=t=>`<div class="mini-row"><label><input type="checkbox" data-todo="${esc(t.id)}" ${t.done?'checked':''}> ${esc(t.title)}</label>${t.logId?`<small>후속 조치 ${esc(taskDue(t.due))}</small>${button('일지 편집','edit-log','',t.logId)}`:button('삭제','drop-task','',t.id)}</div>`;
  const done=tasks.filter(t=>t.done);
  return panel('해야 할 일',`<form hidden id="todo-form" class="mini-form"><input name="task" aria-label="할 일" maxlength="200" placeholder="할 일 입력" required><button class="btn">추가</button></form>`+
  tasks.filter(t=>!t.done).map(draw).join('')+overdue.map(eventRow).join('')+
@@ -1184,7 +1290,7 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('change',e=>{
  if(!e.target.matches('[data-todo]'))return;
- const item=desk().tasks.find(t=>t.id===e.target.dataset.todo);
+ const item=tasksFor(clientId).find(t=>t.id===e.target.dataset.todo);
  item.done=e.target.checked;
  if(!save())toast('저장 실패');
  render();
@@ -1223,6 +1329,7 @@ function clientsPage(){
   ${r.event?`<h3>${esc(r.event.title)}</h3>${r.event.assignees?`<small>참석자 ${esc(r.event.assignees)}</small>`:''}`:''}
   ${r.relation?`<h3>${esc(r.title)}</h3>`:''}
   ${r.automatic||r.relation&&r.note===r.title?'':recordBody(r)}
+  ${r.followTask?`<small class="log-task-status">후속 조치 ${r.followTask.done?'완료':esc(taskDue(r.followTask.due)||'진행 중')}</small>`:''}
   ${r.fixing?`<div class="fixing">${esc(fixingText(r.fixing,r.date))}</div>`:''}</div>
   <div class="actions">${r.event?.done&&['미팅','전화'].includes(r.event.kind)&&section==='activity'?completionButton(r.event):''}
   ${r.relation?historyEdit(r):r.automatic?button('일지 작성','meeting-result','',r.eventId):button('편집','edit-log','',r.id)}</div></div>`;
@@ -1284,7 +1391,7 @@ function clientsPage(){
   ${isV3()?'<button class="btn" popovertarget="recommend">추천 설정</button>':''}${preferences(clientId)}
   </div></div>`;
  }
- return `<div class="account">${header}<nav class="context-links" aria-label="기업 세부 메뉴">${menuLinks(profileTabs,route,section)}</nav>${({overview,activity,people:companyPeople,relations:()=>relationshipPage(clientId),news,hedge:()=>fieldwork.scenario(c.id)+Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx,gradePanel())})[section]()}</div>`;
+ return `<div class="account">${header}<nav class="context-links" aria-label="기업 세부 메뉴">${menuLinks(profileTabs,route,section)}</nav>${({overview,activity,people:companyPeople,relations:()=>relationshipPage(clientId),news,hedge:()=>fieldwork.scenario(c.id,location.hash.split('/')[3])+Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx,gradePanel())})[section]()}</div>`;
 }
 function evidence(item){
  const rows=item.matches.map(m=>`<p>${isV3()?firmMark(m.id):''}${profileLink(m.id)}  ${m.points.toFixed(1)}<br>${esc(m.why)}</p>`);
@@ -1307,8 +1414,7 @@ function salesNote(item){
 }
 function signalProspects(item){
  const firms=item.matches.filter(m=>m.points>0&&window.KIT_DART[m.id]).slice(0,3);
- if(!firms.length)return '';
- return `<div class="fw-prospects"><strong>관련 기업 공시</strong>${firms.map(m=>profileLink(m.id)).join('')}</div>`;
+ return `<div class="fw-prospects">${firms.length?'<strong>관련 기업 공시</strong>':''}${firms.map(m=>profileLink(m.id)).join('')}${button('미팅 자료에 추가','attach-source','',item.id)}</div>`;
 }
 function signalBody(){
  const hits=ranked(signalCompany).filter(x=>
@@ -1484,6 +1590,7 @@ function companyPeek(id,trigger){
  const details=active==='filings'&&filingMode==='favorites'&&favorites.size?'favorites':'overview';
  const full=trigger.getAttribute('href')||'';
  const more=full.startsWith('#clients/'+key+'/')?full:'';
+ const sourceId=trigger.dataset.sourceId||(active==='signals'&&trigger.closest('.wire-preview')?signalFocus:'');
  modal.innerHTML=`<article class="company-peek">
   <header>${key?firmMark(key):''}<div><h2 id="dialog-title">${esc((customer||filing).name)}</h2>
   <small>${esc([filing?.sector||customer?.sector,filing?.market,filing?.code].filter(Boolean).join(' / '))}</small></div>
@@ -1502,7 +1609,8 @@ function companyPeek(id,trigger){
    ${keywords(key).length?row('관심사',keywords(key).join(', ')):''}
   </dl>`:''}
   <div class="actions">
-   ${more?`<a class="btn" data-act="close" href="${esc(more)}">${more.includes('/strategy')?'영업 전략':more.includes('/relations')?'고객 알림':'일정과 이력'}</a>`:''}
+   ${key&&sourceId?`<button class="btn" data-act="attach-source" data-id="${esc(sourceId)}" data-company="${esc(key)}">미팅 자료에 추가</button>`:''}
+  ${more?`<a class="btn" data-act="close" href="${esc(more)}">${more.includes('/strategy')?'영업 전략':more.includes('/relations')?'고객 알림':'일정과 이력'}</a>`:''}
    ${filing?`<a class="btn" data-act="close" href="#filings/${details}/${filing.id}${full.startsWith('#filings/overview/')&&full.split('/')[3]?'/'+esc(full.split('/')[3]):''}">공시 보기</a>`:''}
    ${key?`<a class="btn primary" data-act="close" href="#clients/${esc(key)}">기업 프로필</a>`:''}
   </div></article>`;
@@ -1573,10 +1681,14 @@ function trackFixing(form,original){
 }
 function attachDraft(item){
  const meetings=state.briefs[item.company]?.meetings;
- if(!meetings?.draft)return;
+ if(item.kind!=='미팅'||!meetings?.draft)return;
  item.question=[meetings.draft.memo,item.question].filter(Boolean).join('\n');
- meetings['event:'+item.id]={checked:meetings.draft.checked||[]};
+ meetings['event:'+item.id]={checked:meetings.draft.checked||[],resources:meetings.draft.resources||[]};
  delete meetings.draft;
+ prepTarget.set(item.company,'event:'+item.id);
+ if(location.hash.startsWith('#clients/'+item.company+'/meeting')){
+  history.replaceState(null,'','#clients/'+item.company+'/meeting/'+encodeURIComponent(item.id));
+ }
 }
 function syncEventLinks(original,item){
   if(original&&original.company!==item.company){
@@ -1584,6 +1696,14 @@ function syncEventLinks(original,item){
    const k='event:'+item.id;
    const before=state.briefs[original.company]?.meetings;
    if(before?.[k]){
+    // A hedge comparison has an issuer-specific value and source.
+    const fx=before[k].resources?.filter(r=>r.params)||[];
+    if(fx.length){
+     const draft=before.draft??={};
+     const kept=draft.resources??=[];
+     for(const r of fx)if(!kept.some(item=>item.key===r.key))kept.push(r);
+     before[k].resources=before[k].resources.filter(r=>!r.params);
+    }
     const next=state.briefs[item.company]??={};
     (next.meetings??={})[k]=before[k];
     delete before[k];
@@ -1617,7 +1737,11 @@ function edit(type,id,event=null,finishing=false){
  ${!isEvent?`<div class="full journal-fields">
  ${field('상담 내용',area('discussion',x.discussion??x.note,'placeholder="논의한 내용과 고객 반응"'),true)}
  ${field('고객 요청',area('request',x.request,'placeholder="요청 자료와 확인 사항"'))}
- ${field('후속 조치',area('followUp',x.followUp,'placeholder="할 일과 기한"'))}</div>`:
+ ${field('후속 조치',area('followUp',x.followUp,'placeholder="예시) 만기 연장 비용 비교표 전달"'))}
+ <div class="full follow-control">
+  <label><input name="addTask" type="checkbox" ${x.followTask||!x.followUp?'checked':''}> 후속 조치를 해야 할 일에 추가</label>
+  <label>기한 ${input('due','date',x.followTask?.due,'min="2000-01-01" max="2100-12-31"')}</label>
+ </div></div>`:
  field('일정 메모 (선택)',area('note',x.note),true)}
  ${isEvent?field('미팅 질문 (선택)',area('question',x.question),true):''}
  ${isEvent?`<label class="full"><input name="done" type="checkbox" ${x.done?'checked':''}> ${completionLabel(x)}</label>`:event&&!finishing?`<label class="full"><input type="checkbox" name="complete" ${event.done||!original?'checked':''}> ${completionLabel(event)}</label>`:''}
@@ -1651,9 +1775,18 @@ function edit(type,id,event=null,finishing=false){
   modal.close();const ok=save();render();toast(ok?'방문 완료':'현재 화면에만 적용됩니다.');
  });
  if(!isEvent){
-  const {kind,discussion,request,followUp}=form.elements;
+  const {kind,discussion,request,followUp,addTask,due}=form.elements;
+  function syncFollow(){
+   const visible=kind.value==='미팅'&&!!followUp.value.trim();
+   form.querySelector('.follow-control').hidden=!visible;
+   due.disabled=!visible||!addTask.checked;
+   due.parentElement.hidden=due.disabled;
+  }
+  followUp.addEventListener('input',syncFollow);
+  addTask.addEventListener('change',syncFollow);
   function syncKind(){
    const meeting=kind.value==='미팅';
+   syncFollow();
    discussion.parentElement.firstChild.textContent=meeting?'상담 내용':'기록 내용';
    discussion.placeholder=meeting?'논의한 내용과 고객 반응':'';
    for(const input of [request,followUp])input.parentElement.hidden=!meeting&&!input.value;
@@ -1690,7 +1823,15 @@ function edit(type,id,event=null,finishing=false){
    delete data.complete;
   }
   const item={...original,...data,id:original?.id||(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2))};
-  if(!isEvent)item.loggedAt=original?.loggedAt||Date.now();
+  if(!isEvent){
+   item.loggedAt=original?.loggedAt||Date.now();
+   if(item.addTask&&item.kind==='미팅'&&item.followUp){
+    item.followTask={id:'journal-'+item.id,logId:item.id,title:item.followUp,due:item.due||'',
+     done:!!original?.followTask?.done&&original.followUp===item.followUp};
+   }else delete item.followTask;
+   delete item.due;
+   delete item.addTask;
+  }
   if(isEvent&&!item.done)delete item.completedOn;
   if(isEvent&&item.kind==='미팅'&&item.done&&!original?.done)return finishMeeting(item);
   if(isEvent)syncEventLinks(original,item);
@@ -1699,12 +1840,17 @@ function edit(type,id,event=null,finishing=false){
   if(active==='clients'&&item.company!==clientId){clientId=item.company;history.replaceState(null,'','#clients/'+clientId)}
 
   if(isEvent&&active==='calendar'){selected=item.date;month=item.date.slice(0,7)}
-  modal.close();const ok=save();render();toast(ok?(!isEvent&&!data.fixing?'환율 없이 기록을 저장했습니다.':'저장했어요.'):'현재 화면에만 반영했어요. 브라우저 저장은 차단돼 있어요.');
+  modal.close();const ok=save();render();toast(ok?(item.followTask?'일지와 해야 할 일을 저장했습니다.':!isEvent&&!data.fixing?'환율 없이 기록을 저장했습니다.':'저장했어요.'):'현재 화면에만 반영했어요. 브라우저 저장은 차단돼 있어요.');
  });
  modal.querySelector('[data-act=delete]')?.addEventListener('click',()=>{
   const linkedLog=isEvent&&state.logs.some(l=>l.eventId===id);
-  if(!window.confirm(linkedLog?'일정과 연결된 상담 기록을 함께 삭제할까요?':'이 기록을 이 브라우저에서 삭제할까요?'))return;
+  const hasResources=isEvent&&state.briefs[original.company]?.meetings?.['event:'+id]?.resources?.length;
+  if(!window.confirm(original?.followTask?'이 일지와 연결된 할 일을 함께 삭제할까요?':linkedLog||hasResources?'일정과 연결된 상담 기록, 준비 자료와 후속 할 일도 함께 삭제할까요?':'이 기록을 이 브라우저에서 삭제할까요?'))return;
   if(linkedLog)state.logs=state.logs.filter(l=>l.eventId!==id);
+  if(isEvent){
+   const meetings=state.briefs[original.company]?.meetings;
+   if(meetings)delete meetings['event:'+id];
+  }
   state[key]=state[key].filter(r=>r.id!==id);modal.close();const ok=save();render();toast(ok?'삭제했어요.':'현재 화면에서만 삭제했어요. 브라우저 저장은 차단돼 있어요.');
  });
 }
@@ -1718,6 +1864,8 @@ document.addEventListener('click',e=>{
   title.scrollIntoView({block:'start'});
   return;
  }
+ if(act==='attach-source')return materialPicker(id,b.dataset.company||signalCompany);
+ if(act==='attach-case')return materialPicker('',clientId);
  if(act==='person')return personEditor(id);
  if(act==='edit-todos'){
   const form=$('#todo-form');
@@ -1770,7 +1918,7 @@ document.addEventListener('click',e=>{
   field.focus();
  }
  if(act==='finish-task'){
-  const task=state.desks[b.dataset.company]?.tasks.find(t=>t.id===id);
+  const task=tasksFor(b.dataset.company).find(t=>t.id===id);
   if(!task)return;
   task.done=true;
   if(!save()){task.done=false;toast('저장 실패');return}
