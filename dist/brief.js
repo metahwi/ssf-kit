@@ -46,8 +46,7 @@
    ['헤지 비율',has(profile.ratio)?esc(profile.ratio)+'%':'미확인'],
    ['거래 수단',esc(profile.method)||'미확인']];
   const hedge=card('외화 거래 현황',`<dl>${specs.map(([label,value])=>`<dt>${label}</dt><dd>${value}</dd>`).join('')}</dl>`,'hedge','환헤지 프로필');
-  const nextStep=state.pipeline?.[c.id]?.next;
-  const strategy=card('영업 전략',(nextStep?row('다음 상담 계획',esc(nextStep)):'')+rows(plays,p=>`<p class="kb-line">${esc(p)}</p>`,'확인된 고객 정보를 먼저 기록하세요.'),'strategy','수정');
+  const strategy=card('영업 전략',ctx.planSummary(c.id)+rows(plays,p=>`<p class="kb-line">${esc(p)}</p>`,'확인된 고객 정보를 먼저 기록하세요.'),'strategy','수정');
   const title=transfer?'인수인계':'미팅 준비';
   const header=`<div class="kb-head"><div><h2>${title}</h2></div>
    <div class="actions">${transfer?'':'<small role="status"></small>'}<button class="btn primary" type="button" data-brief-print>인쇄 / PDF 저장</button></div></div>`;
@@ -59,7 +58,7 @@
     <div class="actions"><small role="status">${draft?'초안 불러옴':'작성 중인 초안은 자동 저장됩니다.'}</small><button type="button" class="btn primary" data-note-save ${draft.trim()?'':'disabled'}>메모 저장</button></div></div>`;
    const history=(saved.handoffNotes||[]).map(entry=>handoffRow(ctx,entry)).join('')+
     (note.trim()?handoffRow(ctx,{text:note},saved.handoverAt):'');
-   body=`<div class="handoff-layout">${card('인수인계 메모',editor+'<div class="handoff-history">'+history+'</div>')}${transfer}</div>`;
+   body=ctx.planSummary(c.id,true)+`<div class="handoff-layout">${card('인수인계 메모',editor+'<div class="handoff-history">'+history+'</div>')}${transfer}</div>`;
   }else{
    const select=events.length>1||draft||explicitDraft?`<select aria-label="준비할 일정" data-brief-event>
     ${draft||explicitDraft?`<option value="draft" ${!selected?'selected':''}>새 미팅을 위한 초안</option>`:''}
@@ -83,7 +82,7 @@
    const sources=new Map(prep.resources?.some(r=>r.source)?ctx.ranked(c.id).map(x=>[x.id,x]):[]);
    const resources=(prep.resources||[]).map((r,i)=>{
     const item=sources.get(r.source);
-    const href=r.params?base+'/hedge/'+encodeURIComponent(r.params):
+    const href=r.filing?.startsWith('#filings/')?esc(r.filing):r.params?base+'/hedge/'+encodeURIComponent(r.params):
      item?'#signals/'+(item.points?c.id:'all')+'/'+encodeURIComponent(r.source):'';
     return `<article class="meeting-resource">
      <div><small>${esc(r.kind)}</small><button type="button" data-unpin="${i}" aria-label="${esc(r.title)} 자료 제외">제외</button></div>

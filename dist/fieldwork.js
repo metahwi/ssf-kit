@@ -57,10 +57,9 @@ window.KitFieldwork = (() => {
  }
  function calculate(code,ratio,mode,currency='USD'){
   const data=inputs[code];
-  const euro=currency==='EUR';
-  const quote=d=>prices[d].KRW/(euro?prices[d].EUR:1);
+  const quote=d=>prices[d].KRW*(currency==='JPY'?100:1)/(currency==='USD'?1:prices[d][currency]);
   return data.rows.map(point=>{
-   const row=euro?{...point,value:point.eur}:point;
+   const row=currency==='USD'?point:{...point,value:point[currency.toLowerCase()]};
    if(!Number.isFinite(row.value))return {...row,missing:true};
    const match=row.url.match(/rcpNo=(\d{4})(\d{2})(\d{2})/);
    const report=match.slice(1).join('-');
@@ -100,9 +99,9 @@ window.KitFieldwork = (() => {
     <span>${signed(r.before)}</span><span>${signed(r.after)}</span>
     <b>${signed(r.diff)}</b>
     <div class="fw-bars" aria-hidden="true">${bar(r.before)}${bar(r.after)}</div>
-    <small>${historic?r.start+' ~ '+r.end+' / '+number(r.a)+'원 → '+number(r.b)+'원':'동일 변동률 적용'}</small></div>`).join('')}</div>
+    <small>${historic?r.start+' ~ '+r.end+' / '+(currency==='JPY'?'100엔당 ':'')+number(r.a)+'원 → '+number(r.b)+'원':'동일 변동률 적용'}</small></div>`).join('')}</div>
    <details><summary>계산 근거와 공시 원문</summary>
-    <p>${data.usd?currency+'/KRW':'전체 외화'} 기준 / ${data.basis}. ${historic?'각 보고서 접수일 다음 첫 고시일부터 '+mode+'개 고시일이 지난 시점까지의 변동률을 사용했습니다. 정정본은 해당 접수일을 적용합니다.':'각 연도 말에 동일한 환율 충격을 적용했습니다. 실제 환율 경로와 다릅니다.'}</p>
+    <p>${data.usd?(currency==='JPY'?'100 JPY':currency)+'/KRW':'전체 외화'} 기준 / ${data.basis}. ${historic?'각 보고서 접수일 다음 첫 고시일부터 '+mode+'개 고시일이 지난 시점까지의 변동률을 사용했습니다. 정정본은 해당 접수일을 적용합니다.':'각 연도 말에 동일한 환율 충격을 적용했습니다. 실제 환율 경로와 다릅니다.'}</p>
     ${rows.map(r=>`<p>${source(r.url,r.year+'년')} (${r.report} 접수) / ${r.shock?r.shock+'% 상승 시 영향':'순자산'} ${signed(r.value)}억 원</p>`).join('')}
     <p>${data.rows[0].shock?'공시 손익 영향액 × 적용 변동률 ÷ 공시 변동률':'원화 환산 순자산 × 적용 변동률'}로 비교 전 손익을 구합니다. 헤지 후 손익은 이 금액에 미헤지 비중을 곱합니다. 음수는 손실, 양수는 이익입니다.</p>
     <p>결산일 노출이 유지되고 선택 비중만큼 환율 효과가 정확히 상쇄된다고 가정합니다. 선물환 포인트, 수수료, 자금 비용, 결제 시차와 비선형 효과는 제외했습니다. 각 구간은 독립적이며 연간 누적 손익과 다릅니다.</p>
@@ -130,13 +129,13 @@ window.KitFieldwork = (() => {
   const periods={...(data.usd?{'63':'공시 후 63일 (고시일 기준)','126':'공시 후 126일 (고시일 기준)'}:{}),down:'5% 하락 가정',up:'5% 상승 가정'};
   const mode=Object.hasOwn(periods,period)?period:Object.keys(periods)[0];
   const ratio=/^(100|[1-9]0|0)$/.test(pct)?Number(pct):50;
-  const hasEuro=data.rows.every(row=>Number.isFinite(row.eur));
-  const currency=hasEuro&&unit==='EUR'?'EUR':'USD';
+  const choices=window.KitInsights.units(code);
+  const currency=data.usd&&choices.includes(unit)?unit:'USD';
   return `<section class="panel fw fw-scenario" data-case="${code}">
    <div class="fw-context"><h2>3개년 가상 헤지 비교</h2><a href="${sectorLink(code)}">동종 업계 사례 ›</a></div>
-   <p class="fw-muted">${data.usd?'2023~2025년 결산 공시 기준 / '+(hasEuro?'':'USD / ')+data.basis:'전체 외화 민감도만 사용해 동일한 환율 충격을 비교합니다. 개별 통화로 환산하지 않습니다.'}</p>
+   <p class="fw-muted">${data.usd?'2023~2025년 결산 공시 기준 / '+(choices.length>1?'':'USD / ')+data.basis:'전체 외화 민감도만 사용해 동일한 환율 충격을 비교합니다. 개별 통화로 환산하지 않습니다.'}</p>
    <div class="fw-controls">
-    ${hasEuro?`<label>거래 통화 <select name="currency"><option value="USD">USD</option><option value="EUR" ${currency==='EUR'?'selected':''}>EUR</option></select></label>`:''}
+    ${choices.length>1?`<label>거래 통화 <select name="currency">${choices.map(k=>`<option value="${k}" ${currency===k?'selected':''}>${k}</option>`).join('')}</select></label>`:''}
     <label>비교 구간 <select name="period">${Object.entries(periods).map(([k,v])=>`<option value="${k}" ${k===mode?'selected':''}>${v}</option>`).join('')}</select></label>
     <label>가상 헤지 비율 <select name="ratio">${[0,10,20,30,40,50,60,70,80,90,100].map(n=>`<option value="${n}" ${n===ratio?'selected':''}>${n}%</option>`).join('')}</select></label>
     <button class="btn" data-act="attach-case" type="button">미팅 자료에 추가</button></div>

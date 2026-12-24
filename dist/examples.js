@@ -275,3 +275,22 @@ window.profileFollowups=(s,today,dt)=>{
  }
  s.profileFollowupsV2=true;
 };
+
+// Enrich untouched demo accounts once. Never write sales assumptions into personal plans.
+window.seedPlans=(s,today,dt)=>{
+ if(s.planExamples)return;
+ s.planExamples=true;
+ for(const [id,stage,owner,next,days] of [
+  ['011070',3,'서지훈','북미 고객 검수 전후로 나눈 만기별 견적 전달',1],
+  ['003230',1,'윤지수','다음 분기 밀 구매일과 달러 입금일 대조',4],
+  ['051910',4,'오현우','납사 송금액 중 예산 환율을 넘는 구간 확인',2],
+  ['035900',6,'윤지수','공연 회차 확정 후 엔화 지급 일정 재확인',null]
+ ]){
+  const plan=s.pipeline[id];
+  if(!plan||plan.stage!==2||Object.keys(plan).some(k=>!['stage','materials'].includes(k)))continue;
+  const reason=s.logs.find(l=>l.id==='outreach-'+id)?.note;
+  if(!reason)continue;
+  Object.assign(plan,{owner,stage,reason,next,updated:today,
+   action:days?{id:'action-'+id,planned:true,title:next,due:dt(today,days),done:false}:null});
+ }
+};

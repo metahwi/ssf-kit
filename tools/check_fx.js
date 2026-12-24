@@ -2,14 +2,31 @@
 const assert = require('node:assert/strict');
 global.window = global;
 global.document = {addEventListener() {}};
-for (const file of ['annual','dart-data','history-fx','fx-basis','fieldwork']) require('../dist/'+file+'.js');
+for (const file of ['annual','dart-data','history-fx','fx-basis','insights','fieldwork']) require('../dist/'+file+'.js');
 const {calculate,profile,scenario,peers} = KitFieldwork;
 const close = (n, expected) => assert.ok(Math.abs(n-expected)<0.005, n+' differs from '+expected);
 assert.equal(Object.keys(KIT_FX_BASIS).length,25);
 assert.equal(KIT_ANNUAL.length,25);
 assert.equal(new Set(KIT_ANNUAL.map(c=>c.sector)).size,9);
 assert.doesNotMatch(peers(KIT_ANNUAL),/undefined|NaN/);
+for(const [unit,count] of Object.entries({USD:23,EUR:13,JPY:13,ALL:2})){
+ assert.equal(KIT_ANNUAL.filter(({code})=>KitInsights.passes(code,unit)).length,count);
+}
+assert.ok(KitInsights.searchIndex('068270').includes('이호섭'));
+assert.equal(KitInsights.impact('196170','USD'),null);
+assert.ok(KitInsights.flipped('068270','JPY'));
+close(KitInsights.impact('068270','EUR',-5)[2].impact,-1374.99);
+close(calculate('068270',50,'63','JPY')[2].a,935.63);
 for(const {code} of KIT_ANNUAL) {
+ for(const k of KitInsights.units(code)){
+  const markup=KitInsights.overview(code,k,-5);
+  assert.doesNotMatch(markup,/undefined|NaN/);
+  const stress=calculate(code,50,'down',k==='ALL'?'USD':k);
+  KitInsights.impact(code,k,-5).forEach((row,i)=>{
+   close(row.impact,stress[i].before);
+   close(row.impact,-KitInsights.impact(code,k,5)[i].impact);
+  });
+ }
  const data=KIT_FX_BASIS[code];
  assert.equal(data.usd,!['122870','196170'].includes(code));
  assert.deepEqual(data.rows.map(r=>r.year),[2023,2024,2025]);
@@ -19,7 +36,7 @@ for(const {code} of KIT_ANNUAL) {
   assert.match(r.url,/^report\/viewer.do\?rcpNo=\d{14}&dcmNo=/);
   assert.ok(KIT_DART[code].series[0].points.find(p=>p.url.includes(r.url.match(/rcpNo=\d+/)[0])));
  }
- for(const currency of code==='068270'?['EUR','USD']:['USD']){
+ for(const currency of data.usd?KitInsights.units(code):['USD']){
   for(const period of ['63','126','up','down']){
    for(const pct of [0,50,100]) {
     const rows=calculate(code,pct,period,currency);

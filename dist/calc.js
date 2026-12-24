@@ -76,12 +76,26 @@
     ${metric('통화선물 비용 반영',won(total(v.end)-side*cost))}
     </div><small>동일 헤지 금액 ${number(quantity)} USD / 은행 제시 환율 기준 / 수수료 ${won(fees)} / 롤오버 추가 비용 ${won(cost-fees)}</small>`;
  }
- function simulator(v,ctx){
+ function position(v){
    const receive=v.side==='receive',side=receive?1:-1;
    const contracts=Math.floor(Math.round(v.amount*100)*Math.round(v.ratio*100)/(lot*1e6));
    const quantity=contracts*lot;
    const pnl=rate=>(v.entry-rate)*quantity*side;
    const total=rate=>v.amount*rate+side*pnl(rate);
+   return {receive,side,contracts,quantity,pnl,total};
+ }
+ function capture(form){
+   if(!form.reportValidity())return null;
+   const v=values(form);
+   const {receive,contracts,pnl,total}=position(v);
+   return {kind:'미국달러선물 모의 계산',key:'sim:'+JSON.stringify(v),simulator:true,
+    title:`${v.date} / ${number(v.amount)} USD ${receive?'수취':'지급'} / 목표 헤지 ${v.ratio}%`,
+    note:`진입 ${number(v.entry)}원 → 만기 ${number(v.end)}원 / ${receive?'매도':'매수'} ${number(contracts)}계약
+선물 손익 ${signed(pnl(v.end))} / ${receive?'수취':'지급'} 금액 ${won(v.amount*v.end)} → ${won(total(v.end))}
+거래 비용 차감 전 / 자료 추가 시점의 가정`};
+ }
+ function simulator(v,ctx){
+   const {receive,side,contracts,quantity,pnl,total}=position(v);
    const deposit=quantity*v.entry*v.margin/100;
    const dayGap=Math.round((Date.parse(v.date)-Date.parse(ctx.today))/864e5);
    const middle=dayGap>=2;
@@ -132,7 +146,7 @@
     ${sim&&document.documentElement.dataset.palette==='sf26v3'?`<details class="costs"><summary>은행 견적과 거래 비용 설정</summary><div class="calc-fields">
     <label>은행 선물환율 (원)<input name="bank" type="number" min="1" max="10000" step="0.01" placeholder="제시 환율" value="${ctx.esc(v.bank||'')}"></label>
     ${[['commission','계약당 편도 수수료 (원)',0,100000,1,1550],['exit','청산 수수료',[['0','진입만'],['1','진입과 청산']],null,null,'0'],['rollCount','롤오버 횟수',0,60,1,0],['rollCost','계약당 회당 추가 비용 (원)',0,1e8,1,0]].map(f=>field(f,{[f[0]]:v[f[0]]??f[5]},ctx)).join('')}</div></details>`:''}
-    <div class="calc-actions"><small>${saved?'저장한 가정':source}</small><button type="button" class="btn" data-calc-reset>${usdProfile(ctx)?'프로필 불러오기':'기본값 불러오기'}</button><button class="btn primary" type="submit">가정 저장</button></div>
+    <div class="calc-actions"><small>${saved?'저장한 가정':source}</small><button type="button" class="btn" data-calc-reset>${usdProfile(ctx)?'프로필 불러오기':'기본값 불러오기'}</button>${sim?'<button type="button" class="btn" data-act="attach-sim">미팅 자료에 추가</button>':''}<button class="btn primary" type="submit">가정 저장</button></div>
     <div class="calc-output">${output(key,v,ctx)}</div>
    </form>`;
  }
@@ -163,5 +177,5 @@
    form.querySelector('.calc-actions small').textContent=ok?'저장한 가정':'현재 화면만 반영';
    ctx.toast(ok?'계산 가정을 저장했습니다.':'브라우저 저장이 차단되었습니다.');
  });
- window.Calc={revenue:ctx=>view(ctx,'revenue'),simulator:ctx=>view(ctx,'simulator')};
+ window.Calc={capture,revenue:ctx=>view(ctx,'revenue'),simulator:ctx=>view(ctx,'simulator')};
 })();
