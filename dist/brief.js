@@ -70,7 +70,8 @@
     ${selected?`<div class="actions">${ctx.button('편집','edit-event','',selected.id)}${ctx.completionButton(selected)}</div>`:''}</div>`;
    const past=events.filter(r=>r!==selected&&(r.done||r.date<today)&&(!selected||r.date<=selected.date)).reverse()
     .flatMap(r=>(r.question||'').split(/\n/).map(q=>({date:r.date,q:q.trim()}))).filter(x=>x.q).slice(0,5);
-   const suggestion=window.KIT_DART[c.id]?.question;
+   const latest=window.KitEnt.fact(c.id);
+   const suggestion=latest?.question||window.KIT_DART[c.id]?.question;
    const ask=q=>`<p>${esc(q)}</p><button class="btn" type="button" data-use-question="${esc(q)}">질문에 추가</button>`;
    const checklist=card('이번 상담에서 확인할 내용',
     field('','memo',selected?selected.question:prep.memo,'질문을 한 줄씩 입력하세요')+
@@ -91,10 +92,10 @@
      ${r.question&&r.question!==suggestion?ask(r.question):''}
     </article>`;
    }).join('');
-   const disclosure=window.KIT_DART[c.id];
+   const disclosure=latest||window.KIT_DART[c.id];
    const overview=disclosure?`<details class="brief-disclosure">
     <summary>재무 담당 임원과 거래은행</summary>
-    <small>2025년 사업보고서</small>
+    <small>${latest?window.KitEnt.label:'2025년 사업보고서'}</small>
     ${[['재무 담당',disclosure.person],['금융기관 약정',disclosure.bank],['파생상품 상대방',disclosure.partner]].map(([k,list])=>row(k,list?.length?list.map(pair=>esc(pair.join(' / '))).join('<br>'):'미확인')).join('')}
     <p>${esc(disclosure.policy)}</p>
     <div class="resource-links"><a href="${base}">기업 개요 ›</a><a href="${window.KitFieldwork.sectorLink(c.id)}">${esc(c.sector)} 헤지 사례 ›</a></div>

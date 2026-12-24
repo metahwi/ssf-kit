@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 global.window = global;
 global.document = {addEventListener() {}};
-for (const file of ['annual','dart-data','history-fx','fx-basis','insights','fieldwork']) require('../dist/'+file+'.js');
+for (const file of ['annual','dart-data','history-fx','fx-basis','ent-data','ent','insights','fieldwork']) require('../dist/'+file+'.js');
 const {calculate,profile,scenario,peers} = KitFieldwork;
 const close = (n, expected) => assert.ok(Math.abs(n-expected)<0.005, n+' differs from '+expected);
 assert.equal(Object.keys(KIT_FX_BASIS).length,25);
@@ -69,3 +69,32 @@ assert.ok(saved.includes('-412.50'));
 assert.equal(scenario('068270','invalid-nope-103'),scenario('068270'));
 assert.equal(scenario('196170','EUR-126-50'),scenario('196170'));
 console.log('25 issuers / 75 DART reports / 9 industries / scenario checks passed');
+
+// 2026.09 consolidated notes. Spot-check signs, quarterly reversals and KRW scaling.
+for (const [code,doc,quarter,ytd] of [
+ ['352820','20261116001746',-146363349000,-66985499000],
+ ['122870','20261116000477',-3049967236,395458134],
+ ['041510','20261113001370',-29806591000,-13900581000],
+ ['035900','20261113001566',-11625931000,-5156488000]
+]){
+ const data=KIT_ENT_DATA[code];
+ for(const k of 'ibrps')assert.ok(data.links[k].startsWith('report/viewer.do?rcpNo='+doc+'&'));
+ assert.equal(KitEnt.figures(code,0).total,quarter);
+ assert.equal(KitEnt.figures(code,1).total,ytd);
+ for(let i=0;i<4;i++){
+  const a=KitEnt.figures(code,i);
+  assert.ok(data.rows[i].every(Number.isSafeInteger));
+  assert.ok(a.sales>0);
+  close(a.x+a.y,100*a.total/a.sales);
+  assert.doesNotMatch(KitEnt.profile(code,i),/NaN|undefined/);
+  assert.ok(KitEnt.capture(code,i).filing.endsWith('/'+code+'/p'+i));
+ }
+}
+assert.match(KitInsights.searchIndex('122870'),/김수경/);
+assert.match(KitInsights.searchIndex('352820'),/도쿄지점/);
+for(const year of [2023,2024,2025])for(const unit of ['USD','JPY']){
+ const html=KitEnt.stressRows(KitEnt.order,year,-5,100,unit);
+ assert.doesNotMatch(html,/NaN|undefined|-0\.00</);
+ assert.match(html,/전체 외화 \/ 세전손익/);
+}
+console.log('Entertainment filings / 4 issuers / 16 periods and FX scenarios passed');

@@ -24,7 +24,8 @@ window.KitInsights=(()=>{
  const searchIndex=code=>{
   const d=facts[code];
   if(!d)return '';
-  return [d.person,d.bank,d.partner,d.policy,d.deal,units(code)].flat(Infinity).join(' ').replace(/통화선도/g,'통화선도 선물환');
+  const latest=window.KitEnt.fact(code);
+  return [latest?.person,latest?.bank,latest?.policy,d.person,d.bank,d.partner,d.policy,d.deal,units(code)].flat(Infinity).join(' ').replace(/통화선도/g,'통화선도 선물환');
  };
  function flipped(code,k){
   const rows=impact(code,k);
@@ -65,8 +66,9 @@ window.KitInsights=(()=>{
   if(!d)return '';
   const choices=units(code),k=choices.includes(unit)?unit:choices[0];
   const col=(title,items,ref)=>`<div><small>${url(d.links[ref],title)}</small>${items?.length?items.map(([person,role])=>`<b>${person}</b><span>${role||''}</span>`).join(''):'<span>미확인</span>'}</div>`;
-  return `<section class="panel ins" data-ins="${code}"><div class="ins-title"><h2>환위험과 거래 현황</h2><div>${selectUnit(choices,k)}${moves(move)}</div></div>
+  return `<section class="panel ins" data-ins="${code}"><div class="ins-title"><h2>${window.KitEnt.fact(code)?'2023~2025년 결산 환율 민감도':'환위험과 거래 현황'}</h2><div>${selectUnit(choices,k)}${moves(move)}</div></div>
   ${annualChart(code,k,move)}
+  ${window.KitEnt.fact(code)?'<small>2025년 말 사업보고서 기준 / 분기 공시와 기준일이 다릅니다.</small>':''}
   <div class="ins-facts">${col('재무 담당 임원',d.person,'p')}${col('금융기관 약정',d.bank,'b')}${col('파생상품 상대방',d.partner,'r')}</div>
   <p><b>환위험 관리</b>　${d.policy}</p><small>2025년 사업보고서 기준입니다. 금융기관 약정만으로 파생상품 거래처를 확인할 수 없습니다.</small>
   ${actions(code,k,move)}</section>`;

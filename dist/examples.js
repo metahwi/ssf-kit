@@ -294,3 +294,50 @@ window.seedPlans=(s,today,dt)=>{
    action:days?{id:'action-'+id,planned:true,title:next,due:dt(today,days),done:false}:null});
  }
 };
+
+// Only used in the demo workspace. These scenarios are independent of filing data.
+window.seedEntertainment=(s,today,dt,weekStart)=>{
+ if(s.entWalkthrough)return;
+ const day=n=>dt(today,n);
+ for(const id of ['352820','122870']){
+  const hybe=id==='352820',pick=(a,b)=>hybe?a:b;
+  const prefix='ent-'+id+'-',manager=pick('윤지수','서지훈');
+  const add=(rows,key,row)=>rows.push({company:id,id:prefix+key,kitSample:true,...row});
+  const update=(bucket,row)=>bucket[id]={...row,...bucket[id]};
+  const detail=KitEnt.fact(id);
+  const d=s.desks[id]??={};
+  d.owners??=[];d.tasks??=[];d.people??=[];
+  if(!d.owners.length)d.owners.push({staff:manager,date:day(-42),grade:'A'});
+  const contacts=hybe?
+   [['박민서','자금팀','차장','엔화 지급과 공연별 입금 일정 취합']]:
+   [['한서진','자금팀','차장','일본 법인 자금표와 상환일 확인'],['이현수','해외공연팀','과장','공연 정산서의 수수료와 환불 확정일 확인']];
+  contacts.forEach(([person,team,role,note],i)=>{
+   const p={person,team,role,memo:note,contact:'010-0000-'+pick('3528','122'+i)};
+   if(!d.people.some(x=>x.person===person))add(d.people,'person'+i,{...p,history:[{...p,date:day(-34)}]});
+  });
+  const title=pick('일본 투어 정산 지연과 대관료 지급 검토','일본 법인 엔화 상환과 정산금 회수 검토');
+  const issue=pick('정산이 2주 늦어질 때 기존 만기를 유지할 수 있는지 확인','일본 법인 차입과 공연 정산금의 귀속 법인이 같은지 확인');
+  const materials=pick('공연별 엔화 지급 일정과 2주 지연 시 잔액 비교표','상환일 기준 엔화 잔액표와 정산 지연 시 부족액 비교표');
+  const note=pick('일본 공연 입금일에 맞춰 대관료를 상계하면 선지급 기간이 빠진다. 잔액표를 공연일이 아닌 실제 입출금일로 다시 작성할 것.',
+   '공시의 엔화 대출 실행액은 전체 잔액이다. 이번 달 상환액은 별도로 요청하고, 현지 비용을 제외한 정산금과 같은 계좌에서 상계되는지 확인할 것.');
+  const discussion=pick('대관료는 공연 전에 지급하고 티켓 매출은 공연 뒤에 정산한다. MD 정산은 반품이 끝날 때까지 별도로 관리하기로 했다.',
+   '공연별 정산서에 현지 수수료와 환불액이 뒤늦게 반영된다. 정산 예정액과 은행 입금액의 차이를 먼저 맞춰 보기로 했다.');
+  s.interests[id]??='엔화, 일본, 공연, 해외 정산, 스포츠';
+  update(s.pipeline,{stage:1,reason:note,next:issue,owner:manager,materials,process:'정산팀 일정 확인 후 자금팀과 만기 검토',strategy:detail.check});
+  update(s.hedges,{currency:'JPY',inflow:hybe?180000000:85000000,outflow:hybe?60000000:100000000,
+   cycle:'월별 정산 후',variability:'높음',source:'시연용 가정 / 공시 잔액과 별도',confirmed:day(-6)});
+  update(s.briefs,{promises:materials+' 전달',issues:issue,handover:note+' '+detail.check});
+  add(s.logs,'note',{date:day(-3),kind:'내부 메모',note});
+  add(s.events,'past',{kind:'미팅',manager,date:day(-6),completedOn:day(-6),time:'14:00',done:true,title:pick('공연장 비용 선지급 검토','일본 공연 정산 내역 검토'),question:detail.question});
+  add(s.logs,'log',{kind:'미팅',date:day(-6),eventId:prefix+'past',owner:contacts[0][1],discussion,request:materials,followUp:issue,note:discussion+' '+issue});
+  add(d.tasks,'task',{title:pick('엔화 잔액표에 대관료 선지급일 반영','일본 법인 상환 예정표 요청'),done:false});
+  const next=hybe?day(4):[dt(weekStart,1),dt(weekStart,3),dt(weekStart,4)].find(x=>x>=today)||today;
+  add(s.events,'next',{kind:'미팅',date:next,time:pick('11:00','16:00'),manager,done:false,title,note:materials,question:detail.question});
+  add(s.events,'follow',{kind:'전화',date:day(8),time:'10:00',manager,done:false,title:issue,note:detail.check});
+  add(s.relations,'check',{title:pick('투어 정산 일정 재확인','일본 법인 상환일 확인'),date:day(hybe?6:4),lead:7,owner:manager,memo:note,annual:false,history:[]});
+  const sourceId='event-idea-'+id;
+  if(!s.relations.some(x=>x.company===id&&x.sourceId===sourceId))
+   add(s.relations,'forum',{title:pick('일본 돔 경기장 운영 설명회','프로야구 해외 팬 마케팅 포럼'),sourceId,date:dt(s.ideaStart,hybe?28:16),lead:7,owner:manager,memo:materials,annual:false,history:[]});
+ }
+ s.entWalkthrough=true;
+};

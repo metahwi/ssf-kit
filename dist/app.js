@@ -1,6 +1,6 @@
 (function kitApp(){
 'use strict';
-const fieldwork=window.KitFieldwork,insights=window.KitInsights;
+const fieldwork=window.KitFieldwork,insights=window.KitInsights,ent=window.KitEnt;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=(d=new Date())=>d.toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
@@ -782,7 +782,9 @@ function peerView(){
  if(peerMode==='impact')return insights.matrix(window.KIT_ANNUAL.filter(matchesFirm),reportUnitCode,reportMove,impactMode);
  if(peerMode==='strategy'){
   const rows=window.KIT_ANNUAL.filter(matchesFirm);
-  return rows.length?fieldwork.peers(rows):empty('검색 조건에 맞는 기업이 없습니다.');
+  const focused=sector==='엔터테인먼트'||rows.length&&rows.every(c=>ent.fact(c.code));
+  const extra=focused?ent.renderPeers(rows):rows.some(c=>ent.fact(c.code))?'<div class="en-launch"><a href="#filings/compare/strategy/352820">엔터테인먼트 4사 손익과 헤지 비교 ›</a></div>':'';
+  return rows.length?extra+fieldwork.peers(rows):empty('검색 조건에 맞는 기업이 없습니다.');
  }
  const annual=peerMode==='annual',keys=annual?financialMetrics:fxMetrics;
  const rows=(annual?financialRows():usdRows()).filter(matchesFirm);
@@ -952,7 +954,7 @@ function publicDetail(c){
  const flows=window.KIT_FLOWS;
  const detail=flows.render(c)+(c.id==='c5'?flows.scenario(c):'')+(c.id==='sem'?semCase():'');
  if(isV3()){
-  const parts=[['기업 개요',summary],['환율 영향',fxReport(c)],['계약과 손익',dartReport(c)],['재무 실적',performance(c)+flows.operating(c)+profileCharts(c)+annualReport(c)],['외화 수급',detail]].filter(x=>x[1]);
+  const parts=[['기업 개요',summary],['분기 공시',ent.fact(c.code)?ent.profile(c.code,1,'filing'):''],['환율 영향',fxReport(c)],['계약과 손익',dartReport(c)],['재무 실적',performance(c)+flows.operating(c)+profileCharts(c)+annualReport(c)],['외화 수급',detail]].filter(x=>x[1]);
   return '<nav class="report-tabs">'+parts.map(([label],i)=>`<button type="button" data-report="${i}">${label}</button>`).join('')+'</nav>'+parts.map(([,body],i)=>`<div class="report-part" id="report-${i}">${body}</div>`).join('');
  }
  return summary+performance(c)+flows.operating(c)+profileCharts(c)+annualReport(c)+dartReport(c)+fxReport(c)+detail;
@@ -1045,6 +1047,7 @@ function teamBoard(){
  </div>`);
  return `<section class="panel team-board"><div class="ins-title"><h2>영업 진행 현황</h2><select id="team-owner" aria-label="영업 담당자">
  ${option('','전체 담당자',teamOwner)}${owners.map(o=>option(o,o,teamOwner)).join('')}${option('-','담당 미지정',teamOwner)}</select></div>
+ ${demo?`<nav class="en-launch" aria-label="엔터테인먼트 기업 바로가기"><small>시연 기업</small>${['352820','122870'].map(c=>`<a href="#clients/${c}">${firmMark(c)}${name(c)}</a>`).join('')}<a href="#filings/compare/strategy/352820">엔터 4사 비교 ›</a></nav>`:''}
  <div class="team-slices">${buckets.map(([key,label,filter])=>`<button type="button" data-act="team-slice" data-id="${key}" aria-pressed="${key===teamFilter}">${label} <b>${selected.filter(filter).length}</b></button>`).join('')}</div>
  <div class="team-line team-col"><span>기업</span><span>상담 단계</span><span>영업 담당</span><span>다음 행동</span><span>기한</span><span></span></div>
  ${limitedRows(cards,'해당 조건에 맞는 기업이 없습니다.',4,'개사')}</section>`;
@@ -1308,6 +1311,7 @@ function desk(id=clientId){
 }
 window.profileExamples(state,today,dt);
 window.profileFollowups(state,today,dt);
+if(demo)window.seedEntertainment(state,today,dt,weekStart);
 if(!state.celltrionMondayV1){
  if(!state.events.some(e=>e.company==="068270"&&e.date===weekStart&&e.kind==="미팅")){
   state.events.push({id:"celltrion-monday",company:"068270",date:weekStart,time:"10:00",kind:"미팅",title:"유럽 법인 유로화 회수 일정 검토",manager:"윤지수",assignees:"윤지수",done:false,kitSample:includeSamples});
@@ -1509,7 +1513,7 @@ function clientsPage(){
   ${isV3()?'<button class="btn" popovertarget="recommend">추천 설정</button>':''}${preferences(clientId)}
   </div></div>`;
  }
- return `<div class="account">${header}<nav class="context-links" aria-label="기업 세부 메뉴">${menuLinks(profileTabs,route,section)}</nav>${({overview,activity,people:companyPeople,relations:()=>relationshipPage(clientId),news,hedge:()=>fieldwork.scenario(c.id,location.hash.split('/')[3])+Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx,gradePanel())})[section]()}</div>`;
+ return `<div class="account">${header}<nav class="context-links" aria-label="기업 세부 메뉴">${menuLinks(profileTabs,route,section)}</nav>${demo&&ent.fact(c.id)?'<small class="en-notice">시연용 고객 정보와 영업 기록 / 공시 자료는 DART 원문 기준</small>':''}${({overview,activity,people:companyPeople,relations:()=>relationshipPage(clientId),news,hedge:()=>fieldwork.scenario(c.id,location.hash.split('/')[3])+Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx,gradePanel())})[section]()}</div>`;
 }
 function evidence(item){
  const rows=item.matches.map(m=>`<p>${isV3()?firmMark(m.id):''}${profileLink(m.id)}  ${m.points.toFixed(1)}<br>${esc(m.why)}</p>`);
@@ -1701,6 +1705,8 @@ function companyPeek(id,trigger){
  const next=key&&eventOrder().find(e=>e.company===key&&!e.done&&e.date>=today);
  const memo=key&&state.logs.filter(l=>l.company===key&&l.kind==='내부 메모').reverse().sort((a,b)=>b.date.localeCompare(a.date))[0];
  const h=state.hedges[key];
+ const latest=ent.fact(key);
+ const current=latest||window.KIT_DART[key];
  const rank=key&&trigger.closest('#priority-list')?opportunity(customer):null;
  const row=(label,text)=>`<div><dt>${label}</dt><dd>${esc(text||'—')}</dd></div>`;
  const results=filing?.[2025];
@@ -1715,11 +1721,11 @@ function companyPeek(id,trigger){
   <button type="button" data-act="close" aria-label="닫기" autofocus>×</button></header>
   ${rank?`<details open><summary>영업 우선순위 ${rank.score?.toFixed(1)??'—'}</summary><dl class="peek-list">${Object.entries(rank.scores).map(([k,[v,why]])=>row(priorities[k],state.priorityWeights[k]?why+' ('+v.toFixed(1)+'점 × '+state.priorityWeights[k]+')':'제외')).join('')}</dl></details>`:''}
   ${results?`<div class="peek-year">2025년 결산 ${source}</div><dl class="peek-kpis">${['매출액','영업이익','영업이익률'].map(k=>row(k,results[k]==null?'—':fmtPeer(results[k])+reportUnit(k))).join('')}</dl>`:''}
-  ${key&&window.KIT_DART[key]?`<div class="peek-year">2025년 사업보고서</div><dl class="peek-list">
-   ${row('재무 담당 임원',window.KIT_DART[key].person.map(x=>x.join(' / ')).join(', '))}
-   ${row('금융기관 및 약정',window.KIT_DART[key].bank?.length?window.KIT_DART[key].bank.map(x=>x.join(' / ')).join(', '):'미확인')}
-   ${row('파생상품 상대방',window.KIT_DART[key].partner?.length?window.KIT_DART[key].partner.map(x=>x.join(' / ')).join(', '):'미확인')}
-   ${row('환위험 관리',window.KIT_DART[key].policy)}</dl>`:''}
+  ${key&&current?`<div class="peek-year">${latest?ent.label:"2025년 사업보고서"}</div><dl class="peek-list">
+   ${row('재무 담당 임원',current.person.map(x=>x.join(' / ')).join(', '))}
+   ${row('금융기관 및 약정',current.bank?.length?current.bank.map(x=>x.join(' / ')).join(', '):'미확인')}
+   ${row('파생상품 상대방',current.partner?.length?current.partner.map(x=>x.join(' / ')).join(', '):'미확인')}
+   ${row('환위험 관리',current.policy)}</dl>`:''}
   ${key?`<dl class="peek-list">
    ${row('영업 계획',[stages[state.pipeline[key]?.stage]||'미확인',salesperson(key),state.pipeline[key]?.action?.done?'처리 완료':state.pipeline[key]?.next].filter(Boolean).join(' / '))}
    ${row('최근 접촉',last?[last.date,last.kind,last.discussion||last.note].filter(Boolean).join('  '):'기록 없음')}
@@ -1998,6 +2004,11 @@ document.addEventListener('click',e=>{
   title.scrollIntoView({block:'start'});
   return;
  }
+ if(act==='plan-ent'){
+  const d=ent.fact(id);
+  return planEditor(id,{title:ent.label+' / '+d.policy+'\n상담 시 확인 / '+d.question,href:ent.compareLink(id)+'/policy'});
+ }
+ if(act==='attach-ent')return materialPicker('',id,ent.capture(id,Number(b.closest('[data-en]').dataset.index)));
  if(act==='attach-source')return materialPicker(id,b.dataset.company||signalCompany);
  if(act==='team-slice'){
   teamFilter=id;
@@ -2116,8 +2127,12 @@ document.addEventListener('click',e=>{
  if(act==='today'){selected=today;month=today.slice(0,7);render();$('[data-act=today]')?.focus()}
  if(act==='prev'||act==='next'){const [y,m]=month.split('-').map(Number);month=dayStr(y,m-1+(act==='prev'?-1:1),1).slice(0,7);selected=month+'-01';render();$(`[data-act=${act}]`)?.focus()}
  if(act==='peer-mode'&&peerMode!==id){
-  history.replaceState(null,'','#filings/compare/'+id);
-  readRoute();render();
+  const currentSector=sector;
+  const focus=id==='strategy'&&currentSector?window.KIT_ANNUAL.find(c=>c.sector===currentSector):null;
+  history.replaceState(null,'',focus?fieldwork.sectorLink(focus.code):'#filings/compare/'+id);
+  readRoute();
+  if(id!=='usd'&&window.KIT_ANNUAL.some(c=>c.sector===currentSector))sector=currentSector;
+  render();
   $(`[data-act=peer-mode][data-id="${id}"]`).focus({preventScroll:true});
  }
  if(act==='peer-metric'){
