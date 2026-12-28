@@ -326,7 +326,7 @@ window.KitHybeHedge=(()=>{
     ...rows.map(r=>line(title(r),r)),line('2023~2025년 합계',cumulative.at(-2)),
     '연간 손익 차이 (최고 − 최저)  '+absolute(spread(rows.slice(0,3),'actual'))+' → '+absolute(spread(rows.slice(0,3),'after'))+'억 원',
     '공시만으로 기존 헤지 여부를 확인할 수 없습니다. 선물 가격은 KODEX 구성종목 평가액 기준입니다.'].join('\n'),
-   question:s.side==='buy'?'달러 지급액 중 보유 달러와 기존 헤지로 충당할 수 있는 금액은 얼마인가요?':'달러 수취액에서 달러 지출액과 기존 헤지분을 빼면 얼마가 남나요?'};
+   summary:`전체 통화 세전 손익 / 공시 기준 → 추가 헤지 가정\n${money(total.actual)}억 원 → ${money(total.after)}억 원\n${effect(total)}`};
  }
  function render(params=''){
   const s=parse(params),data=calculate(s);

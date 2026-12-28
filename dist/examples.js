@@ -4,34 +4,34 @@
  '지난번 자료에서 선물 평가손실만 빨간색으로 보인다고 하심. 같은 날 들어오는 달러 매출을 옆에 놓으니 실제로 얼마가 남느냐고 다시 물으셨다.',
  '월 수취 320만 달러 중 120만 달러는 부품 대금으로 바로 사용. 남은 200만 달러 중 절반은 이미 선물환 매도. 환율이 10원 내리면 남은 100만 달러의 원화 수취액은 1천만 원 줄어든다.',
  '월말 보고용으로 매출 환산액과 헤지 손익을 한 장에 정리해 달라고 함.',
- '환율 ±10원 비교표 발송','입금이 다음 달로 밀린 건도 기존 선물환 만기에 포함됐나요?',
+ '환율 ±10원 비교표 발송','입금일이 밀린 건과 기존 선물환 만기 대조',
  '와인 공부를 시작했다고 하셨다. 프랑스산과 칠레산 가격 차이가 궁금하다고 해 수입사 시음 자료를 찾아보기로 함.'],
  ['352820','정해원','글로벌정산팀','과장',9,14,'USD',null,null,null,'달러, 미국, 공연, 해외 매출',
  '북미 매출은 지역 기준이다. 법인별로 달러로 받는 금액과 달러로 지급하는 비용을 먼저 확인할 것.',
- '이번 미팅은 달러 중심으로 준비한다. 공시상 환율 민감도와 실무에서 관리하는 환전 예정액을 구분한다.',
+ '해외 매출 중 달러 정산 건 논의. 입금액과 실제 환전액은 다를 수 있어 자금팀과 별도 검토 예정.',
  '달러 환율이 오르거나 내릴 때의 손익 비교',
- '달러 수취 및 지급 일정 확인','달러로 받는 대금 중 원화로 바꿀 금액과 시점은 언제 확정되나요?',
+ '달러 수취 및 지급 일정 확인','달러 환전 예정액과 기존 헤지 내역 확인',
  '외근 전 자금팀과 참석자를 확인하고, 내부 검토에 필요한 자료의 범위를 먼저 물어볼 것.'],
  ['041510','한유진','재무팀','팀장',12,21,'USD',1400000,900000,40,'달러, 공연, 미국',
  '미국 공연 정산액은 현지 비용을 뺀 뒤 확정된다. 공연 매출 전체를 기준으로 제안하면 과하게 잡힐 수 있다.',
  '지난 투어 때 현지 프로모터가 광고비를 뒤늦게 차감했다고 함. 최소 보장액과 추가 정산액을 구분해 자료를 만들기로 했다.',
  '정산액이 줄었을 때 일부 계약만 먼저 청산하는 절차 요청.',
- '부분 청산 사례 전달','최근 세 번의 투어에서 최소 보장액은 언제 확정됐나요?',
+ '부분 청산 사례 전달','투어별 최소 보장액 확정일 확인',
  '통화는 오후 4시 이후가 편하다고 함. 월말 결산 주간에는 자료부터 메일로 보낼 것.'],
  ['004370','박민서','원료구매팀','과장',38,30,'USD',200000,1700000,60,'곡물, 밀, 달러, 수입',
  '밀 단가는 계약 때 정하고 달러 송금은 선적 후에 한다. 구매팀은 밀값을 매일 보지만 환율은 송금 일주일 전부터 본다고 함.',
  '밀값이 내려도 달러가 오르면 원가 절감 효과가 줄어든다. 지난 발주서 한 건으로 원화 기준 손익분기 환율을 같이 계산해 보기로 함.',
- '다음 입찰 전 원화 원가표 요청.','밀 수입 원가표 업데이트','선적일이 확정된 발주와 미확정 발주가 각각 몇 건인가요?',
+ '다음 입찰 전 원화 원가표 요청.','밀 수입 원가표 업데이트','선적일이 정해진 밀 발주 물량 정리',
  '매달 첫 구매회의 전에 연락. 곡물 수급 발표가 있으면 재고 변화와 달러 결제 영향을 나눠 전달.'],
  ['010120','김도현','해외사업팀','부장',46,30,'EUR',850000,150000,30,'유럽, 설비, 골프',
  '변압기 납품 후 검수까지 두 달 걸린 건이 있었다고 함. 계약금보다 잔금 입금일이 자주 바뀌는 게 고민.',
  '은행 만기 연장 견적을 받은 뒤 통화선물로 결제일을 맞추는 비용과 비교하기로 했다. 견적 시각이 달라 지난번 비교표는 보류.',
- '검수 지연 시 필요한 자금 규모 문의.','유로화 만기별 견적 확인','이번 분기 검수 예정 건 중 날짜가 확정된 건은 몇 건인가요?',
+ '검수 지연 시 필요한 자금 규모 문의.','유로화 만기별 견적 확인','분기 내 검수 일정이 확정된 납품 건 정리',
  '전력기기 협력사 골프 모임에 가끔 참석. 해외 납품 실무자도 오는 자리면 안내를 부탁하셨다.'],
  ['068270','조하늘','해외재무팀','차장',33,30,'EUR',2100000,800000,50,'유럽, 유로, 금리',
  '유럽 매출 대금과 현지 비용 지급일이 한 달씩 어긋난다. 분기 합계만 보면 월중 필요한 유로가 보이지 않는다.',
  '지난 분기에는 매출채권 회수가 늦어 본사에서 먼저 유로를 사서 보냈다고 함. 주차별 잔액이 가장 낮은 날을 먼저 찾기로 함.',
- '주차별 자금 부족액을 볼 수 있는 양식 문의.','유로 주간 잔액표 전달','현지 법인이 본사에 송금하는 요일이 정해져 있나요?',
+ '주차별 자금 부족액을 볼 수 있는 양식 문의.','유로 주간 잔액표 전달','해외 법인별 본사 송금일 정리',
  '월 1회 정산 직후 연락하고, 지급일 변경이 있으면 수시로 재확인.']
  ];
  window.salesSeed=(today,dt)=>{
@@ -39,7 +39,7 @@
   const s={logs:[],events:[],desks:{},interests:{},hedges:{},pipeline:{},relations:[],briefs:{}};
   const managers=['서지훈','윤지수','오현우'];
   const titles=['달러 수취액과 헤지 손익 보고','달러 환노출과 환헤지 방안 검토','투어 정산금 부분 청산 검토','밀 수입 원가 재산정','유럽 납품 잔금 일정 확인','유로 결제일 조정'];
-  cases.forEach(([company,person,team,role,age,cycle,currency,inflow,outflow,ratio,topics,memo,discussion,request,task,question,detail],i)=>{
+  cases.forEach(([company,person,team,role,age,cycle,currency,inflow,outflow,ratio,topics,memo,discussion,request,task,prep,detail],i)=>{
    const manager=managers[i%3],date=day(-age),prior=day(-age-cycle);
    const contact='010-0000-000'+i;
    const entry={person,team,role,contact,memo:detail};
@@ -48,22 +48,22 @@
     tasks:i<3?[{id:'todo'+i,title:task,done:false}]:[]};
    s.interests[company]=topics;
    s.hedges[company]=company==='352820'?{currency,source:'미팅 검토 통화 / 월 수급과 헤지 조건 미확인'}:{currency,inflow,outflow,ratio,method:'은행 선물환',confirmed:date,cycle:'월 1회',variability:'높음',margin:'제한적',source:'영업 일지'};
-   s.pipeline[company]={stage:company==='352820'?1:2,strategy:memo+'\n'+question,materials:company==='352820'?'달러 환율 민감도 3개년 비교':task};
-   s.briefs[company]={promises:company==='352820'?'달러 환율 변동에 따른 3개년 세후손익 비교':task,issues:question,handover:detail+'\n'+request};
+   s.pipeline[company]={stage:company==='352820'?1:2,strategy:company==='352820'?'달러로 받는 금액에서 달러 지출과 기존 헤지분을 차감한 뒤 환전 예정액 기준으로 손익을 비교한다.':memo,materials:company==='352820'?'달러선물 헤지 비율별 손익 비교':task};
+   s.briefs[company]={promises:company==='352820'?'달러선물 헤지 비율별 손익 비교':task,issues:prep,handover:detail+'\n'+request};
    const base={company,manager,time:'14:00',kind:'미팅'};
-   s.events.push({...base,id:'past'+i,title:i===1?'해외 매출과 달러 수취 구조 검토':titles[i],date,done:true,completedOn:date,question:i===1?'어느 법인에서 달러 대금을 받으시나요?':'기존 '+currency+' 선물환은 어느 달에 만기가 몰려 있나요?'});
+   s.events.push({...base,id:'past'+i,title:i===1?'해외 매출과 달러 수취 구조 검토':titles[i],date,done:true,completedOn:date});
    s.logs.push({company,id:'call'+i,date:prior,kind:'전화',owner:team,note:memo},
     {company,id:'meet'+i,date,kind:'미팅',eventId:'past'+i,owner:team,discussion,request,followUp:task,note:[discussion,request,task].join('\n')},
     {company,id:'memo'+i,date,kind:'내부 메모',note:detail},
     {company,id:'cycle'+i,date:prior,kind:'내부 메모',note:cycle+'일 간격으로 연락. '+memo});
-   if(i<3)s.events.push({...base,id:'next'+i,date:day(i===2?1:0),time:['10:30','14:00','14:00'][i],title:titles[i],note:request,question,done:false});
+   if(i<3)s.events.push({...base,id:'next'+i,date:day(i===2?1:0),time:['10:30','14:00','14:00'][i],title:titles[i],note:request,question:prep,done:false});
    if(i<3)s.relations.push({company,id:'rel'+i,owner:manager,title:['자금팀장 취임 1주년','자금팀장 연말 인사','분기 마감 전 자료 전달'][i],date:day([3,5,8][i]),annual:false,lead:14,memo:[
     '지난 취임 때 해외 매출 보고 양식을 바꾸고 싶다고 하셨다. 축하 인사와 함께 이번 비교표가 보고에 도움이 됐는지 여쭤볼 것.',
     '오후 미팅 전 연말 인사와 함께 새해 첫 자금회의 일정을 확인한다. 내부 검토 자료를 받을 분도 물어볼 것.',
     '마감 주에는 통화가 어렵다고 함. 부분 청산 예시를 한 장으로 보내고 회신 가능한 날을 물어볼 것.'][i],history:[]});
   });
-  window.salesEvents.forEach(([kind,title,company,offset,note,question],i)=>{
-   s.events.push({id:'interest-'+i,kind,title,company,date:day(offset),time:['13:00','16:00','18:00','10:00'][i],note,question,demo:true,done:false});
+  window.salesEvents.forEach(([kind,title,company,offset,note],i)=>{
+   s.events.push({id:'interest-'+i,kind,title,company,date:day(offset),time:['13:00','16:00','18:00','10:00'][i],note,demo:true,done:false});
   });
   return s;
  };
@@ -80,37 +80,37 @@ window.extendSales=(s,today,dt)=>{
  if(s.outreachV2)return;
  s.outreachV2=true;
  const rows=[
- ['011070',52,'USD',4600000,1700000,35,'전자부품, 달러, CES','북미 고객 검수 후 잔금이 들어온다. 지난달엔 검수가 2주 밀려 만기 연장 비용이 발생했다.','검수 전후로 만기를 나눈 견적을 요청하셨다.','CES 협력사 수출 간담회',4,'신제품 납품 계약을 앞두고 검수 조건을 협의하는 자리다. 납기보다 잔금 확정 시점을 먼저 물어볼 것.','검수가 늦어져도 예정일에 받는 계약금은 얼마인가요?'],
- ['003230',41,'USD',3400000,950000,60,'곡물, 수출, 달러','미국 유통사에서 대금을 분기 말에 몰아 보낸다. 밀 구매 대금은 매달 초에 나가 일시적으로 달러가 부족하다고 함.','다음 분기 송금일 전에 주별 잔액표 공유.','식품 수출기업 물류 간담회',7,'운임 정산 시점이 바뀐 사례를 다룬다. 선적일부터 입금일까지 운임을 먼저 내는 구간을 표시해 보내자.','운임까지 포함하면 월초에 필요한 달러가 얼마인가요?'],
- ['051910',64,'USD',2200000,5900000,30,'원재료, 수입, 달러','납사 가격을 고정한 뒤에도 송금 전까지 환율이 열려 있다. 구매팀은 예산을 넘기는 환율부터 보고 싶어 한다.','다음 선적분으로 손익분기 환율을 계산해 드리기로 함.','석유화학 원료 조달 포럼',6,'원유 가격과 달러 결제 조건을 함께 다룬다. 단가가 이미 정해진 발주서 한 건으로 환율 효과만 분리해 설명할 기회다.','이번 발주에서 원화 예산을 넘기는 환율을 정해 두셨나요?'],
- ['267260',36,'EUR',2800000,610000,45,'유로, 설비, 유럽','유럽 변압기 공정 대금은 단계별로 받는다. 마지막 잔금은 설치 승인 뒤라 입금일 편차가 크다고 함.','확정된 중도금만 먼저 헤지하는 안을 검토 중.','유럽 전력망 수주 설명회',11,'설치 승인 지연 사례가 안건이다. 잔금이 한 달 늦어졌을 때 필요한 증거금과 연장 비용을 따로 정리해 가자.','중도금 중 지급일이 확정된 비율은 얼마인가요?'],
- ['035900',48,'JPY',90000000,140000000,25,'엔화, 일본, 공연','일본 대관료를 먼저 송금하고 공연 후 현지 정산액을 받는다. 취소 가능한 회차는 아직 환율을 고정하기 어렵다.','확정 회차의 선지급액부터 매수 비용 비교.','일본 공연 정산 실무 워크숍',8,'공연 취소 시 환불 규정을 다룬다. 대관료를 돌려받기 어려운 회차부터 엔화 매수 시점을 논의하자.','취소 수수료가 확정되는 날짜는 언제인가요?']
+ ['011070',52,'USD',4600000,1700000,35,'전자부품, 달러, CES','북미 고객 검수 후 잔금이 들어온다. 지난달엔 검수가 2주 밀려 만기 연장 비용이 발생했다.','검수 전후로 만기를 나눈 견적을 요청하셨다.','CES 협력사 수출 간담회',4,'신제품 납품 계약을 앞두고 검수 조건을 협의하는 자리다. 납기보다 잔금 확정 시점을 먼저 물어볼 것.'],
+ ['003230',41,'USD',3400000,950000,60,'곡물, 수출, 달러','미국 유통사에서 대금을 분기 말에 몰아 보낸다. 밀 구매 대금은 매달 초에 나가 일시적으로 달러가 부족하다고 함.','다음 분기 송금일 전에 주별 잔액표 공유.','식품 수출기업 물류 간담회',7,'운임 정산 시점이 바뀐 사례를 다룬다. 선적일부터 입금일까지 운임을 먼저 내는 구간을 표시해 보내자.'],
+ ['051910',64,'USD',2200000,5900000,30,'원재료, 수입, 달러','납사 가격을 고정한 뒤에도 송금 전까지 환율이 열려 있다. 구매팀은 예산을 넘기는 환율부터 보고 싶어 한다.','다음 선적분으로 손익분기 환율을 계산해 드리기로 함.','석유화학 원료 조달 포럼',6,'원유 가격과 달러 결제 조건을 함께 다룬다. 단가가 이미 정해진 발주서 한 건으로 환율 효과만 분리해 설명할 기회다.'],
+ ['267260',36,'EUR',2800000,610000,45,'유로, 설비, 유럽','유럽 변압기 공정 대금은 단계별로 받는다. 마지막 잔금은 설치 승인 뒤라 입금일 편차가 크다고 함.','확정된 중도금만 먼저 헤지하는 안을 검토 중.','유럽 전력망 수주 설명회',11,'설치 승인 지연 사례가 안건이다. 잔금이 한 달 늦어졌을 때 필요한 증거금과 연장 비용을 따로 정리해 가자.'],
+ ['035900',48,'JPY',90000000,140000000,25,'엔화, 일본, 공연','일본 대관료를 먼저 송금하고 공연 후 현지 정산액을 받는다. 취소 가능한 회차는 아직 환율을 고정하기 어렵다.','확정 회차의 선지급액부터 매수 비용 비교.','일본 공연 정산 실무 워크숍',8,'공연 취소 시 환불 규정을 다룬다. 대관료를 돌려받기 어려운 회차부터 엔화 매수 시점을 논의하자.']
  ];
- for(const [company,age,currency,inflow,outflow,ratio,terms,note,request,title,days,summary,question] of rows){
+ for(const [company,age,currency,inflow,outflow,ratio,terms,note,request,title,days,summary] of rows){
   const date=dt(today,-age);
   if(!s.logs.some(l=>l.company===company))s.logs.push({company,date,id:'outreach-'+company,kind:'전화',note,discussion:note,request});
   s.interests[company]??=terms;
   s.hedges[company]??={currency,inflow,outflow,ratio,confirmed:date,source:'영업 일지'};
   s.pipeline[company]??={stage:2,materials:request};
-  s.events.push({company,id:'forum-'+company,date:dt(today,days),time:'14:00',kind:'기타 행사',title,note:summary,question,demo:true,done:false});
+  s.events.push({company,id:'forum-'+company,date:dt(today,days),time:'14:00',kind:'기타 행사',title,note:summary,demo:true,done:false});
  }
 };
 
 // Suggested outings are not appointments until a salesperson acts on them.
 window.customerIdeas=(start,dt)=>[
- ['041510','스포츠','실내 농구 구단 마케팅 데이',3,'공연과 경기 모두 티켓 취소분을 빼고 정산한다. 구단의 환불 마감일 운영 사례를 공연 정산팀에 공유해 볼 만하다.','미국 공연의 최종 정산액은 언제 확정되나요?'],
- ['068270','기타 행사','유럽 의약품 유통 포럼',5,'현지 도매상의 결제 조건을 다룬다. 지난 미팅에서 언급한 유로 입금 지연과 연결해 주간 자금표를 준비하자.','회수가 늦어지면 어느 주에 유로가 가장 부족한가요?'],
- ['000270','골프','자동차 부품사 스크린골프 교류전',7,'협력사 구매 담당자가 모이는 자리다. 참석 의향을 물을 때 수입 부품 단가 재협상 시점도 확인하자.','부품 단가에 적용하는 환율은 매월 바뀌나요?'],
- ['005380','기타 행사','북미 자동차 수출 물류 세미나',10,'선적 지연에 따른 운임과 대금 회수 시점을 다룬다. 달러 입금일이 늦어질 때의 만기 조정 사례를 준비하자.','선적일 변경이 매출 대금 입금일에도 영향을 주나요?'],
- ['000660','기타 행사','반도체 장비 구매 실무 간담회',12,'장비 검수 조건에 따라 잔금 지급일이 달라진다. 엔화 장비 대금과 달러 수취액을 각각 나눠 볼 기회다.','발주 때 지급일이 확정되는 금액은 어느 정도인가요?'],
- ['009150','와인','부르고뉴 빈티지 비교 시음회',14,'프랑스 와인 가격에 관심이 있던 담당자에게 수입 시기별 가격표를 먼저 보내고 참석 의향을 확인하자.','주말 시음과 평일 저녁 중 어느 쪽이 편하세요?'],
- ['122870','스포츠','프로야구 해외 팬 마케팅 포럼',16,'구단의 해외 굿즈 정산 사례가 안건이다. 공연 MD 판매대금에서 현지 수수료가 빠지는 구조와 비교하기 좋다.','반품분을 제외한 정산서는 언제 받으세요?'],
- ['373220','기타 행사','배터리 소재 장기계약 설명회',18,'광물 가격 확정일과 달러 송금일 사이에 생기는 원가 변동을 다룬다. 구매팀에 계약별 환율 비교표를 제안하자.','가격이 확정된 다음 송금까지 보통 몇 주가 걸리나요?'],
- ['011170','기타 행사','석유화학 해상운임 전망 세미나',20,'달러 운임을 원료 대금과 따로 정산하는 사례가 나온다. 다음 발주분의 운임 예산을 묻고 원화 비용을 비교하자.','운임은 선적 전에 미리 지급하시나요?'],
- ['010120','골프','전력 설비 수출사 골프 레슨',22,'해외 프로젝트 실무자가 참여하는 소규모 모임이다. 거래처 검수 지연을 겪은 담당자에게 참석 기업 명단부터 전달하자.','유럽 프로젝트 담당자와 함께 참석하실 계획이 있으신가요?'],
- ['004370','기타 행사','식품 바이어 수입 원두 클래스',25,'산지별 달러 계약 조건과 시음이 함께 진행된다. 원료 구매팀에 밀과 원두의 결제 조건을 비교한 자료를 보내자.','원료별로 예산환율을 따로 관리하시나요?'],
- ['352820','기타 행사','해외 매출과 달러 환위험 관리 포럼',28,'해외법인과 본사의 달러 자금 관리 사례를 소개한다.','법인별로 달러를 보유하거나 환전하는 기준이 어떻게 다른가요?']
-].map(([company,kind,title,offset,note,question])=>({id:'idea-'+company,company,kind,title,date:dt(start,offset),note,question,demo:true}));
+ ['041510','스포츠','실내 농구 구단 마케팅 데이',3,'공연과 경기 모두 티켓 취소분을 빼고 정산한다. 구단의 환불 마감일 운영 사례를 공연 정산팀에 공유해 볼 만하다.'],
+ ['068270','기타 행사','유럽 의약품 유통 포럼',5,'현지 도매상의 결제 조건을 다룬다. 지난 미팅에서 언급한 유로 입금 지연과 연결해 주간 자금표를 준비하자.'],
+ ['000270','골프','자동차 부품사 스크린골프 교류전',7,'협력사 구매 담당자가 모이는 자리다. 참석 의향을 물을 때 수입 부품 단가 재협상 시점도 확인하자.'],
+ ['005380','기타 행사','북미 자동차 수출 물류 세미나',10,'선적 지연에 따른 운임과 대금 회수 시점을 다룬다. 달러 입금일이 늦어질 때의 만기 조정 사례를 준비하자.'],
+ ['000660','기타 행사','반도체 장비 구매 실무 간담회',12,'장비 검수 조건에 따라 잔금 지급일이 달라진다. 엔화 장비 대금과 달러 수취액을 각각 나눠 볼 기회다.'],
+ ['009150','와인','부르고뉴 빈티지 비교 시음회',14,'프랑스 와인 가격에 관심이 있던 담당자에게 수입 시기별 가격표를 먼저 보내고 참석 의향을 확인하자.'],
+ ['122870','스포츠','프로야구 해외 팬 마케팅 포럼',16,'구단의 해외 굿즈 정산 사례가 안건이다. 공연 MD 판매대금에서 현지 수수료가 빠지는 구조와 비교하기 좋다.'],
+ ['373220','기타 행사','배터리 소재 장기계약 설명회',18,'광물 가격 확정일과 달러 송금일 사이에 생기는 원가 변동을 다룬다. 구매팀에 계약별 환율 비교표를 제안하자.'],
+ ['011170','기타 행사','석유화학 해상운임 전망 세미나',20,'달러 운임을 원료 대금과 따로 정산하는 사례가 나온다. 다음 발주분의 운임 예산을 묻고 원화 비용을 비교하자.'],
+ ['010120','골프','전력 설비 수출사 골프 레슨',22,'해외 프로젝트 실무자가 참여하는 소규모 모임이다. 거래처 검수 지연을 겪은 담당자에게 참석 기업 명단부터 전달하자.'],
+ ['004370','기타 행사','식품 바이어 수입 원두 클래스',25,'산지별 달러 계약 조건과 시음이 함께 진행된다. 원료 구매팀에 밀과 원두의 결제 조건을 비교한 자료를 보내자.'],
+ ['352820','기타 행사','해외 매출과 달러 환위험 관리 포럼',28,'해외법인과 본사의 달러 자금 관리 사례를 소개한다.']
+].map(([company,kind,title,offset,note])=>({id:'idea-'+company,company,kind,title,date:dt(start,offset),note,demo:true}));
 
 window.customerDates=[
  ['011070','재무팀장 생일',1,true,'오전 결재가 끝나는 점심 무렵에 짧게 안부만 전하기.'],
@@ -180,32 +180,24 @@ window.profileExamples=(s,today,dt)=>{
   update(s.pipeline,{stage:3,process:choose('공연정산팀 정산서 검토 후 재무팀에서 월별 매도 한도 승인','유럽 법인 회수 예정표 취합 후 본사 자금회의에서 만기별 한도 결정'),issues:issue,materials,next:plan,
    strategy:choose('월 순수취 50만 달러 중 기존 선물환 20만 달러를 먼저 반영한다. 추가 매도는 최소 보장액과 현지 비용이 확정된 뒤 검토한다.','월 순수취는 130만 유로지만 월초 지급이 먼저다. 현지 잔액으로 충당할 금액을 확인하고 실제 입금일에 맞춰 헤지 만기를 나눈다.')});
   update(s.briefs,{promises:materials+' 전달',issues:issue,handover:choose('공연정산팀에서 최종 공제 내역을 받으면 재무팀에 비교표 발송. 오후 4시 이후 통화가 편하다. 선물 손익과 매출 환산액을 같은 표에 보여드릴 것.','목요일에 유럽 법인 입금표 확인 후 금요일 오전에 해외재무팀과 통화. 지급일이 앞서는 구간을 먼저 설명하고 기존 선물환 만기와 대조할 것.')});
-  const questions=choose([
-   '공연별 최소 보장액은 달러로 확정되나요?','현지 대관료는 어느 계좌에서 지급하나요?','광고비 차감 한도는 얼마인가요?','환불분은 언제 확정되나요?','기존 선물환은 어느 달에 만기가 돌아오나요?',
-   '이번 정산서에서 추가 공제가 가능한 항목은 무엇인가요?','입금액이 20% 줄면 어느 만기부터 조정할까요?'
-  ],[
-   '법인별 매출 회수일은 언제인가요?','월초에 먼저 나가는 비용은 얼마인가요?','현지 잔액은 본사로 바로 보낼 수 있나요?','도매상별 결제 기한은 같은가요?','입금 지연 시 단기 차입 한도는 얼마인가요?',
-   '첫째 주에 사용할 수 있는 유로 잔액은 얼마인가요?','입금이 2주 밀리면 어떤 지급 건부터 부족해지나요?'
-  ]);
   const history=[
-   [-46,choose('미국 투어 계약 조건 확인','유럽 법인 결제 구조 확인'),choose('최소 보장액과 추가 매출이 별도로 정산된다. 현지 비용은 달러로 지급한다.','유럽 매출은 월말에 몰리고 물류비는 월초에 먼저 송금한다.'),questions.slice(0,2)],
-   [-19,choose('현지 비용 공제 검토','매출 회수 지연 점검'),choose('광고비와 환불액이 정산서에 늦게 반영됐다. 예상 매출 전체를 매도하면 초과 헤지가 생길 수 있다.','두 거래처의 입금이 늦어져 현지 잔액으로 물류비를 충당했다. 월별 합계로는 부족 시점을 알기 어렵다.'),questions.slice(2,4)],
-   [-4,choose('달러 매도 물량 재검토','유로 결제 만기 협의'),choose('월 수취 140만 달러에서 지급 90만 달러를 뺀 50만 달러가 기준이다. 기존 선물환은 20만 달러다.','월 수취 210만 유로와 지급 80만 유로를 확인했다. 순수취 130만 유로 중 65만 유로는 이미 선물환으로 매도했다.'),questions.slice(4,5)]
+   [-46,choose('미국 투어 계약 조건 확인','유럽 법인 결제 구조 확인'),choose('최소 보장액과 추가 매출이 별도로 정산된다. 현지 비용은 달러로 지급한다.','유럽 매출은 월말에 몰리고 물류비는 월초에 먼저 송금한다.')],
+   [-19,choose('현지 비용 공제 검토','매출 회수 지연 점검'),choose('광고비와 환불액이 정산서에 늦게 반영됐다. 예상 매출 전체를 매도하면 초과 헤지가 생길 수 있다.','두 거래처의 입금이 늦어져 현지 잔액으로 물류비를 충당했다. 월별 합계로는 부족 시점을 알기 어렵다.')],
+   [-4,choose('달러 매도 물량 재검토','유로 결제 만기 협의'),choose('월 수취 140만 달러에서 지급 90만 달러를 뺀 50만 달러가 기준이다. 기존 선물환은 20만 달러다.','월 수취 210만 유로와 지급 80만 유로를 확인했다. 순수취 130만 유로 중 65만 유로는 이미 선물환으로 매도했다.')]
   ];
-  history.forEach(([offset,title,discussion,q],i)=>{
+  history.forEach(([offset,title,discussion],i)=>{
    const date=day(offset),key='meeting'+i;
-   add(s.events,key,{kind:'미팅',date,time:'14:00',manager,title,question:q.join('\n'),done:true,completedOn:date});
+   add(s.events,key,{kind:'미팅',date,time:'14:00',manager,title,done:true,completedOn:date});
    const followUp=[choose('투어별 정산서 양식 요청','법인별 회수표 요청'),issue,materials+' 전달'][i];
    add(s.logs,'log'+i,{kind:'미팅',date,eventId:prefix+key,owner:person.team,discussion,followUp,note:discussion+' '+followUp});
   });
   for(const [i,title] of [issue,choose('정산액 감소 시 부분 청산 비용표 발송','유로 입금 지연 시 부족액 계산')].entries())add(d.tasks,'task'+i,{title,done:false});
   add(s.logs,'memo',{kind:'내부 메모',date:day(-3),note:s.briefs[id].handover});
   add(s.logs,'memo2',{kind:'내부 메모',date:day(-11),note:contact.memo});
-  add(s.events,'next',{kind:'미팅',date:day(sm?4:5),time:choose('16:30','10:00'),manager,title:choose('미국 투어 최종 정산액 검토','유럽 법인 주간 자금계획 검토'),question:questions.slice(5).join('\n'),note:plan,done:false});
+  add(s.events,'next',{kind:'미팅',date:day(sm?4:5),time:choose('16:30','10:00'),manager,title:choose('미국 투어 최종 정산액 검토','유럽 법인 주간 자금계획 검토'),note:plan,done:false});
   add(s.events,'call',{kind:'전화',date:day(9),time:'16:00',manager,title:choose('선물환 만기 조정 회신','주간 잔액표 적용 결과 확인'),question:issue,note:materials,done:false});
   const meetings=s.briefs[id].meetings??={};
   for(const e of s.events.filter(e=>e.company===id&&!e.done&&e.date>=today&&['미팅','전화'].includes(e.kind))){
-   if(!e.question&&e.id==='next2')e.question=questions.slice(5).join('\n');
    meetings['event:'+e.id]??={checked:['prep:공시와 거래 통화 검토','prep:지난 미팅 요청 사항 확인']};
   }
   const sourceId='event-idea-'+id;
@@ -244,13 +236,13 @@ window.profileFollowups=(s,today,dt)=>{
   ];
   notes.forEach((note,i)=>add(s.logs,'memo'+i,{kind:'내부 메모',date:dt(today,-1-i*5),note}));
   const plans=sm?[
-   [1,'16:30','전화','북미 공연 정산서 변경분 확인','김하린 대리와 광고비 차감 내역 및 변경된 입금일 대조','추가 광고비 차감 후에도 최소 보장액이 유지되나요?'],
-   [11,'15:00','미팅','재무팀 월말 보고 양식 검토','한유진 팀장과 공연대금 및 헤지 합산 손익표 검토','정산액 감소 시 어떤 기준으로 매도 계약을 줄일까요?']
+   [1,'16:30','전화','북미 공연 정산서 변경분 확인','김하린 대리와 광고비 차감 내역 및 변경된 입금일 대조'],
+   [11,'15:00','미팅','재무팀 월말 보고 양식 검토','한유진 팀장과 공연대금 및 헤지 합산 손익표 검토']
   ]:[
-   [1,'10:30','전화','유럽 법인 가용 잔액 확인','최민재 과장과 본사 송금 가능액 및 첫 주 지급액 대조','현지 운영비를 제외하고 즉시 이체 가능한 잔액은 얼마인가요?'],
-   [12,'14:30','미팅','매출 회수 지연 시나리오 검토','조하늘 차장과 7일 및 14일 지연 시 유로 조달 비용 비교','입금이 2주 지연되면 기존 선물환 인도일을 조정해야 하나요?']
+   [1,'10:30','전화','유럽 법인 가용 잔액 확인','최민재 과장과 본사 송금 가능액 및 첫 주 지급액 대조'],
+   [12,'14:30','미팅','매출 회수 지연 시나리오 검토','조하늘 차장과 7일 및 14일 지연 시 유로 조달 비용 비교']
   ];
-  plans.forEach(([offset,time,kind,title,note,question],i)=>add(s.events,'plan'+i,{date:businessDay(offset),time,kind,title,note,question,manager,done:false}));
+  plans.forEach(([offset,time,kind,title,note],i)=>add(s.events,'plan'+i,{date:businessDay(offset),time,kind,title,note,manager,done:false}));
   const brief=s.briefs[id]??={};
   const extra=sm?'김하린 대리에게 최신 정산서를 받아 서지안 과장과 공제 내역을 대조한다. 한유진 팀장에게는 매출 20% 감소 시 남는 달러와 기존 매도 계약을 함께 표시한 표를 보낸다.':'목요일 오후 이도윤 차장에게 회수 예정표를 받고 최민재 과장에게 본사 가용액을 확인한다. 금요일 자금회의 전 조하늘 차장에게 7일과 14일 지연안을 함께 전달한다.';
   brief.handover=[brief.handover||[brief.opportunity,brief.next].filter(Boolean).join('\n'),extra].filter(Boolean).join('\n\n');
@@ -299,10 +291,10 @@ window.seedEntertainment=(s,today,dt,weekStart)=>{
   });
   const title=pick('달러 환헤지 검토 결과 확인','일본 법인 엔화 상환과 정산금 회수 검토');
   const issue=pick('자금팀과 달러 환전 예정액 및 기존 헤지 내역 확인','일본 법인 차입과 공연 정산금의 귀속 법인이 같은지 확인');
-  const materials=pick('달러 환율 변동에 따른 3개년 세후손익 비교','상환일 기준 엔화 잔액표와 정산 지연 시 부족액 비교표');
+  const materials=pick('달러선물 헤지 비율별 손익 비교','상환일 기준 엔화 잔액표와 정산 지연 시 부족액 비교표');
   const note=pick('2025년 말 달러 환율 10% 상승 시 세후이익 영향은 +793.43억 원. 실제 달러 수취액과 헤지 비율은 별도 확인 필요.',
    '공시의 엔화 대출 실행액은 전체 잔액이다. 이번 달 상환액은 별도로 요청하고, 현지 비용을 제외한 정산금과 같은 계좌에서 상계되는지 확인할 것.');
-  const discussion=pick('자금팀과 달러 환위험 관리 기준을 검토했다. 환율이 오를 때와 내릴 때의 손익을 함께 비교하기로 했다.',
+  const discussion=pick('주요 통화는 달러. 자금팀과 환헤지 방안 논의. 환율 상승과 하락 시 손익을 함께 검토하기로 함.',
    '공연별 정산서에 현지 수수료와 환불액이 뒤늦게 반영된다. 정산 예정액과 은행 입금액의 차이를 먼저 맞춰 보기로 했다.');
   s.interests[id]??=pick('달러, 미국, 공연, 해외 매출','엔화, 일본, 공연, 해외 정산, 스포츠');
   update(s.pipeline,{stage:1,reason:note,next:issue,owner:manager,materials,process:pick('자금팀 검토 후 CFO 보고에 필요한 항목 확인','정산팀 일정 확인 후 자금팀과 만기 검토'),strategy:detail.check});
@@ -310,11 +302,12 @@ window.seedEntertainment=(s,today,dt,weekStart)=>{
    cycle:'월별 정산 후',variability:'높음',source:'시연용 가정 / 공시 잔액과 별도',confirmed:day(-6)});
   update(s.briefs,{promises:materials+' 전달',issues:issue,handover:note+' '+detail.check});
   add(s.logs,'note',{date:day(-3),kind:'내부 메모',note});
-  add(s.events,'past',{kind:'미팅',manager,date:day(-6),completedOn:day(-6),time:'14:00',done:true,title:pick('달러 환위험 관리 기준 확인','일본 공연 정산 내역 검토'),question:pick('자금팀에서는 달러 환율이 움직일 때 어떤 지표를 보고하시나요?',detail.question)});
-  add(s.logs,'log',{kind:'미팅',date:day(-6),eventId:prefix+'past',owner:contacts[0][1],discussion,request:materials,followUp:issue,note:discussion+' '+issue+'.'});
+  add(s.events,'past',{kind:'미팅',manager,date:day(-6),completedOn:day(-6),time:'14:00',done:true,title:pick('달러 환위험 관리 기준 확인','일본 공연 정산 내역 검토')});
+  const followUp=pick('공시 자료로 달러선물 50% 헤지 가정 시 손익 비교표 준비',issue);
+  add(s.logs,'log',{kind:'미팅',date:day(-6),eventId:prefix+'past',owner:contacts[0][1],discussion,request:materials,followUp,note:[discussion,materials,followUp].join('\n')});
   add(d.tasks,'task',{title:pick('엔터 4사 환위험 관리 공시 대조','일본 법인 상환 예정표 요청'),done:false});
   const next=hybe?day(4):[dt(weekStart,1),dt(weekStart,3),dt(weekStart,4)].find(x=>x>=today)||today;
-  add(s.events,'next',{kind:'미팅',date:next,time:pick('11:00','16:00'),manager,done:false,title,note:materials,question:detail.question});
+  add(s.events,'next',{kind:'미팅',date:next,time:pick('11:00','16:00'),manager,done:false,title,note:materials});
   add(s.events,'follow',{kind:'전화',date:day(8),time:'10:00',manager,done:false,title:issue,note:detail.check});
   add(s.relations,'check',{title:pick('자금팀 내부 검토 일정 확인','해외공연팀 귀국 인사'),date:day(hybe?6:4),lead:7,owner:manager,memo:pick('내부 검토에 필요한 환율 구간과 다음 연락 시점 확인.','해외 출장 후 복귀 인사를 전하고 일본 공연 정산 담당자와 통화할 시간 확인.'),annual:false,history:[]});
   const sourceId='event-idea-'+id;

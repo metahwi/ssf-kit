@@ -78,7 +78,7 @@ window.KitInsights=(()=>{
   const rows=impact(code,k,pct),d=facts[code];
   return {kind:'DART 공시',key:'dart:'+k+':'+pct,filing:filing(code)+'/'+k+'/'+pct,
    title:`${unitName(k)} ${Math.abs(pct)}% ${pct>0?'상승':'하락'} 가정 / ${basis(code)}`,
-   note:rows.map(r=>r.year+'년 '+signed(r.impact)+'억 원').join(' / ')+'\n결산일 기준 추정치\n'+d.policy,question:d.question};
+   note:rows.map(r=>r.year+'년 '+signed(r.impact)+'억 원').join(' / ')+'\n결산일 기준 추정치\n'+d.policy};
  }
  function matrix(rows,k,pct,filter){
   const matches=rows.flatMap(c=>{

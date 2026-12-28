@@ -92,3 +92,27 @@ assert.equal(old.events.find(e=>e.id==='next1').time,'15:45');
 assert.equal(old.hedges[hybe].currency,'EUR');
 assert.equal(old.briefs[hybe].meetings['event:next1'].resources[0].title,'개별 자료');
 console.log('HYBE USD, holiday schedule, reminders and user edits passed');
+
+// Meeting prep should show the journal and keep handwritten calendar notes.
+const notes=sample(monday);
+apply(notes,monday);
+const prepare=state=>refreshMeetingExamples(state,true,monday,dt,monday);
+const eventFor=(s,id)=>s.events.find(e=>e.id===id);
+const lastNote=notes.logs.find(l=>l.id==='ent-352820-log');
+assert.match(lastNote.followUp,/50% 헤지 가정/);
+assert.equal(notes.hedges[hybe].ratio,undefined);
+for(const e of notes.events)assert.doesNotMatch(e.question||'',/\?/);
+for(const p of Object.values(notes.pipeline))assert.doesNotMatch(p.strategy||'',/\?/);
+const original='확정된 달러 수취액 중 원화로 바꿀 금액과 시점은 언제 정해지나요?\n이미 환율을 정해 둔 금액이나 내부 헤지 기준이 있나요?';
+const clean=structuredClone(notes);
+eventFor(clean,'next1').question=original;
+prepare(clean);
+assert.equal(eventFor(clean,'next1').question,eventFor(notes,'next1').question);
+eventFor(notes,'next1').question=original+'\n담당자 기록';
+notes.briefs[hybe].issues='입금 확인 후 전달';
+lastNote.discussion='입금일 확인';
+prepare(notes);
+assert.equal(eventFor(notes,'next1').question,original+'\n담당자 기록');
+assert.equal(notes.briefs[hybe].issues,'입금 확인 후 전달');
+assert.equal(lastNote.discussion,'입금일 확인');
+console.log('Meeting note defaults and calendar edits passed');

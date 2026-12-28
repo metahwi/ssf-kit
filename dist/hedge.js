@@ -1,19 +1,19 @@
 (() => {
   'use strict';
   const fields = {
-    currency:['주요 통화','결제에 주로 쓰는 통화는 무엇인가요?', ['USD','EUR','JPY','CNY']],
-    inflow:['월 수취액','매달 받는 외화는 얼마인가요?','number'],
-    outflow:['월 지급액','매달 지급하는 외화는 얼마인가요?','number'],
-    ratio:['헤지 비율 (%)','순수취액이나 순지급액의 몇 %를 헤지하나요?','number'],
-    method:['헤지 수단','현재 어떤 상품으로 환위험을 관리하나요?','은행 선물환'],
+    currency:['주요 통화',['USD','EUR','JPY','CNY']],
+    inflow:['월 수취액','number'],
+    outflow:['월 지급액','number'],
+    ratio:['헤지 비율 (%)','number'],
+    method:['헤지 수단','은행 선물환'],
 
-    tenor:['평균 헤지 기간','주로 몇 개월 단위로 헤지하나요?','3개월'],
-    target:['목표 환율 (원)','내부 기준 환율은 얼마인가요?','number'],
-    variability:['결제일 변동성','수취일이나 지급일이 자주 바뀌나요?', ['낮음','보통','높음']],
-    margin:['증거금 운용 여력','증거금이나 일일정산에 쓸 수 있는 자금은 어느 정도인가요?', ['부족','제한적','충분']],
-    cycle:['헤지 결정 주기','헤지 비율은 얼마나 자주 검토하나요?','월 1회'],
-    source:['정보 출처','어디에서 확인한 정보인가요?','자금팀 미팅'],
-    confirmed:['최근 확인일','마지막으로 확인한 날짜는 언제인가요?','date'],
+    tenor:['평균 헤지 기간','3개월'],
+    target:['목표 환율 (원)','number'],
+    variability:['결제일 변동성',['낮음','보통','높음']],
+    margin:['증거금 운용 여력',['부족','제한적','충분']],
+    cycle:['헤지 결정 주기','월 1회'],
+    source:['정보 출처','자금팀 미팅'],
+    confirmed:['최근 확인일','date'],
 
   };
   const numeric=['inflow','outflow','ratio','target'];
@@ -21,17 +21,8 @@
   const fmt=n=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
   const hedge=({state,c})=>state.hedges[c.id]||{};
 
-  const recent=(date,today)=>date && date<=today && Date.parse(today)-Date.parse(date)<=90*86400000;
-
-  function questions(ctx){
-    const h=hedge(ctx);
-    const missing=Object.keys(fields).filter(k=>!known(h[k])&&k!=='confirmed').map(k=>fields[k][1]);
-    if(!recent(h.confirmed,ctx.today))missing.push(h.confirmed?'헤지 조건에 변화가 있나요?':fields.confirmed[1]);
-    return missing;
-  }
-
   function input(ctx,key,value){
-    const [title,,type]=fields[key],v=value??'',esc=ctx.esc;
+    const [title,type]=fields[key],v=value??'',esc=ctx.esc;
     const required=key==='name'?'required pattern=".*\\S.*"':'';
     let control;
     if(Array.isArray(type)){
@@ -94,5 +85,5 @@
     }
   });
 
-  window.Hedge={profile,questions};
+  window.Hedge={profile};
 })();

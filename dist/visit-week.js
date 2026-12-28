@@ -141,7 +141,7 @@
    if(event.assignees!=null&&!(id==='celltrion-monday'&&event.assignees==='윤지수'))continue;
    Object.assign(event,{date,time,note});
    if(id==='next1'&&event.question===byId(seed.events,id).question)
-    event.question='확정된 달러 수취액 중 원화로 바꿀 금액과 시점은 언제 정해지나요?\n이미 환율을 정해 둔 금액이나 내부 헤지 기준이 있나요?';
+    event.question='달러 수취액과 지급액, 기존 헤지 내역 확인 후 실제 환전액 기준으로 재계산.';
    if(date<today&&(demo||event.kitSample))Object.assign(event,{done:true,completedOn:date});
   }
   if(previousWeekVersion===2)return;
@@ -199,3 +199,80 @@
   }
  };
 })();
+
+// Replace only untouched demo placeholders. Free-form notes, including real
+// customer questions, keep their original text in the shared calendar field.
+window.refreshMeetingExamples=(s,demo,today,dt,monday)=>{
+ if(s.meetingNotesV1)return;
+ const eventDefaults={
+  "past0":"기존 USD 선물환은 어느 달에 만기가 몰려 있나요?",
+  "next0":"입금이 다음 달로 밀린 건도 기존 선물환 만기에 포함됐나요?",
+  "past1":"어느 법인에서 달러 대금을 받으시나요?",
+  "next1":"확정된 달러 수취액 중 원화로 바꿀 금액과 시점은 언제 정해지나요?\n이미 환율을 정해 둔 금액이나 내부 헤지 기준이 있나요?",
+  "past2":"기존 USD 선물환은 어느 달에 만기가 몰려 있나요?",
+  "next2":"최근 세 번의 투어에서 최소 보장액은 언제 확정됐나요?",
+  "past3":"기존 USD 선물환은 어느 달에 만기가 몰려 있나요?",
+  "past4":"기존 EUR 선물환은 어느 달에 만기가 몰려 있나요?",
+  "past5":"기존 EUR 선물환은 어느 달에 만기가 몰려 있나요?",
+  "forum-011070":"검수가 늦어져도 예정일에 받는 계약금은 얼마인가요?",
+  "forum-003230":"운임까지 포함하면 월초에 필요한 달러가 얼마인가요?",
+  "forum-051910":"이번 발주에서 원화 예산을 넘기는 환율을 정해 두셨나요?",
+  "forum-267260":"중도금 중 지급일이 확정된 비율은 얼마인가요?",
+  "forum-035900":"취소 수수료가 확정되는 날짜는 언제인가요?",
+  "walk-041510-meeting0":"공연별 최소 보장액은 달러로 확정되나요?\n현지 대관료는 어느 계좌에서 지급하나요?",
+  "walk-041510-meeting1":"광고비 차감 한도는 얼마인가요?\n환불분은 언제 확정되나요?",
+  "walk-041510-meeting2":"기존 선물환은 어느 달에 만기가 돌아오나요?",
+  "walk-041510-next":"이번 정산서에서 추가 공제가 가능한 항목은 무엇인가요?\n입금액이 20% 줄면 어느 만기부터 조정할까요?",
+  "walk-068270-meeting0":"법인별 매출 회수일은 언제인가요?\n월초에 먼저 나가는 비용은 얼마인가요?",
+  "walk-068270-meeting1":"현지 잔액은 본사로 바로 보낼 수 있나요?\n도매상별 결제 기한은 같은가요?",
+  "walk-068270-meeting2":"입금 지연 시 단기 차입 한도는 얼마인가요?",
+  "walk-068270-next":"첫째 주에 사용할 수 있는 유로 잔액은 얼마인가요?\n입금이 2주 밀리면 어떤 지급 건부터 부족해지나요?",
+  "profile2-041510-plan0":"추가 광고비 차감 후에도 최소 보장액이 유지되나요?",
+  "profile2-041510-plan1":"정산액 감소 시 어떤 기준으로 매도 계약을 줄일까요?",
+  "profile2-068270-plan0":"현지 운영비를 제외하고 즉시 이체 가능한 잔액은 얼마인가요?",
+  "profile2-068270-plan1":"입금이 2주 지연되면 기존 선물환 인도일을 조정해야 하나요?",
+  "ent-352820-past":"자금팀에서는 달러 환율이 움직일 때 어떤 지표를 보고하시나요?",
+  "ent-352820-next":"달러 수취액 중 달러로 지급할 비용과 기존 헤지분을 제외하면, 언제 얼마를 원화로 바꾸실 예정인가요?",
+  "ent-122870-past":"일본 공연 정산액 중 같은 법인의 엔화 차입 상환에 실제로 쓸 수 있는 금액과 날짜는 어떻게 되나요?",
+  "ent-122870-next":"일본 공연 정산액 중 같은 법인의 엔화 차입 상환에 실제로 쓸 수 있는 금액과 날짜는 어떻게 되나요?"
+ };
+ const oldIssues={
+  "009150":"입금이 다음 달로 밀린 건도 기존 선물환 만기에 포함됐나요?",
+  "352820":"달러로 받는 대금 중 원화로 바꿀 금액과 시점은 언제 확정되나요?",
+  "041510":"최근 세 번의 투어에서 최소 보장액은 언제 확정됐나요?",
+  "004370":"선적일이 확정된 발주와 미확정 발주가 각각 몇 건인가요?",
+  "010120":"이번 분기 검수 예정 건 중 날짜가 확정된 건은 몇 건인가요?",
+  "068270":"현지 법인이 본사에 송금하는 요일이 정해져 있나요?"
+ };
+ const seed=window.salesSeed(today,dt);
+ for(const e of s.events){
+  if(!demo&&!e.kitSample)continue;
+  if(!Object.hasOwn(eventDefaults,e.id))continue;
+  if(e.question===eventDefaults[e.id]||e.id==='next1'&&e.question===oldIssues['352820']){
+   e.question=e.id==='next1'?"달러 수취액과 지급액, 기존 헤지 내역 확인 후 실제 환전액 기준으로 재계산.":
+    seed.events.find(row=>row.id===e.id)?.question||'';
+  }
+ }
+ if(demo){
+  for(const [id,q] of Object.entries(oldIssues)){
+   const prep=s.briefs[id],plan=s.pipeline[id];
+   if(prep?.issues===q)prep.issues=seed.briefs[id].issues;
+   const memo=seed.logs.find(r=>r.company===id&&r.kind==='전화')?.note;
+   if(plan?.strategy===memo+'\n'+q)plan.strategy=seed.pipeline[id].strategy;
+  }
+  seed.ideaStart=s.ideaStart||today;
+  window.seedEntertainment(seed,today,dt,monday);
+  const original='달러 환율 변동에 따른 3개년 세후손익 비교';
+  const materials=seed.briefs['352820'].promises;
+  if(s.briefs['352820']?.promises===original)s.briefs['352820'].promises=materials;
+  const next=s.events.find(e=>e.id==='ent-352820-next');
+  if(next?.note===original)next.note=materials;
+  const prev=s.logs.find(l=>l.id==='ent-352820-log');
+  if(prev&&!prev.loggedAt&&!prev.followTask&&prev.discussion==='자금팀과 달러 환위험 관리 기준을 검토했다. 환율이 오를 때와 내릴 때의 손익을 함께 비교하기로 했다.'&&
+   prev.request===original&&prev.followUp==='자금팀과 달러 환전 예정액 및 기존 헤지 내역 확인'&&prev.note===prev.discussion+' '+prev.followUp+'.'){
+   const {discussion,request,followUp,note}=seed.logs.find(l=>l.id===prev.id);
+   Object.assign(prev,{discussion,request,followUp,note});
+  }
+ }
+ s.meetingNotesV1=true;
+};

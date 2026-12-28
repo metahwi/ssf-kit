@@ -467,7 +467,7 @@ function relationDialog(act,id,item=null){
  const selected=active==='clients'?clientId:active==='signals'?signalCompany:'';
  const r=old||(item?{
   sourceId:item.id,company:selected||item.matches[0]?.id||'',date:item.date<today?today:item.date,
-  title:(item.kind==='행사'?item.title:item.title+' 관련 연락').slice(0,80),memo:[item.summary,item.kind==='지표'&&item.question].filter(Boolean).join('\n').slice(0,800),
+  title:(item.kind==='행사'?item.title:item.title+' 관련 연락').slice(0,80),memo:(item.summary||'').slice(0,800),
   annual:false,lead:7,history:[]
  }:{company:selected,date:date(),annual:true,lead:14,history:[]});
  const choices=item?[...item.matches.map(m=>firm(m.id)),...clients.filter(c=>!item.matches.some(m=>m.id===c.id))]:clients;
@@ -603,8 +603,7 @@ function materialPicker(source,company,extra,periods){
  let material=item?{
   key:'signal:'+item.id,kind:item.kind,title:item.title,source:item.id,
   note:[item.publisher,item.label].filter(Boolean).join(' / ')+
-   (item.summary&&item.summary!==item.title?'\n'+item.summary.slice(0,220)+(item.summary.length>220?'…':''):''),
-  question:item.eventId&&item.kind==='지표'?item.question||'':''
+   (item.summary&&item.summary!==item.title?'\n'+item.summary.slice(0,220)+(item.summary.length>220?'…':''):'')
  }:extra||fieldwork.capture($('.fw-scenario'));
  if(!modal.open)lastFocus=document.activeElement;
  modal.innerHTML=`<form class="material-picker">
@@ -1033,7 +1032,6 @@ function dartReport(c){
   <div class="fw-links"><a href="${fieldwork.sectorLink(c.code)}">동종 업계 사례 ›</a><a href="#clients/${c.code}/hedge">3개년 가상 헤지 비교 ›</a><a href="#clients/${c.code}/meeting">미팅 준비 ›</a></div>
   ${trends}
   <small>연도별 수치를 누르면 해당 공시가 열립니다. ${c.code==='005930'?'통화선도 손익에는 헤지 대상의 손익이 포함되지 않습니다.':c.code==='068270'?'민감도 가정은 2023년 4%, 이후 8%입니다. 총액결제는 2023년 선도, 이후 선도와 옵션을 포함합니다.':d.series.some(s=>s.title.includes('손익'))?'손익 영향은 공시 가정에 따른 민감도입니다.':d.series[0].title.includes('자산 −')?'결산일 달러 자산에서 부채를 차감한 값입니다.':''}</small>
-  <aside><b>미팅에서 확인할 질문</b><p>${esc(d.question)}</p></aside>
  </section>`;
 }
 function publicDetail(c){
@@ -1279,7 +1277,7 @@ function review(c){
  return `<dl class="review-list">${Object.entries(reviewFields).map(([key,label])=>`<dt>${label}</dt><dd>${esc(plan[key]||'—')}</dd>`).join('')}</dl>`;
 }
 function context(c){
- const ctx={c,clients,state,eventOrder,prepTarget,planSummary,completionButton,button,contactHistory,today,esc,save,render,toast,ranked,filingId:directory.find(d=>d.code===c.id)?.id};
+ const ctx={c,clients,state,eventOrder,prepTarget,planSummary,completionButton,button,contactHistory,previousMeetingLog,today,esc,save,render,toast,ranked,filingId:directory.find(d=>d.code===c.id)?.id};
  const h=state.hedges[c.id]||{};
  const plays=[];
  if(h.margin!=='충분')plays.push(h.margin?'증거금 부담을 먼저 점검하고 자금 한도를 확인하세요.':'증거금으로 쓸 수 있는 자금과 추가 납입 한도를 확인하세요.');
@@ -1290,7 +1288,7 @@ function context(c){
  if(!h.currency||!h.confirmed)plays.push('주요 결제 통화와 최근 한 달간 실제 입출금액부터 확인하세요.');
  if(!plays.length)plays.push('예정된 결제일과 기존 헤지 만기를 대조하세요.');
  const custom=state.pipeline[c.id]?.strategy;
- return {...ctx,defaultPlays:plays,plays:custom?custom.split(/\n+/):plays,questions:Hedge.questions(ctx)};
+ return {...ctx,defaultPlays:plays,plays:custom?custom.split(/\n+/):plays};
 }
 function opportunity(c){
  const h=state.hedges[c.id]||{},p=state.pipeline[c.id]||{};
@@ -1356,14 +1354,13 @@ function radar(){
  ${prospects().length>priorityLimit?`<button type="button" class="btn priority-more" aria-controls="priority-list" aria-expanded="false">더 보기 (${prospects().length-priorityLimit}개사)</button>`:''}</section>`;
 }
 function strategy(ctx){
- const {c,plays,questions}=ctx,p=state.pipeline[c.id]||{},r=opportunity(c);
+ const {c,plays}=ctx,p=state.pipeline[c.id]||{},r=opportunity(c);
  return `<div class="desk-stack">${planSummary(c.id,true)}${window.KitStrategyPeers.view(c.id)}<div class="account-columns">
  <section class="panel play" ><div class="panel-h"><h2>영업 전략</h2></div>
  ${isV3()?`<div class="play-read"><p>${esc(plays.join('\n'))}</p>${review(c)}</div><details class="play-edit"><summary>영업 전략 수정</summary>`:''}
  <label class="field strategy-text">영업 방향<textarea name="strategy" form="pipeline" rows="6" maxlength="3000">${esc(plays.join('\n'))}</textarea></label>
  ${Object.entries(reviewFields).map(([key,label])=>`<label class="field strategy-text">${label}<input name="${key}" form="pipeline" maxlength="240" value="${esc(p[key]||'')}"></label>`).join('')}
  ${button('추천 내용 불러오기','reset-strategy')}
- ${questions.length?`<details><summary>더 확인할 내용 ${questions.length}건</summary><ul>${questions.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></details>`:''}
  <form id="pipeline"><button class="btn primary">저장</button></form>${isV3()?'</details>':''}</section>
  <section class="panel"><div class="panel-h"><h2>${[5,6].includes(Number(p.stage))?'평가 참고 / 우선순위 제외':'영업 우선순위'}</h2><b class="kit-score ${isV3()?'score-ring':''}" style="--score:${(r.score||0)*10}%">${r.score===null?'—':r.score.toFixed(1)}</b></div>
  ${Object.entries(r.scores).map(([k,[value,reason]])=>`<div class="factor"><b>${priorities[k]}</b><span>${esc(reason)}</span><strong>${state.priorityWeights[k]?value.toFixed(1):'제외'}</strong></div>`).join('')}
@@ -1391,7 +1388,7 @@ document.addEventListener('input',e=>{
 });
 let clientId=clients[0].id;
 const profileTabs={overview:'개요',activity:'일정과 이력',relations:'고객 알림',news:'뉴스와 행사',hedge:'환헤지',strategy:'영업 전략',meeting:'미팅 준비',handoff:'인수인계',people:'기업 담당자'};
-// Consolidate legacy preparation questions on their calendar events.
+// Consolidate legacy preparation notes on their calendar events.
 for(const event of state.events){
  const prior=state.briefs[event.company]?.meetings?.['event:'+event.id];
  if(prior?.memo){
@@ -1466,6 +1463,7 @@ if(!state.celltrionMondayV1){
  state.celltrionMondayV1=true;
 }
 window.visitExamples(state,today,dt,weekStart,demo,suggestions);
+window.refreshMeetingExamples(state,demo,today,dt,weekStart);
 // Preserve earlier checklist selections when the visible label changes.
 for(const brief of Object.values(state.briefs)){
  for(const prep of Object.values(brief.meetings||{})){
@@ -1918,19 +1916,27 @@ function previewCustomerEvent(trigger){
  modal.showModal();
  modal.scrollTop=0;
 }
+// A prior journal must predate the selected appointment. A completed
+// calendar entry, reminder or phone call is not a written meeting note.
+function previousMeetingLog(id,r){
+ return contactHistory(id).find(l=>
+  l.kind==='미팅'&&!l.relation&&!l.automatic&&l.date<=today&&
+  (!l.event||l.event.kind==='미팅')&&
+  [l.discussion,l.request,l.followUp,l.note].some(v=>v?.trim())&&
+  (!r||l.eventId!==r.id&&(l.date<r.date||
+   (l.date===r.date&&l.event?.time&&r.time&&l.event.time<r.time)))
+ );
+}
 function previousMeeting(r){
  if(r.kind!=='미팅')return '';
- const log=contactHistory(r.company).find(l=>
-  l.kind==='미팅'&&!l.relation&&!l.automatic&&l.eventId!==r.id&&l.date<=today&&
-  (!l.event||l.event.kind==='미팅')&&
-  (l.date<r.date||(l.date===r.date&&l.event?.time&&r.time&&l.event.time<r.time))
- );
- if(!log)return '<p class="hint">지난 미팅 기록이 없습니다.</p>';
- const text=log.discussion||log.note||log.request||log.followUp;
+ const log=previousMeetingLog(r.company,r);
+ if(!log)return '<p class="hint">지난 미팅 노트가 없습니다.</p>';
+ const text=log.discussion||log.request||log.followUp||log.note;
  return `<section class="previous-meeting">
-  <header><b>지난 미팅 기록</b><time datetime="${esc(log.date)}">${esc(log.date.replaceAll('-','.'))}</time>
+  <header><b>지난 미팅 노트</b><time datetime="${esc(log.date)}">${esc(log.date.replaceAll('-','.'))}</time>
   <a class="company-link" data-act="close" href="#clients/${esc(r.company)}/activity">이력 보기 ›</a></header>
   <p>${esc(text)}</p>
+  ${log.followUp&&text!==log.followUp?`<p><b>후속 조치</b>　${esc(log.followUp)}</p>`:''}
  </section>`;
 }
 function previewEvent(id){
@@ -2053,7 +2059,7 @@ function edit(type,id,event=null,finishing=false,seed={}){
   <label>기한 ${input('due','date',x.followTask?.due,'min="2000-01-01" max="2100-12-31"')}</label>
  </div></div>`:
  field('일정 메모 (선택)',area('note',x.note),true)}
- ${isEvent?field('미팅 질문 (선택)',area('question',x.question),true):''}
+ ${isEvent?field('준비 메모 (선택)',area('question',x.question),true):''}
  ${isEvent?`<label class="full"><input name="done" type="checkbox" ${x.done?'checked':''}> ${completionLabel(x)}</label>`:event&&!finishing?`<label class="full"><input type="checkbox" name="complete" ${event.done||!original?'checked':''}> ${completionLabel(event)}</label>`:''}
  </div><div class="form-error" role="alert"></div><div class="actions">${finishing?'<button type="button" class="btn" data-skip-log>일지 없이 완료</button>':original?button('삭제','delete','danger'):''}<button type="submit" class="btn primary">${finishing?'일지 저장 후 완료':'저장'}</button></div></form>`;
  modal.showModal();
@@ -2206,7 +2212,7 @@ document.addEventListener('click',e=>{
  }
  if(act==='plan-ent'){
   const d=ent.fact(id);
-  return planEditor(id,{title:ent.label+' / '+d.policy+'\n미팅 확인 사항 / '+d.question,href:ent.compareLink(id)+'/policy'});
+  return planEditor(id,{title:ent.label+' / '+d.policy,href:ent.compareLink(id)+'/policy'});
  }
  if(act==='attach-ent'){
   const profile=b.closest('.en-profile');
@@ -2548,9 +2554,9 @@ function showTabStart(){
   return;
  }
  $('#main').focus({preventScroll:true});
- // Show the full comparison on short screens when following a disclosure link.
- const graph=$('[data-hybe-futures] .hh-graph');
- const start=graph&&graph.getBoundingClientRect().bottom+scrollY>innerHeight?$('.account-head .identity'):null;
+ // Keep the company name visible when opening meeting notes or the comparison.
+ const focus=$('[data-hybe-futures] .hh-graph,.kb-journal');
+ const start=focus&&focus.getBoundingClientRect().bottom+scrollY>innerHeight?$('.account-head .identity'):null;
  window.scrollTo({top:start?start.getBoundingClientRect().top+scrollY-12:0,left:0,behavior:'instant'});
 }
 window.addEventListener('hashchange',()=>{
@@ -2577,5 +2583,5 @@ document.querySelector('.sidebar').addEventListener('click',e=>{
 });
 readRoute();
 render();
-if((active==='signals'&&location.hash.split('/')[2])||$('[data-hybe-futures]'))showTabStart();
+if((active==='signals'&&location.hash.split('/')[2])||$('[data-hybe-futures],.kb-journal'))showTabStart();
 })();

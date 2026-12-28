@@ -15,7 +15,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "달러 매출채권과 매입채무의 결제일 차이는 얼마나 되나요?",
     "doc": "20260310003071",
     "links": {
       "r": "report/viewer.do?rcpNo=20260310003071&dcmNo=11105795&eleId=14&offset=188820&length=29426&dtd=dart4.xsd",
@@ -78,7 +77,6 @@ window.KIT_DART = {
       "약정환율 1,171원",
       "위험회피 종료 2026.10.26"
     ],
-    "question": "스왑 종료 후 차환 조건과 새 헤지 기간은 어떻게 정했나요?",
     "doc": "20260312001270",
     "links": {
       "r": "report/viewer.do?rcpNo=20260312001270&dcmNo=11116775&eleId=14&offset=167538&length=12948&dtd=dart4.xsd",
@@ -140,7 +138,6 @@ window.KIT_DART = {
       "신한은행 매도 18,857,810달러 (최장 2026.05.27)",
       "신한은행 매수 100만 달러 (최장 2026.03.26)"
     ],
-    "question": "납기 변경으로 선도 만기를 조정한 사례가 있나요?",
     "doc": "20260318001243",
     "links": {
       "r": "report/viewer.do?rcpNo=20260318001243&dcmNo=11141155&eleId=14&offset=345388&length=81257&dtd=dart4.xsd",
@@ -195,7 +192,6 @@ window.KIT_DART = {
       "가중평균 1,389.03원",
       "평균 만기 2026.05.14"
     ],
-    "question": "프로젝트별 검수 지연 시 만기 연장 비용을 어떻게 비교하나요?",
     "doc": "20260316000940",
     "links": {
       "r": "report/viewer.do?rcpNo=20260316000940&dcmNo=11126371&eleId=14&offset=191309&length=29177&dtd=dart4.xsd",
@@ -253,7 +249,6 @@ window.KIT_DART = {
       "약정환율 1,102.83원",
       "만기 2029.04.16"
     ],
-    "question": "연결 기준 계약 중 본사에서 직접 집행하는 비중은 얼마인가요?",
     "doc": "20260313001195",
     "links": {
       "r": "report/viewer.do?rcpNo=20260313001195&dcmNo=11121928&eleId=14&offset=281764&length=114563&dtd=dart4.xsd",
@@ -312,7 +307,6 @@ window.KIT_DART = {
       "원화 매입",
       "만기 2026.02.13"
     ],
-    "question": "유로 수취와 위안화 수취의 만기 관리를 따로 하나요?",
     "doc": "20260312001296",
     "links": {
       "r": "report/viewer.do?rcpNo=20260312001296&dcmNo=11116902&eleId=14&offset=303541&length=57953&dtd=dart4.xsd",
@@ -356,7 +350,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "수입 원료 대금과 수출 대금이 같은 달에 얼마나 상계되나요?",
     "doc": "20260311003892",
     "links": {
       "r": "report/viewer.do?rcpNo=20260311003892&dcmNo=11108518&eleId=14&offset=199013&length=23968&dtd=dart4.xsd",
@@ -411,7 +404,6 @@ window.KIT_DART = {
       ]
     ],
     "deal": [],
-    "question": "수출 지역별 입금 일정과 선물환 만기를 어떻게 맞추나요?",
     "doc": "20260318001082",
     "links": {
       "r": "report/viewer.do?rcpNo=20260318001082&dcmNo=11140000&eleId=14&offset=253852&length=6778&dtd=dart4.xsd",
@@ -466,7 +458,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "공연 정산일이 밀리면 환전 시점도 함께 변경하나요?",
     "doc": "20260320000802",
     "links": {
       "r": "report/viewer.do?rcpNo=20260320000802&dcmNo=11156995&eleId=14&offset=151900&length=23264&dtd=dart4.xsd",
@@ -520,7 +511,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "공연별 현지 비용을 차감한 뒤 실제 송금액은 언제 확정되나요?",
     "doc": "20260317000781",
     "links": {
       "r": "report/viewer.do?rcpNo=20260317000781&dcmNo=11133390&eleId=14&offset=146978&length=69982&dtd=dart4.xsd",
@@ -570,7 +560,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "일본 법인에서 비용 지급 후 남는 엔화의 환전 기준이 있나요?",
     "doc": "20260323001610",
     "links": {
       "r": "report/viewer.do?rcpNo=20260323001610&dcmNo=11169006&eleId=16&offset=167570&length=430&dtd=dart4.xsd",
@@ -614,7 +603,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "매입외환대출과 별도로 해외 매출의 환율을 확정하는 시점이 있나요?",
     "doc": "20260318001519",
     "links": {
       "r": "report/viewer.do?rcpNo=20260318001519&dcmNo=11143410&eleId=14&offset=153929&length=284&dtd=dart4.xsd",
@@ -665,7 +653,6 @@ window.KIT_DART = {
       "33개 통화",
       "통화선도 3,360건"
     ],
-    "question": "통화별 상계 이후에도 결제 시차가 큰 통화는 무엇인가요?",
     "doc": "20260310002820",
     "links": {
       "r": "report/viewer.do?rcpNo=20260310002820&dcmNo=11104488&eleId=14&offset=280893&length=16524&dtd=dart4.xsd",
@@ -773,7 +760,6 @@ window.KIT_DART = {
       "고정금리 외화사채 7억 5,000만 달러",
       "통화스왑 종료 2026.01.17"
     ],
-    "question": "외화 차입 헤지와 영업 현금흐름 헤지의 한도를 별도로 관리하나요?",
     "doc": "20260317000635",
     "links": {
       "r": "report/viewer.do?rcpNo=20260317000635&dcmNo=11132576&eleId=14&offset=216184&length=15071&dtd=dart4.xsd",
@@ -817,7 +803,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "설비 검수와 잔금 수령 사이 환율은 어떻게 관리하나요?",
     "doc": "20260316001453",
     "links": {
       "r": "report/viewer.do?rcpNo=20260316001453&dcmNo=11129048&eleId=14&offset=131457&length=16790&dtd=dart4.xsd",
@@ -856,7 +841,6 @@ window.KIT_DART = {
     "bank": "",
     "partner": "",
     "deal": [],
-    "question": "선도와 옵션을 구분해 사용하는 기준이 있나요?",
     "doc": "20260319000776",
     "links": {
       "r": "report/viewer.do?rcpNo=20260319000776&dcmNo=11149184&eleId=14&offset=139042&length=25263&dtd=dart4.xsd",
@@ -900,7 +884,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "원료 매입과 제품 매출의 환율 기준일이 일치하나요?",
     "doc": "20260318001622",
     "links": {
       "r": "report/viewer.do?rcpNo=20260318001622&dcmNo=11144261&eleId=14&offset=141331&length=9550&dtd=dart4.xsd",
@@ -944,7 +927,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "수입과 수출이 상계되지 않는 달의 부족분은 어떻게 조달하나요?",
     "doc": "20260316001138",
     "links": {
       "r": "report/viewer.do?rcpNo=20260316001138&dcmNo=11127349&eleId=14&offset=150105&length=37284&dtd=dart4.xsd",
@@ -1002,7 +984,6 @@ window.KIT_DART = {
       "약정환율 1,102.83원",
       "만기 2029.04.16"
     ],
-    "question": "차입금 외에 설비대금과 원재료 결제도 별도로 헤지하나요?",
     "doc": "20260312000217",
     "links": {
       "r": "report/viewer.do?rcpNo=20260312000217&dcmNo=11112374&eleId=14&offset=185424&length=71321&dtd=dart4.xsd",
@@ -1052,7 +1033,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "외화채권 할인 후에도 환율이 확정되지 않은 잔액이 있나요?",
     "doc": "20260310002954",
     "links": {
       "r": "report/viewer.do?rcpNo=20260310002954&dcmNo=11105146&eleId=14&offset=186360&length=30018&dtd=dart4.xsd",
@@ -1096,7 +1076,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "기술료 수령 조건이 확정된 이후 환전은 몇 차례에 나눠 진행하나요?",
     "doc": "20260323001596",
     "links": {
       "r": "report/viewer.do?rcpNo=20260323001596&dcmNo=11168903&eleId=14&offset=156016&length=26259&dtd=dart4.xsd",
@@ -1146,7 +1125,6 @@ window.KIT_DART = {
     ],
     "partner": "",
     "deal": [],
-    "question": "통화선물의 만기 교체와 증거금 관리는 어떻게 진행하나요?",
     "doc": "20260320000349",
     "links": {
       "r": "report/viewer.do?rcpNo=20260320000349&dcmNo=11155125&eleId=14&offset=262750&length=25451&dtd=dart4.xsd",
@@ -1198,7 +1176,6 @@ window.KIT_DART = {
       "유입 5,456.30억 원",
       "유출 5,552.14억 원"
     ],
-    "question": "유럽 법인 회수가 지연되면 결제일 조정과 선도 만기 변경 중 무엇을 먼저 검토하나요?",
     "doc": "20260316001415",
     "links": {
       "r": "report/viewer.do?rcpNo=20260316001415&dcmNo=11128845&eleId=14&offset=237430&length=29678&dtd=dart4.xsd",
@@ -1271,7 +1248,6 @@ window.KIT_DART = {
     "deal": [
       "현대카드 통화선도 미결제 약정 1,506.34억 원"
     ],
-    "question": "금융 계열사와 별도로 자동차 수출대금의 환율을 어떻게 관리하나요?",
     "doc": "20260318001394",
     "links": {
       "r": "report/viewer.do?rcpNo=20260318001394&dcmNo=11142427&eleId=14&offset=382972&length=10479&dtd=dart4.xsd",
@@ -1323,7 +1299,6 @@ window.KIT_DART = {
     "deal": [
       "현금흐름 위험회피 통화스왑 4억 달러"
     ],
-    "question": "판매 예상 물량이 바뀌면 선도와 옵션 비중을 어떻게 조정하나요?",
     "doc": "20260312001224",
     "links": {
       "r": "report/viewer.do?rcpNo=20260312001224&dcmNo=11116515&eleId=14&offset=224245&length=28187&dtd=dart4.xsd",

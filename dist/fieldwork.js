@@ -11,17 +11,6 @@ window.KitFieldwork = (() => {
  const sectorLink=code=>'#filings/compare/strategy/'+code;
  const number=n=>n.toLocaleString('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
  const signed=n=>(n>=.005?'+':'')+number(Math.abs(n)<.005?0:n);
- const prompts={
-  '전자부품':'매출채권 회수와 부품 대금 지급 사이에 남는 달러는 얼마인가요?',
-  '전력기기':'수출 프로젝트 검수가 늦어지면 선물환 만기도 조정하나요?',
-  '화학':'원재료 수입과 외화차입 상환이 겹치는 달에는 어떻게 달러를 확보하나요?',
-  '식품':'곡물 매입 가격과 송금 환율은 각각 언제 확정하나요?',
-  '엔터테인먼트':'공연 정산에서 현지 비용을 빼고 본사로 송금할 금액은 언제 확정되나요?',
-  '반도체':'장비 대금과 수출 대금을 상계한 뒤에도 남는 외화가 있나요?',
-  '이차전지':'해외 설비 투자와 원재료 매입의 헤지 기준이 다른가요?',
-  '바이오':'기술료나 수출대금의 입금이 늦어지면 어떤 결제부터 영향을 받나요?',
-  '자동차':'해외 판매대금과 금융 자회사의 외화차입을 별도로 관리하나요?'
- };
  // Evidence type, not an assumption about current hedging or a market share.
  const groups=[
   ['계약 또는 손익 공시','011070 010120 267260 051910 011170 003230 005930 000660 373220 068270 005380 000270'],
@@ -36,11 +25,10 @@ window.KitFieldwork = (() => {
    ${sectors.map(s=>{
     const list=rows.filter(c=>c.sector===s);
     return `<section class="panel"><div class="panel-h"><h2>${s}</h2><small>${list.length}개사</small></div>
-     <div class="fw-ask"><strong>업종 공통 질문</strong> ${prompts[s]}</div>
      ${list.map(({code,name})=>{
       const d=facts[code];
       return `<div class="fw-peer"><div><a class="company-link" href="${link(code)}">${name}</a><small>${category(code)}</small></div>
-        <div>${d.policy}${window.KitEnt.fact(code)?`<small>미팅 확인 사항　${window.KitEnt.fact(code).check}</small>`:''}${d.partner?.length?`<small>${d.partner.map(x=>x.join(' / ')).join('<br>')}</small>`:''}</div>
+        <div>${d.policy}${d.partner?.length?`<small>${d.partner.map(x=>x.join(' / ')).join('<br>')}</small>`:''}</div>
         <div>${source(d.links.r,'원문')}<a href="${link(code,'hedge')}">헤지 비교 ›</a></div></div>`;
      }).join('')}</section>`;
    }).join('')}</div>`;
@@ -121,8 +109,7 @@ window.KitFieldwork = (() => {
   const label=root.querySelector('[name=period] option:checked').textContent;
   return {kind:'가상 비교',key:'fx:'+params,params,
    title:`${inputs[code].usd?currency:'전체 외화'} ${ratio}% 헤지 / ${label}`,
-   note:`2023~2025년 공시 기준 / ${rows.length}개 구간 합산\n줄어든 손실 ${number(loss)}억 원 / 포기한 이익 ${number(gain)}억 원\n${summary}\n거래 비용 제외, 실제 거래 손익과 다름`,
-   question:window.KitEnt.fact(code)?.question||facts[code].question};
+   note:`2023~2025년 공시 기준 / ${rows.length}개 구간 합산\n줄어든 손실 ${number(loss)}억 원 / 포기한 이익 ${number(gain)}억 원\n${summary}\n거래 비용 제외, 실제 거래 손익과 다름`};
  }
  function scenario(code,params=''){
   const data=inputs[code];
@@ -146,7 +133,7 @@ window.KitFieldwork = (() => {
     <button class="btn" data-act="attach-case" type="button">미팅 자료에 추가</button></div>
    <div class="fw-output" aria-live="polite">${result(code,ratio,mode,currency)}</div>
    <p class="fw-muted">${disclaimer} 거래 비용은 제외했습니다.</p>
-   <div class="fw-ask"><strong>미팅 질문</strong> ${window.KitEnt.fact(code)?.question||facts[code].question} <a href="${link(code,'meeting')}">미팅 준비 ›</a></div>
+   <a href="${link(code,'meeting')}">미팅 준비 ›</a>
   </section>`;
  }
  document.addEventListener('change',e=>{

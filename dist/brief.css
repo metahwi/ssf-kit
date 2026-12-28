@@ -8,7 +8,7 @@
 .kit-brief .actions{align-items:center;gap:14px}
 .kit-brief .kb-subject{padding:16px 20px;border-left:4px solid var(--wine);border-radius:10px;background:var(--selected)}
 .kb-subject a{font-size:19px}
-.kb-subject select{min-width:0;width:min(100%,350px);text-overflow:ellipsis}
+.kb-subject select{min-width:0;width:min(100%,32rem);text-overflow:ellipsis}
 .kit-brief p{margin:3px 0;white-space:pre-line}
 .kit-brief dl{grid-template-columns:minmax(70px,auto) minmax(0,1fr);margin:0}
 .kit-brief dd{text-align:right;font-weight:600}
@@ -53,3 +53,20 @@
 .handoff-entry time{font-size:.875rem;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .handoff-entry p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 @media print{.handoff-editor{display:none}}
+
+/* Keep the previous journal and this meeting's materials visible together. */
+.kb-stack{display:grid;align-content:start;gap:var(--gap);min-width:0}
+.kb-journal h3{font-size:1.04rem;margin:6px 0 14px}
+.kb-journal small{font-variant-numeric:tabular-nums}
+.kit-brief .kb-journal dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 18px;align-items:baseline;margin-top:10px}
+.kb-journal dt{font-size:.9rem;color:var(--muted);font-weight:550}
+.kit-brief .kb-journal dd{margin:0;text-align:left;white-space:pre-line;line-height:1.6;word-break:keep-all;font-weight:450}
+.kb-journal dl+small{display:block;margin-top:12px}
+.kit-brief .kb-subject>div:first-child{min-width:0;flex:1 1 30rem}
+#main .kb-stack .meeting-resource{background:none;padding:0;border-radius:0}
+#main .kb-stack .meeting-resource a{display:inline-block;margin-bottom:6px}
+@media(max-width:540px){
+ .kit-brief .kb-journal dl{grid-template-columns:1fr;gap:3px}
+ .kb-journal dd+dt{margin-top:6px}
+}
+@media print{.kb-stack{display:contents}.kb-resource-summary{display:none}}

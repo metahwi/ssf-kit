@@ -11,7 +11,7 @@ window.KitEnt=(()=>{
    limit:'공시된 지분 관련 풋옵션으로 통화 헤지 여부를 판단할 수 없습니다.',
    sales:'북미 고객계약 매출 1조 5,366.64억 원 / 연결 매출의 41.83%',
    evidence:'Smash Capital Fund II의 잔여 출자약정 14,455,335.40달러는 향후 출자 요청에 따라 납입 예정입니다.',
-   focus:'달러 환노출과 환전 예정액',question:'달러 수취액 중 달러로 지급할 비용과 기존 헤지분을 제외하면, 언제 얼마를 원화로 바꾸실 예정인가요?',
+   focus:'달러 환노출과 환전 예정액',
    check:'달러 입출금과 기존 헤지 내역을 확인한 뒤, 실제 환전할 금액을 기준으로 헤지 비율별 손익을 비교합니다.'
   },
   '122870':{
@@ -21,7 +21,7 @@ window.KitEnt=(()=>{
    limit:'공시 대상 기간의 파생상품 및 풋백옵션 거래는 해당 사항 없음으로 기재했습니다.',
    sales:'수출 매출 2,344.08억 원 / 공연 수출 580.65억 원',
    evidence:'전체 외화 환율이 10% 오를 때 세전순이익 증가 추정액은 전년 말 35.54억 원에서 9월 말 43.30억 원으로 늘었습니다.',
-   focus:'엔화 차입 상환과 공연 정산',question:'일본 공연 정산액 중 같은 법인의 엔화 차입 상환에 실제로 쓸 수 있는 금액과 날짜는 어떻게 되나요?',
+   focus:'엔화 차입 상환과 공연 정산',
    check:'상환 주체와 정산 계좌를 먼저 확인하고, 상계 가능한 금액을 제외한 잔액만 매수 또는 매도 대상으로 검토합니다.'
   },
   '041510':{
@@ -30,7 +30,7 @@ window.KitEnt=(()=>{
    policy:'USD, JPY, CNY를 주요 거래 통화로 밝히고 지배기업 재무 부서가 위험관리 활동을 주관합니다.',
    limit:'파생거래 손익이 기재돼 있으나 해당 금액을 통화 헤지 손익으로 특정할 수 없습니다.',
    sales:'엔터테인먼트 부문 수출 3,256.12억 원 / 부문 매출 기준',
-   focus:'통화별 정산액과 매도 한도',question:'현지 비용과 환불액이 확정되기 전에도 본사가 매도할 수 있는 최소 보장액은 얼마인가요?',
+   focus:'통화별 정산액과 매도 한도',
    check:'정산서의 확정분과 추가 공제 가능액을 구분하고, 통화별 한도 승인 시점을 확인합니다.'
   },
   '035900':{
@@ -39,7 +39,7 @@ window.KitEnt=(()=>{
    policy:'분기보고서는 연결 주석을 참조합니다. 2025년 결산 주석은 판매, 구매, 차입의 USD, JPY, CNY, EUR 노출을 설명합니다.',
    limit:'매입외환대출 약정은 선물환 계약이나 실제 헤지 비율을 나타내지 않습니다.',
    sales:'연결 콘서트 매출 1,244.01억 원 / MD 매출 1,630.24억 원',
-   focus:'공연과 상품 대금 회수 시점',question:'콘서트와 MD 판매대금의 정산 주기가 다르면 외화 매도 시점을 어떻게 나누나요?',
+   focus:'공연과 상품 대금 회수 시점',
    check:'계약별 회수일과 매입외환대출 사용 여부를 확인하고 만기가 겹치는 금액을 구분합니다.'
   }
  };
@@ -161,7 +161,6 @@ window.KitEnt=(()=>{
    <p>${source(code,'s','1~9월 매출')}　${d.sales}</p>
    <small>약정 은행과 통화 파생상품 상대방은 구분해야 합니다. 매출 지역만으로 결제 통화를 특정할 수 없습니다.</small>
    ${usdEvidence(code)}
-   <div class="en-ask"><b>미팅 질문</b>　${d.question}</div>
    <div class="en-links"><a href="${compareLink(code)}/p${i}">엔터 4사 환헤지 비교 ›</a>
     ${view==='client'?`<a href="#filings/overview/${code}">기업 공시 ›</a>`:`<a href="${profileLink(code)}">기업 관리 ›</a>`}${attach(code)}</div>
   </section>`;
@@ -170,8 +169,7 @@ window.KitEnt=(()=>{
   const a=figures(code,i);
   return {kind:'엔터 업종 공시',key:'ent:'+code+':'+i,filing:compareLink(code)+'/p'+i,
    title:period(i)+' 외환 관련 손익 / '+name(code),
-   note:`외환차손익 ${money(a.fx)}억 원 / 외화환산손익 ${money(a.translation)}억 원 / 합계 ${money(a.total)}억 원\n연결 주석 기준, 헤지 성과와 구분\n${label}　${fact(code).policy}`,
-   question:fact(code).question};
+   note:`외환차손익 ${money(a.fx)}억 원 / 외화환산손익 ${money(a.translation)}억 원 / 합계 ${money(a.total)}억 원\n연결 주석 기준, 헤지 성과와 구분\n${label}　${fact(code).policy}`};
  }
  function materials(code,selected=1){
   const years=annualResults(code);
@@ -210,13 +208,12 @@ window.KitEnt=(()=>{
    <div class="en-head"><a class="company-link" href="${profileLink(code)}">${logo(code)}${name(code)}</a>${amount(a.total,'억 원')}</div>
    <small>${period(i)} 합산 손익 / 매출 대비 ${fmt(a.total/a.sales*100)}%</small>
    <p><b>${d.focus}</b></p>${policy(code)}
-   <div class="en-ask">${d.question}</div>
    <div class="en-links">${attach(code)}<a href="#filings/overview/${code}">기업 공시 ›</a></div>
   </div>`;
  }
  function results(codes,focus,i){
   return `<div class="en-head"><h2>외환 손익 비교</h2>${controls(i)}</div>
-  <p>매출 대비 손익 비중입니다. 기업을 선택하면 2026년 3분기 보고서에서 확인한 관리 방식과 미팅 질문이 표시됩니다.</p>
+  <p>매출 대비 손익 비중입니다. 기업을 선택하면 2026년 3분기 보고서에서 확인한 환위험 관리 방식을 볼 수 있습니다.</p>
   <div class="en-pair">${plot(codes,focus,i)}${focusPanel(focus,i)}</div>
   <div class="en-table"><div class="en-row"><span>기업 / 억 원</span><span>외환차손익</span><span>외화환산손익</span><span>합산 손익</span><span>매출 대비</span></div>
   ${codes.map(c=>{
@@ -264,7 +261,7 @@ window.KitEnt=(()=>{
    ${line('금융기관 약정',(c,d)=>d.bank.map(b=>b.join(' / ')).join('<br>')+'<br>'+source(c,'b','연결 주석'))}
    ${line('매출 구성',(c,d)=>d.sales+'<br>'+source(c,'s','매출 원문'))}
    ${line('외환 관련 손익',c=>`1~9월　${amount(figures(c,1).total,'억 원')}<br>7~9월　${amount(figures(c,0).total,'억 원')}`)}
-   ${line('미팅 확인 사항',(c,d)=>`<b>${d.focus}</b><p>${d.check}</p><div class="en-links"><button type="button" class="btn" data-act="plan-ent" data-id="${c}">영업 계획</button><a href="${profileLink(c)}">기업 관리 ›</a></div>`)}
+   ${line('관련 자료',(c,d)=>`<b>${d.focus}</b><div class="en-links"><button type="button" class="btn" data-act="plan-ent" data-id="${c}">영업 계획</button><a href="${profileLink(c)}">기업 관리 ›</a></div>`)}
    <small>2026년 3분기 보고서 기준 / 매출과 약정 정보는 실제 결제 통화나 헤지 비율을 뜻하지 않습니다.</small></div>`;
  }
  function compare(codes,focus,i=1,mode='reported',peer){
