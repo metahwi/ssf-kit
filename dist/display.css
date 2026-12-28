@@ -467,3 +467,14 @@ html:has(#modal[open] .event-peek){overflow:hidden;scrollbar-gutter:stable}
 }
 .workspace .top .head-right{margin-left:auto}@media(min-width:721px){.workspace .top #top-date{display:block;white-space:nowrap}}
 #main .exposure h3 + article > div.asset{background:transparent!important;box-shadow:none;border:0}
+
+#main .client-events .event-client{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:600;white-space:normal;overflow-wrap:anywhere;max-width:10em}
+:root[data-palette=sf26v3] body .shell .workspace #main .agenda:has(.featured-visit){
+ & .week-visit.featured-visit{box-shadow:inset 3px 0 #295ec9,0 0 0 1px #295ec955}
+ & .week-visit.featured-visit span{color:var(--blue);font-weight:700}
+ @media(min-width:1151px){
+  & .week-visit{grid-template-columns:24px auto minmax(0,1fr);gap:2px 7px;padding:8px 10px}
+  & .week-visit span{grid-column:2/4}
+  & .week-visit .team-label{grid-column:3;margin:0}
+ }
+}

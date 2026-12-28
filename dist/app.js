@@ -347,10 +347,21 @@ function openTasks(due){
  }
  return [...urgent,...due.slice(0,2),...nextDay,...prep,...later.filter(t=>!nextDay.includes(t)),...due.slice(2),...other.filter(t=>!prep.includes(t))];
 }
+// Keep the walkthrough client visible only in the week of its sample visit.
+// Reorder the dashboard preview, never the saved data, filters or calculated scores.
+function demoClient(){
+ return state.events.find(e=>e.id==='next1'&&e.company==='352820'&&(demo||e.kitSample)&&
+  e.kind==='미팅'&&e.date>=weekStart&&e.date<=weekEnd)?.company;
+}
+function firstMatch(rows,match){
+ const index=rows.findIndex(match);
+ return index>0?[rows[index],...rows.slice(0,index),...rows.slice(index+1)]:rows;
+}
 function contactCards(idle,due,days){
- const tasks=openTasks(due);
+ const focus=demoClient();
+ const tasks=firstMatch(openTasks(due),r=>r.company===focus);
  const section=(title,items)=>`<section class="panel v3-brief"><div class="panel-h"><h2>${title}${title==='해야 할 일'&&items.length?`<span>${items.length}</span>`:''}</h2></div>
- ${limitedRows(items,title==='해야 할 일'?'모두 완료했습니다.':'현재 접촉 권장 기업이 없습니다.',5,title==='접촉 권장 기업'?'개사':'건')}</section>`;
+ ${limitedRows(items,title==='해야 할 일'?'모두 완료했습니다.':'현재 접촉 권장 기업이 없습니다.',focus?3:5,title==='접촉 권장 기업'?'개사':'건')}</section>`;
  const outreach=section('접촉 권장 기업',idle.map(({c,age})=>`<a class="check-row" href="#clients/${c.id}/activity">
  ${firmMark(c.id)}<span>${esc(c.name)}</span><i aria-hidden="true" style="--age:${Math.min(100,age/90*100)}%"></i><small>마지막 교류 <b>${age}일 전</b></small></a>`));
  const work=section('해야 할 일',tasks.map(r=>`<div class="task-row">
@@ -358,17 +369,22 @@ function contactCards(idle,due,days){
  <a href="#clients/${r.company}/activity${r.manual?'':'/'+encodeURIComponent(r.id)}"><span>${esc(name(r.company))}</span><b>${esc(r.title)}</b><small>${esc([r.manager,r.logId?'후속 조치':r.planned?'영업 계획':'',r.due?taskDue(r.due):r.date&&(-days(r.date)+'일 경과')].filter(Boolean).join(' / '))}</small></a></div>`));
  return {work,outreach};
 }
-function matchMarks(matches){
+function matchMarks(matches,focus){
+ if(focus&&matches.length===1){
+  const id=matches[0].id;
+  return `<span class="match-marks event-client">${firmMark(id)}${esc(name(id))}</span>`;
+ }
  const names=matches.map(m=>name(m.id)).join(', ');
  return `<span class="match-marks" title="${esc(names)}" aria-label="${esc(names)}">${matches.slice(0,2).map(m=>firmMark(m.id)).join('')}${matches.length>2?`<small>+${matches.length-2}</small>`:''}</span>`;
 }
 function weekly(){
+ const focus=demoClient();
  const workdays=daysOfWeek.slice(0,5);
  const rows=eventOrder();
  const booked=new Set(rows.map(r=>r.date));
  const widths=workdays.map(d=>booked.has(d)?'minmax(0,1fr)':'minmax(63px,.64fr)').join(' ');
  return panel('이번 주 팀 일정',`<div class="agenda" style="--week-columns:${widths}">${workdays.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금'[i]} <span>${+d.slice(-2)}</span></strong>
- ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} ${esc(r.assignees||'')} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.done?'finished':''}">${isV3()?firmMark(r.company):''}<span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time>${teamLabel(r)}</button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(workdays.at(-1))}</a>`);
+ ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} ${esc(r.assignees||'')} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.company===focus?'featured-visit ':''}${r.done?'finished':''}">${isV3()?firmMark(r.company):''}<span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time>${teamLabel(r)}</button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(workdays.at(-1))}</a>`);
 }
 state.relations??=[];
 let reminderDay=date();
@@ -393,9 +409,17 @@ function relationCountdown(r){
  return r.days===0?'오늘':r.days<0?-r.days+'일 경과':'D-'+r.days;
 }
 function alertFeed(){
- const due=relationRows().filter(r=>r.due);
+ const focus=demoClient();
+ // Distant sample anniversaries remain available under 관리.
+ const alerts=relationRows().filter(r=>{
+  if(!r.due)return false;
+  if(!focus||!r.kitSample||r.edited||r.days<=7||r.lead!==14||r.owner||r.history?.length)return true;
+  return !window.customerDates.some(([id,title,,annual,memo])=>r.id==='occasion-'+id&&
+   r.title===title&&r.annual===annual&&r.memo===memo);
+ });
+ const due=firstMatch(alerts,r=>r.company===focus);
  const rows=due.map(r=>`<button data-act="rel-record" data-id="${esc(r.id)}"><b class="${r.days<=3?'rel-now':''}">${relationCountdown(r)}</b><span>${esc(name(r.company))}</span><strong>${esc(r.title)}</strong><small>${md(r.date)}</small></button>`);
- return panel('관심 고객 알림'+(rows.length?`<span>${rows.length}</span>`:''),`<div class="relation-feed">${limitedRows(rows,'다가온 알림이 없습니다.',5)}</div>`,`<div class="actions">${button('등록','rel-new')}<a href="#signals/all//relations">관리 ›</a></div>`);
+ return panel('관심 고객 알림'+(rows.length?`<span>${rows.length}</span>`:''),`<div class="relation-feed">${limitedRows(rows,'다가온 알림이 없습니다.',focus?3:5)}</div>`,`<div class="actions">${button('등록','rel-new')}<a href="#signals/all//relations">관리 ›</a></div>`);
 }
 function relationshipPage(company=''){
  const rows=relationRows(company);
@@ -487,6 +511,7 @@ function relationDialog(act,id,item=null){
    }
    if(data.annual)r.closed=false;
    for(const h of r.history){h.title??=r.title;h.owner??=r.owner||''}
+   if(old&&r.kitSample)r.edited=true;
    Object.assign(r,data,{title:data.title.trim(),annual:!!data.annual,lead:Number(data.lead)});
    if(r.annual&&r.date<date()){
     r.date=nextAnniversary({...r,date:String(Number(date().slice(0,4))-1)},dt(date(),-1));
@@ -535,26 +560,28 @@ function dailyBrief(){
  const due=eventOrder().filter(r=>!r.done&&r.date<today);
  return contactCards(idle,due,days);
 }
-function newsCompanies(item){
- const {matches}=item;
+function newsCompanies(item,focus){
+ const matches=firstMatch(item.matches,m=>m.id===focus);
  return matches.filter(m=>m.reason===matches[0].reason).slice(0,2);
 }
 function companyNews(signals){
+ const focus=demoClient(),limit=focus?2:3;
  const news=signals.filter(x=>x.kind==='뉴스'&&x.date<=today&&x.points>0&&x.summary?.trim()&&x.summary.trim()!==x.title)
   .sort((a,b)=>b.date.localeCompare(a.date)||b.points-a.points);
  if(!news.length)return '';
  // Show separate releases, preferring a mix of sources when several cover one decision.
  const rows=[];
- for(const x of news){
+ const feed=focus?firstMatch(news,x=>x.matches.some(m=>m.id===focus)):news;
+ for(const x of feed){
   if(!rows.some(y=>y.publisher===x.publisher))rows.push(x);
-  if(rows.length===3)break;
+  if(rows.length===limit)break;
  }
- for(const x of news){
-  if(rows.length===3)break;
+ for(const x of feed){
+  if(rows.length===limit)break;
   if(!rows.includes(x))rows.push(x);
  }
  return panel('기업 맞춤 뉴스',`<div class="sales-topics">${rows.map(x=>{
-  const related=newsCompanies(x);
+  const related=newsCompanies(x,focus);
   const scope=related.length===1?related[0].id:'all';
   return `<article>
    <a href="#signals/${esc(scope)}/${encodeURIComponent(x.id)}">
@@ -636,10 +663,15 @@ function materialPicker(source,company,extra,periods){
  client.focus();
 }
 function customerEvents(signals){
- const rows=signals.filter(x=>x.kind==='행사'&&!ended(x)&&!x.done&&x.points)
-  .map(x=>`<button type="button" class="client-event" data-act="event-peek" data-id="${esc(x.id)}" aria-haspopup="dialog">
-   <time datetime="${esc(x.date)}">${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong>${matchMarks(x.matches)}</button>`);
- return panel('고객 맞춤 행사',`<div class="client-events">${limitedRows(rows,'예정된 맞춤 행사가 없습니다.',5)}</div>`,'<a href="#signals/settings">추천 설정 ›</a>');
+ const focus=demoClient();
+ // Limit generated recommendations to this week's meeting clients. The library still lists all events.
+ const visiting=focus&&new Set(eventOrder().filter(e=>e.kind==='미팅'&&e.date>=weekStart&&e.date<=weekEnd).map(e=>e.company));
+ const events=signals.filter(x=>x.kind==='행사'&&!ended(x)&&!x.done&&x.points&&
+  (!visiting||!x.demo||x.assignees!=null||x.companies.some(id=>visiting.has(id))||state.savedSignals.includes(x.id)||
+    state.relations.some(r=>r.sourceId===x.id&&!r.closed)));
+ const rows=firstMatch(events,x=>x.matches[0].id===focus).map(x=>`<button type="button" class="client-event" data-act="event-peek" data-id="${esc(x.id)}" aria-haspopup="dialog">
+   <time datetime="${esc(x.date)}">${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong>${matchMarks(x.matches,focus)}</button>`);
+ return panel('고객 맞춤 행사',`<div class="client-events">${limitedRows(rows,'예정된 맞춤 행사가 없습니다.',focus?3:5)}</div>`,'<a href="#signals/settings">추천 설정 ›</a>');
 }
 function economicCalendar(){
  const releases=signalSource.items.filter(r=>r.kind==='지표'&&(r.end||r.date)>=today).sort((a,b)=>a.date.localeCompare(b.date));
@@ -669,6 +701,7 @@ function quotes(){
  }).join('')}</div>`;
 }
 function exposure(){
+ const focus=demoClient();
  const delta=rates[currency].at(-1)-rates[currency][startIndex()];
  const balances=window.KIT_ANNUAL.flatMap(c=>{
   const series=insights.impact(c.code,currency);
@@ -681,7 +714,7 @@ function exposure(){
   return [{id:c.id,net:h.inflow-h.outflow}];
  });
  const group=(sign,flow=false)=>{
-  const rows=flow?flows:balances;
+  const rows=firstMatch(flow?flows:balances,c=>c.id===focus);
   const label=flow?(sign>0?'월 순수취':'월 순지급'):!delta?(sign>0?'환율 상승 시 이익':'환율 상승 시 손실'):sign>0?'이익 예상':'손실 예상';
   const links=rows.filter(c=>c.net*(flow?1:Math.sign(delta)||1)*sign>0).map(({id,net})=>flow?
    `<a class="company-link" href="#clients/${esc(id)}">${esc(name(id))} ${delta?Math.round(net*delta/(currency==='JPY'?100:1)/10000).toLocaleString('ko-KR',{signDisplay:'exceptZero'})+'만원':''}</a>`:
@@ -1088,7 +1121,8 @@ function teamBoard(){
   ['all','전체',()=>true]
  ];
  const filtered=selected.filter(buckets.find(b=>b[0]===teamFilter)[2]);
- const cards=filtered.map(({c,p,owner,due,next,stage,late})=>`<div class="team-line">
+ const focus=demoClient();
+ const cards=firstMatch(filtered,r=>r.c.id===focus).map(({c,p,owner,due,next,stage,late})=>`<div class="team-line">
   <a class="company-link" href="#clients/${c.id}">${firmMark(c.id)}${esc(c.name)}</a>
   <span>${stages[p.stage]||'미확인'}</span>
   <span>${esc(owner||'미지정')}</span>
@@ -1101,7 +1135,7 @@ function teamBoard(){
  ${demo?`<nav class="en-launch" aria-label="엔터테인먼트 기업 바로가기"><small>시연 기업</small>${['352820','122870'].map(c=>`<a href="#clients/${c}">${firmMark(c)}${name(c)}</a>`).join('')}<a href="#filings/compare/strategy/352820">엔터 4사 비교 ›</a></nav>`:''}
  <div class="team-slices">${buckets.map(([key,label,filter])=>`<button type="button" data-act="team-slice" data-id="${key}" aria-pressed="${key===teamFilter}">${label} <b>${selected.filter(filter).length}</b></button>`).join('')}</div>
  <div class="team-line team-col"><span>기업</span><span>영업 단계</span><span>영업 담당</span><span>다음 행동</span><span>기한</span><span></span></div>
- ${limitedRows(cards,'해당 조건에 맞는 기업이 없습니다.',4,'개사')}</section>`;
+ ${limitedRows(cards,'해당 조건에 맞는 기업이 없습니다.',focus?3:4,'개사')}</section>`;
 }
 function planSummary(id,history=false){
  const p=state.pipeline[id]||{},entries=p.history||[];
@@ -1589,7 +1623,8 @@ function signalProspects(item){
 function signalBody(){
  const hits=ranked(signalCompany).filter(x=>
   (signalFilter!=='priority'||(x.points>=5&&!ended(x)&&x.kind!=='뉴스'))&&
-  (!signalCompany||x.linked||x.points||x.companies.includes(signalCompany)&&signalFilter==='saved')&&(!signalKind||x.kind===signalKind)&&(signalFilter!=='saved'||state.savedSignals.includes(x.id)));
+  (!signalCompany||x.linked||x.points||x.companies.includes(signalCompany)&&signalFilter==='saved')&&(!signalKind||x.kind===signalKind)&&(signalFilter!=='saved'||state.savedSignals.includes(x.id)||
+    state.relations.some(r=>r.sourceId===x.id&&!r.closed)));
  if(!hits.some(r=>r.id===signalFocus))signalFocus=hits[0]?.id||'';
  const current=hits.find(r=>r.id===signalFocus);
  const status=r=>r.kind==='뉴스'?'발표':ended(r)?'종료':r.date<=today?'진행일':'예정';
