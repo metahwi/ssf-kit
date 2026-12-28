@@ -133,35 +133,44 @@ console.log('Inline strategy comparisons / 25 accounts / 3 modes passed');
   [2023,4221726500,15242349500],[2024,-26157513500,11442962500],
   [2025,1912076000,418993000],[2026,28958798200,-38026700800]
  ]);
- assert.deepEqual(risk.totals,{actual:47128016000,gross:-18805318000,fees:1218393000,net:-20023711000,after:27104305000});
- // The paired bars must use one scale, including the loss-to-profit swing in 2025.
+ assert.deepEqual(risk.cumulative[2],{date:'2025.12',months:36,actual:47128016000,gross:-18805318000,fees:1218393000,net:-20023711000,after:27104305000});
+ assert.deepEqual(risk.cumulative[3],{date:'2026.09',months:45,actual:-19857483000,gross:10740862000,fees:1805774800,net:8935087200,after:-10922395800});
  const chart=s=>h.render(h.encode(s)).match(/<figure class="hh-graph"[\s\S]*?<\/figure>/)[0];
  const graph=chart(initial);
- assert.doesNotMatch(graph,/2026년|669\.85|380\.27/);
- assert.match(graph,/공시 손익 \(추가 헤지 없음\)/);
+ assert.match(graph,/공시 누적 손익 \(추가 헤지 없음\)/);
  assert.match(graph,/추정 노출액의 50%/);
- assert.match(graph,/이익 전환/);
- assert.deepEqual([...graph.matchAll(/<strong>([^<]+)<\/strong>/g)].map(m=>m[1]),[
-  '+110.21','+152.42','+376.00','+114.43','−14.93','+4.19',
-  '+471.28','+271.04','390.94','148.23'
+ assert.match(graph,/누적 손실 감소[\s\S]+89\.35[\s\S]+45\.0%/);
+ assert.match(graph,/2023~2025년[\s\S]+이익 200\.24억 원 감소/);
+ assert.match(graph,/2026년 1~9월[\s\S]+손실 289\.59억 원 감소/);
+ assert.match(h.render(),/이익 전환/);
+ assert.deepEqual([...graph.matchAll(/<b>([+−][\d.]+)<\/b>/g)].map(m=>m[1]),[
+  '+110.21','+152.42','+486.21','+266.85','+471.28','+271.04','−198.57','−109.22'
  ]);
- for(const ratio of [0,50,100]){
-  const s={...initial,ratio},plot=chart(s);
-  const zero=Number(plot.match(/--zero:([\d.]+)%/)[1]);
-  const bars=[...plot.matchAll(/class="hh-bar (hh-reported|hh-modeled)( hh-left)?" style="--end:([\d.]+)%/g)];
-  const amounts=h.calculate(s).rows.filter(r=>!r.interim).flatMap(r=>[r.actual,r.after]);
-  assert.equal(bars.length,6);
-  const units=(+bars[0][3]-zero)/amounts[0];
-  assert.ok(units>0);
-  bars.forEach((m,i)=>{
-   assert.equal(m[1],i%2?'hh-modeled':'hh-reported');
-   assert.equal(!!m[2],amounts[i]<0);
-   assert.ok(+m[3]>=0&&+m[3]<=100);
-   close(+m[3]-zero,amounts[i]*units);
-  });
- }
  const sales=h.parse('futures-sales-50-1550');
- assert.equal(h.calculate(sales).totals.after,41720004300);
+ assert.equal(h.calculate(sales).cumulative[2].after,41720004300);
+ assert.equal(h.calculate(sales).cumulative[3].after,-23390722300);
+ assert.match(chart(sales),/누적 손실 증가/);
+ assert.match(chart({...initial,ratio:0}),/변화 없음/);
+ // The time axis uses elapsed months. Both lines share the same origin and scale.
+ for(const s of [initial,sales,{...initial,ratio:0},{...initial,ratio:100},h.parse('futures-buy-752-65-1240')]){
+  const plot=chart(s),{rows,cumulative}=h.calculate(s);
+  const curves=[...plot.matchAll(/<polyline class="hh-(reported|modeled)" points="([^"]+)"/g)]
+   .map(m=>m[2].split(' ').map(p=>p.split(',').map(Number)));
+  assert.equal(curves.length,2);
+  const zero=curves[0][0][1],scale=(zero-curves[0][1][1])/rows[0].actual;
+  assert.ok(scale>0);
+  for(const [i,curve] of curves.entries()){
+   assert.deepEqual(curve[0],[0,zero]);
+   assert.equal(curve.length,5);
+   for(const [j,r] of cumulative.entries()){
+    const [x,y]=curve[j+1];
+    close(x,[12,24,36,45][j]/45*100);
+    close(y,zero-r[i?'after':'actual']*scale);
+    assert.ok(y>=0&&y<=100);
+    for(const k of ['actual','after','net','fees','gross'])assert.equal(r[k],rows.slice(0,j+1).reduce((v,row)=>v+row[k],0));
+   }
+  }
+ }
  const starts=['20230102','20230413','20240411','20250417','20260416'];
  for(const settings of [initial,sales]){
   assert.deepEqual(h.parse(h.encode(settings)),settings);
@@ -190,7 +199,8 @@ console.log('Inline strategy comparisons / 25 accounts / 3 modes passed');
  assert.deepEqual(h.parse('futures-sales-101-0'),initial);
  // Old manual links and their saved 1,000-lot examples remain reproducible.
  const base=h.parse('futures-sell-1000-50-1550');
- const {rows,totals,contracts}=h.calculate(base);
+ const {rows,cumulative,contracts}=h.calculate(base);
+ const totals=cumulative[2];
  assert.equal(contracts,500);
  assert.deepEqual(rows.map(r=>[r.year,r.actual,r.after,r.net]),[
   [2023,11020623000,10780473000,-240150000],
@@ -241,5 +251,5 @@ console.log('Inline strategy comparisons / 25 accounts / 3 modes passed');
  assert.match(scenario('352820','USD-down-50'),/data-case="352820"/);
  assert.match(scenario('122870'),/data-case="122870"/);
  assert.match(scenario('352820',params),/488계약 매수/);
- console.log('HYBE reported FX P&L, 45 monthly rolls, 3 full years and separate interim period passed');
+ console.log('HYBE reported FX P&L, 45 monthly rolls, 45-month cumulative comparison and period results passed');
 }

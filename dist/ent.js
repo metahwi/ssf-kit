@@ -106,7 +106,7 @@ window.KitEnt=(()=>{
   }).join('');
   return `<div class="fy-fx">
    <div class="fy-title"><h3>연간 손익</h3><span>1~12월 / 연결 / 전체 통화 / 세전 / 억 원</span>
-    <a class="fy-compare" href="#clients/${code}/hedge">3개년 달러선물 헤지 비교 ›</a></div>
+    <a class="fy-compare" href="#clients/${code}/hedge">달러선물 헤지 비교 (2023.01~2026.09) ›</a></div>
    <div class="ds-table"><table aria-label="연도별 외환 손익과 원/달러 연평균 환율">
     <thead><tr><th scope="col">결산 연도<span class="fy-mobile">평균 환율</span></th><th scope="col">원/달러 연평균</th>
      <th scope="col">외환차손익</th><th scope="col">외화환산손익</th><th scope="col">합계</th></tr></thead>

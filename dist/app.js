@@ -2548,7 +2548,10 @@ function showTabStart(){
   return;
  }
  $('#main').focus({preventScroll:true});
- window.scrollTo({top:0,left:0,behavior:'instant'});
+ // Show the full comparison on short screens when following a disclosure link.
+ const graph=$('[data-hybe-futures] .hh-graph');
+ const start=graph&&graph.getBoundingClientRect().bottom+scrollY>innerHeight?$('.account-head .identity'):null;
+ window.scrollTo({top:start?start.getBoundingClientRect().top+scrollY-12:0,left:0,behavior:'instant'});
 }
 window.addEventListener('hashchange',()=>{
  if(location.hash==='#main')return;
@@ -2574,5 +2577,5 @@ document.querySelector('.sidebar').addEventListener('click',e=>{
 });
 readRoute();
 render();
-if(active==='signals'&&location.hash.split('/')[2])showTabStart();
+if((active==='signals'&&location.hash.split('/')[2])||$('[data-hybe-futures]'))showTabStart();
 })();

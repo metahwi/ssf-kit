@@ -5,95 +5,96 @@
 #main .hh .hh-line h2,#main .hh h3,#modal .hh-evidence h2{margin:0;font-size:1.23rem;letter-spacing:-.03em;line-height:1.45}
 #main .hh h3{font-size:1.06rem}
 #main .hh p,#modal .hh-evidence p,.hh-units{font-size:.87rem;color:var(--muted);line-height:1.58;margin:5px 0}
-/* The two series share one zero and one linear scale across all full years. */
-.hh-graph{
- --hh-bar:#7d91b1;--hh-series:#224fc1;--hh-edge:5.6em;
- --hh-cols:5.4rem minmax(0,1fr) 11.25rem;
- margin:8px 0;min-width:0;line-height:1.35
-}
-[data-mode=dark] .hh-graph{--hh-bar:#91a4bf;--hh-series:#699aff}
+/* The legend and the end-of-period results share the same line styles. */
+.hh-graph{--reference:#697c98;--scenario:#1a54ca;--plot-bg:var(--surface,#fff);margin:10px 0;line-height:1.4}
+[data-mode=dark] .hh-graph{--reference:#a5b3c7;--scenario:#88b5ff}
 #main .hh-company{margin-left:auto;font-size:.9rem;color:var(--action-text)}
 #main .hh h2 .hh-units{margin-left:8px;font-size:.93rem;font-weight:530;letter-spacing:0}
-.hh-graph figcaption,.hh-key,.hh-change,.hh-metric>div,.hh-interim-values{display:flex;align-items:center}
-.hh-graph figcaption{gap:3px 24px;flex-wrap:wrap;padding:2px 0 9px}
-.hh-key{gap:8px;font-size:.94rem;font-weight:580}
-.hh-key::before{content:"";width:1.2em;height:.7em;background:var(--hh-bar)}
-.hh-modeled{--hh-bar:var(--hh-series)}
-.hh-graph figcaption .hh-units{margin:0 0 0 auto}
-.hh-axis,.hh-year{display:grid;grid-template-columns:var(--hh-cols);align-items:center;gap:14px}
-.hh-axis{font-size:.82rem;color:var(--muted);padding:7px 0;border-block:1px solid var(--line)}
-.hh-axis>span:last-child{text-align:right}
-.hh-axis>div,.hh-pair>div{position:relative;margin-inline:var(--hh-edge)}
-.hh-axis>div{font-size:1rem}
-.hh-axis>div span{position:absolute;white-space:nowrap;font-size:.78rem;transform:translate(-50%,-50%)}
-#main .hh-year>a{color:var(--action-text);font-size:1rem;font-weight:650}
-.hh-year+.hh-year{border-top:1px solid var(--line)}
-.hh-pair{font-size:1rem;cursor:help;min-width:0}
-.hh-pair>div{display:grid;gap:.25em;padding:.57em 0}
-.hh-pair>div>i{position:absolute;inset-block:0;width:1px;background:var(--line);opacity:.65}
-.hh-pair>div>i.hh-zero{background:var(--hh-median);opacity:1}
-.hh-bar{position:relative;height:1.38em}
-.hh-bar i,.hh-bar strong{position:absolute;top:50%;transform:translateY(-50%)}
-.hh-bar i{background:var(--hh-bar);left:var(--zero);width:calc(var(--end) - var(--zero));height:.92em}
-.hh-bar.hh-left i{left:var(--end);width:calc(var(--zero) - var(--end))}
-#main .hh-bar strong{left:calc(var(--end) + .48em);white-space:nowrap;font-size:1em;font-weight:660;letter-spacing:-.02em}
-#main .hh-left strong{left:auto;right:calc(100% - var(--end) + .48em)}
-:root[data-palette] #main .hh :is(.hh-modeled strong,.hh-metric strong+span+strong,.hh-interim-values>span:nth-child(2) b){color:var(--hh-blue)!important}
-.hh-change{justify-content:flex-end;gap:12px;font-weight:530}
-.hh-change b{white-space:nowrap;font-size:1.09rem;font-weight:700}
-.hh-change span{color:var(--muted);font-size:.88rem;min-width:4.2em;text-align:right}
-:root[data-palette] #main .hh-change .positive{color:var(--hh-gain)!important}
-:root[data-palette] #main .hh-change .negative{color:var(--hh-loss)!important}
+.hh-summary{display:grid;grid-template-columns:1fr 1fr 1.02fr;border-block:1px solid var(--line);padding:13px 0}
+.hh-summary>div{padding-left:clamp(12px,3.4cqw,58px);position:relative}
+.hh-summary>div+div{border-left:1px solid var(--line)}
+.hh-summary>div:first-child{padding-left:0}
+.hh-summary span{display:flex;align-items:center;gap:9px;font-size:.93rem;font-weight:580}
+.hh-summary .hh-reported span::before,.hh-summary .hh-modeled span::before{content:"";width:26px;border-top:3px solid var(--scenario)}
+.hh-summary .hh-reported span::before{border-top:3px dashed var(--reference)}
+.hh-summary strong{display:inline-block;margin-top:3px;font-weight:725;letter-spacing:-.032em;font-size:clamp(1.4rem,2.7cqw,2rem);line-height:1.26;white-space:nowrap}
+.hh-summary strong small{font-size:.57em;font-weight:550;letter-spacing:-.015em;margin-left:.28em}
+.hh-effect em{font-style:normal;font-size:1.05rem;font-weight:650;white-space:nowrap;margin-left:.55em}
+:root[data-palette] #main .hh :is(.hh-modeled strong,.hh-modeled b,td.hh-modeled){color:var(--hh-blue)!important}
+:root[data-palette] #main .hh :is(.positive,.positive strong){color:var(--hh-gain)!important}
+:root[data-palette] #main .hh :is(.negative,.negative strong){color:var(--hh-loss)!important}
+:root[data-palette] #main .hh-summary :is(strong small, .hh-effect em){color:inherit!important}
+.hh-trend{padding-top:9px}
+.hh-plot{position:relative;margin:28px 4.7rem 56px;height:clamp(154px,17cqw,225px);font-size:.93rem;isolation:isolate}
+.hh-grid{position:absolute;width:100%;border-top:1px solid var(--line)}
+.hh-grid>span{position:absolute;white-space:nowrap;transform:translateY(-53%);right:calc(100% + 12px);color:var(--muted);font-size:.82rem}
+.hh-grid.hh-zero{border-color:var(--hh-median)}
+.hh-plot svg{display:block;width:100%;height:100%;overflow:visible;position:absolute;inset:0}
+.hh-plot polyline{stroke:var(--reference);stroke-width:2.5;stroke-dasharray:7 5;stroke-linejoin:round;fill:none}
+.hh-plot polyline.hh-modeled{stroke:var(--scenario);stroke-width:3;stroke-dasharray:none}
+.hh-stop{position:absolute;top:0;height:100%;width:0}
+.hh-origin,.hh-node{position:absolute;left:0}
+.hh-origin::before,.hh-node::before{
+ content:"";position:absolute;width:10px;height:10px;transform:translate(-50%,-50%);
+ border:2.5px solid var(--reference);background:var(--plot-bg);border-radius:50%;box-sizing:border-box
+}
+.hh-node.hh-modeled::before{border:2px solid var(--plot-bg);width:13px;height:13px;background:var(--scenario)}
+.hh-node b{position:absolute;transform:translateX(-50%);top:7px;white-space:nowrap;font-weight:650;background:var(--plot-bg);line-height:1.22;padding:0 .14em}
+.hh-node.hh-above b{top:auto;bottom:7px}
+.hh-date{position:absolute;white-space:nowrap;left:0;top:calc(100% + 31px);transform:translateX(-50%);font-size:.82rem;color:var(--muted)}
+.hh-stop.hh-pre-close .hh-node b{transform:translateX(-89%)}
+.hh-stop.hh-close .hh-node b{transform:translateX(-15%)}
+.hh-hit{position:absolute;top:-19px;bottom:-46px;cursor:crosshair}
+.hh-stop:has(+.hh-hit:is(:hover,:focus-visible))::before{content:"";position:absolute;inset:0 auto 0 0;border-left:1px dashed var(--hh-median)}
+.hh-stop:has(+.hh-hit:is(:hover,:focus-visible)) .hh-date{color:var(--hh-blue);font-weight:700}
 .hh [data-ds-tip]:focus-visible{outline:2px solid var(--hh-blue);outline-offset:1px}
-.hh-year:has(.hh-pair:is(:hover,:focus-visible)){background:var(--hh-wash)}
-.hh-totals{border-block:1px solid var(--hh-median);display:grid;grid-template-columns:1fr 1fr;padding:12px 0}
-.hh-metric{padding-inline:clamp(10px,2.2cqw,34px)}
-.hh-metric+.hh-metric{border-left:1px solid var(--line)}
-.hh-metric>span{font-size:.91rem;color:var(--muted);font-weight:580}
-.hh-metric>div{cursor:help;flex-wrap:wrap;gap:2px .65em;margin-top:2px}
-.hh-metric strong{white-space:nowrap;font-size:clamp(1.16rem,2cqw,1.53rem);font-weight:710;letter-spacing:-.028em}
-.hh-metric>div>span{color:var(--muted)}
-.hh-metric small{font-size:.9rem;color:var(--muted);white-space:nowrap;font-weight:550}
-.hh-interim-values{gap:7px 3.5cqw;flex-wrap:wrap;font-size:.92rem;cursor:help}
-.hh-interim-values b{margin-left:8px;white-space:nowrap;font-size:1rem}
-.hh-interim-values>.hh-change{margin-left:auto}
-#main .hh-interim h3 a{font-size:inherit}
-.hh-interim h3 span{font-weight:480;margin-left:8px}
-@container (max-width:860px){
- .hh-graph{--hh-cols:4.55rem minmax(0,1fr) 6.8rem;--hh-edge:5.4em}
- .hh-year,.hh-axis{gap:7px}
- .hh-year .hh-change{flex-direction:column;gap:0;align-items:flex-end}
- .hh-graph :is(.hh-axis>div,.hh-pair){font-size:.92rem}
- .hh-metric{padding-inline:12px}
- .hh-graph figcaption{gap:4px 13px}
- .hh-graph .hh-key{font-size:.87rem}
+.hh-explain{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 24px;padding:10px 14px;background:var(--hh-wash);color:var(--muted);font-size:.91rem}
+.hh-explain span+span{border-left:1px solid var(--hh-median);padding-left:24px}
+.hh-explain b{font-weight:650;color:var(--ink);margin-left:.4em}
+#main .hh-periods tbody td{font-size:.97rem}
+#main .hh-periods tbody td:nth-child(4){font-weight:660}
+.hh-periods tbody tr:is(:hover,:focus-within){background:var(--hh-wash)}
+.hh-periods td{cursor:help}
+@container (max-width:850px){
+ .hh-summary>div{padding-left:14px}
+ .hh-summary span{font-size:.84rem;gap:6px}
+ .hh-summary strong{font-size:1.35rem}
+ .hh-summary .hh-effect em{font-size:.93rem}
+ .hh-plot{font-size:.87rem}
 }
-@container (max-width:680px){
- .hh-graph .hh-axis{display:none}
- .hh-graph figcaption .hh-units{width:100%;margin:0}
- .hh-graph .hh-year{grid-template-columns:auto 1fr;gap:2px;padding:9px 0;border-top:1px solid var(--line)}
- .hh-year .hh-change{flex-direction:row;gap:7px;align-items:baseline}
- .hh-year .hh-change b{font-size:.96rem}
- .hh-year .hh-change span{font-size:.8rem}
- .hh-pair{grid-area:2/1/3/3}
- .hh-pair>div{padding:4px 0 2px;gap:.34em}
- .hh-pair>div>i:not(.hh-zero){display:none}
- .hh-graph{--hh-edge:min(5.3em,28%)}
- .hh-totals{grid-template-columns:1fr;gap:11px}
- .hh-metric{padding:0}
- .hh-metric+.hh-metric{border:0}
- .hh-metric>div{gap:2px 8px}
- .hh-metric small{font-size:.79rem}
- #main .hh-company,.hh-interim-values>.hh-change{margin-left:0}
+@container (max-width:700px){
+ #main .hh-company{margin-left:0}
  #main .hh>header h2{width:100%}
- .hh-interim-values{display:grid;gap:3px}
- .hh-interim-values>span{display:flex;justify-content:space-between}
- .hh-interim-values .hh-change{flex-direction:row-reverse}
+ .hh-summary{grid-template-columns:1fr 1fr;gap:12px 0}
+ .hh-summary .hh-effect{grid-column:1/-1;border:0;padding:8px 0 0;border-top:1px solid var(--line);display:flex;align-items:baseline;gap:0 .6em;flex-wrap:wrap}
+ .hh-summary .hh-effect em,.hh-summary .hh-effect strong{margin:0}
+ .hh-plot{margin-inline:4.4rem 3.4rem}
+ .hh-explain{display:grid;gap:3px}
+ .hh-explain span{display:flex;justify-content:space-between;flex-wrap:wrap}
+ .hh-explain span+span{padding:0;border:0}
 }
-@container (max-width:375px){
- .hh-graph .hh-pair{font-size:clamp(.72rem,4.35cqw,.86rem)}
- .hh-metric strong{font-size:1.04rem}
- #main .hh h2 .hh-units{font-size:.8rem;margin-left:4px}
+@container (max-width:720px){
+ .hh-plot .hh-grid>span{font-size:.72rem}
+ .hh-node b{font-size:clamp(.7rem,2.12cqw,.9rem)}
+ .hh-stop.hh-close .hh-node b{transform:translateX(-32%)}
+}
+@container (max-width:530px){
+ .hh-summary>div{padding-left:8px}
+ .hh-summary span{font-size:.8rem}
+ .hh-summary .hh-reported span::before,.hh-summary .hh-modeled span::before{width:16px;flex:none}
+ .hh-summary strong{font-size:clamp(.97rem,4.85cqw,1.32rem)}
+ .hh-plot{height:148px;margin:20px 1.75rem 46px}
+ .hh-grid:not(.hh-zero) span,.hh-node b{display:none}
+ .hh-trend .hh-plot .hh-grid.hh-zero span{right:calc(100% + 8px)}
+ .hh-date{font-size:clamp(.6rem,3.1cqw,.8rem);top:calc(100% + 17px)}
+ .hh-hit{bottom:-32px}
+ .hh-explain{font-size:.82rem;padding:8px}
+ .hh-trend .hh-units{font-size:.76rem;margin:0}
+ #main .hh h2 .hh-units{font-size:.81rem;margin-left:4px}
+}
+@container (max-width:350px){
+ .hh-plot{margin-inline:1.45rem}
+ .hh-stop.hh-close .hh-date{transform:translateX(-35%)}
 }
 
 .hh-inputs{display:grid;grid-template-columns:minmax(230px,1.35fr) 1.2fr 1fr;gap:clamp(15px,3cqw,44px);padding:11px 0 9px;margin:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
