@@ -323,3 +323,62 @@ window.seedEntertainment=(s,today,dt,weekStart)=>{
  }
  s.entWalkthrough=true;
 };
+
+// One-time upgrade for the HYBE walkthrough. Never replace a saved journal,
+// contact edit, handoff draft or completed task when reloading the demo.
+window.seedHybeTeam=(s,dt,monday,demo)=>{
+ const id='352820';
+ if(s.hybeTeamV1)return;
+ const plan=s.pipeline[id];
+ if(!demo){
+  if(!s.events.some(e=>e.id==='next1'&&e.kitSample&&e.company===id))return;
+  const existing=s.desks[id],brief=s.briefs[id]||{};
+  if(existing?.people?.length||existing?.owners?.length||brief.handover||brief.handoffDraft||brief.handoffNotes?.length||plan||
+     s.logs.some(l=>l.company===id&&!l.kitSample))return;
+ }
+ const d=s.desks[id]??={people:[],owners:[],tasks:[]};
+ const people=d.people??=[];
+ const brief=s.briefs[id]??={};
+ s.hybeTeamV1=true;
+ const day=n=>dt(monday,n);
+ const meeting=day(-5);
+ const addPerson=(key,person,team,role,last,memo,previous)=>{
+  if(people.some(p=>p.person===person||p.id===key))return;
+  const item={person,team,role,contact:'010-0000-'+last,memo};
+  people.unshift({...item,id:key,kitSample:true,history:[{...item,date:meeting},{...item,date:day(-25),memo:previous}]});
+ };
+ if(!demo){
+  addPerson('sample-settlement','정해원','글로벌정산팀','과장','0001','북미 공연별 정산서 담당. 달러로 공제된 비용과 입금 확정일 확인.','공연별 정산 일정 공유');
+  addPerson('sample-cash','박민서','자금팀','차장','3528','법인별 달러 입출금 취합. 비교표 초안은 박 차장에게 먼저 공유.','본사 자금 현황 취합');
+  (d.owners??=[]).push({staff:'윤지수',date:day(-25),grade:'S',kitSample:true});
+ }else{
+  const old=people.find(p=>p.id==='person1');
+  if(old?.person==='정해원'&&old.history?.length===1&&old.memo==='외근 전 자금팀과 참석자를 확인하고, 내부 검토에 필요한 자료의 범위를 먼저 물어볼 것.'){
+   old.memo='북미 공연별 정산서 담당. 달러로 공제된 비용과 입금 확정일 확인.';
+   old.history.unshift({person:old.person,team:old.team,role:old.role,contact:old.contact,memo:old.memo,date:meeting});
+  }
+ }
+ if(!people.some(p=>p.team==='자금팀'&&p.role==='팀장'))
+  addPerson('sample-treasury-lead','김도윤','자금팀','팀장','3529','환헤지 검토와 CFO 보고 담당. 환율이 오를 때와 내릴 때의 손익을 한 표로 요청.','해외 매출 관련 환위험 검토 총괄');
+ const oldDefault='외근 전 자금팀과 참석자를 확인하고, 내부 검토에 필요한 자료의 범위를 먼저 물어볼 것.\n달러 환율이 오르거나 내릴 때의 손익 비교';
+ if(!brief.handoverAt&&brief.handover===oldDefault)delete brief.handover;
+ const notes=brief.handoffNotes??=[];
+ if(!brief.handover&&!notes.length&&!brief.opportunity&&!brief.next){
+  for(const [n,time,text] of [
+   [-5,'16:20','자금팀장과 달러 환헤지 50% 검토. 비율을 적용할 금액과 기존 계약은 미확인. 보고용 표에는 환율이 올랐을 때와 내렸을 때를 함께 표시할 것.'],
+   [-11,'11:10','글로벌정산팀에서 공연별 입금일을 취합하고 자금팀에서 달러로 쓸 비용을 확인한다. 보고용 표에는 실제 환전할 금액을 따로 표시할 것.'],
+   [-25,'15:40','자금팀에서 먼저 검토한 뒤 CFO에게 보고. 자료는 자금팀 실무자에게 먼저 보내고 팀장 미팅에서 검토 의견을 듣기로 함.']
+  ])notes.push({at:Date.parse(day(n)+'T'+time+':00+09:00'),text,kitSample:true});
+ }
+ if(!plan)s.pipeline[id]={stage:1,owner:'윤지수',kitSample:true};
+ const p=s.pipeline[id];
+ if(!p.updated&&!p.history?.length&&!p.action){
+  if(!plan||p.reason==='2025년 말 달러 환율 10% 상승 시 세후이익 영향은 +793.43억 원. 실제 달러 수취액과 헤지 비율은 별도 확인 필요.')
+   p.reason='자금팀에서 달러 환헤지 비율 50% 검토 중. 실제 거래 비율은 미확인.';
+  if(!plan||p.strategy==='달러로 받는 금액에서 달러 지출과 기존 헤지분을 차감한 뒤 환전 예정액 기준으로 손익을 비교한다.')
+   p.strategy='달러로 받을 금액에서 달러 지출과 기존 헤지분을 제외한다. 남은 금액의 50%를 헤지할 경우 환율 상승기와 하락기에 손익이 각각 얼마나 달라지는지 비교한다.';
+  if(!plan||p.materials==='달러선물 헤지 비율별 손익 비교'||p.materials==='달러 환율 민감도 3개년 비교')
+   p.materials='엔터 4사 환위험 관리 방식과 달러선물 50% 추가 헤지 비교표';
+  if(!plan)p.next='자금팀과 달러 환전 예정액 및 기존 헤지 내역 확인';
+ }
+};

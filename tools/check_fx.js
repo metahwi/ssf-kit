@@ -253,3 +253,20 @@ console.log('Inline strategy comparisons / 25 accounts / 3 modes passed');
  assert.match(scenario('352820',params),/488계약 매수/);
  console.log('HYBE reported FX P&L, 45 monthly rolls, 45-month cumulative comparison and period results passed');
 }
+
+for(const code of KitEnt.order){
+ const overview=content(code);
+ assert.equal((overview.match(/class="sp-method"/g)||[]).length,4);
+ assert.ok(overview.indexOf('관리 방식')<overview.indexOf('외환 관련 손익'));
+ assert.match(overview,/지급기일 조정/);
+ assert.doesNotMatch(overview,/중앙일보|KT&amp;G/);
+ const examples=content(code,{mode:'examples'});
+ assert.doesNotMatch(examples,/data-peer-code/);
+ for(const word of ['KT&amp;G','매매목적','통화선도','중앙일보','450만 달러','삼성선물','2026.07.16','20261113001553','20261116002155'])assert.ok(examples.includes(word));
+ const material=KitStrategyPeers.capture(code);
+ assert.equal(material.strategy,code);
+ assert.match(material.note,/지급기일 조정/);
+ assert.doesNotMatch(material.note,/중앙일보|KT&G/);
+}
+assert.doesNotMatch(content('009150'),/타 업종 사례|attach-policy/);
+console.log('Four entertainment companies, meeting reference and two independent examples passed');

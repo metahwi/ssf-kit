@@ -7,8 +7,10 @@ window.KitEnt=(()=>{
   '352820':{
    short:'HYBE',person:[['이경준','CFO']],
    bank:[['하나은행 도쿄지점','외화대출 431.58억 원 / 2028.07.18 만기'],['KDB산업은행, 신한은행, 국민은행','원화대출'],['JPMorgan Chase','보증신용장 담보']],
-   policy:'영업 수익과 비용의 통화 차이, 해외 종속기업 순투자를 환위험 요인으로 구분합니다.',
-   limit:'공시된 지분 관련 풋옵션으로 통화 헤지 여부를 판단할 수 없습니다.',
+   method:'영업과 투자 위험 구분',
+   policy:'외화로 받는 수익과 지출하는 비용, 해외 자회사에 대한 순투자를 환위험 요인으로 봅니다.',
+   futures:'공시로 확인 불가',
+   limit:'공시된 지분 관련 풋옵션은 통화선물과 별개입니다.',
    sales:'북미 고객계약 매출 1조 5,366.64억 원 / 연결 매출의 41.83%',
    evidence:'Smash Capital Fund II의 잔여 출자약정 14,455,335.40달러는 향후 출자 요청에 따라 납입 예정입니다.',
    focus:'달러 환노출과 환전 예정액',
@@ -17,8 +19,10 @@ window.KitEnt=(()=>{
   '122870':{
    short:'YG',person:[['김수경 이사','CFO / 2026년 8월부터']],
    bank:[['SBJ은행','일반자금대출 실행액 691,784,238엔'],['신한은행','금융자산 담보 제공']],
-   policy:'현금흐름에 영향을 주는 외환위험을 관리합니다. 현금흐름과 무관한 해외사업 환산 위험은 특수한 경우에만 헤지할 수 있다고 밝혔습니다.',
-   limit:'공시 대상 기간의 파생상품 및 풋백옵션 거래는 해당 사항 없음으로 기재했습니다.',
+   method:'현금흐름 중심 관리',
+   policy:'현금흐름에 영향을 주는 위험을 관리합니다. 해외사업 환산 위험은 예외적인 경우에만 헤지할 수 있습니다.',
+   futures:'파생상품 거래 없음',
+   limit:'공시 대상 기간에 파생상품 및 풋백옵션 거래가 없다고 밝혔습니다.',
    sales:'수출 매출 2,344.08억 원 / 공연 수출 580.65억 원',
    evidence:'전체 외화 환율이 10% 오를 때 세전순이익 증가 추정액은 전년 말 35.54억 원에서 9월 말 43.30억 원으로 늘었습니다.',
    focus:'엔화 차입 상환과 공연 정산',
@@ -27,8 +31,10 @@ window.KitEnt=(()=>{
   '041510':{
    short:'SM',person:[['조혁민 비등기이사','CFO']],
    bank:[['국민은행, 미쓰이스미토모은행','연결 약정 내역 기재']],
-   policy:'USD, JPY, CNY를 주요 거래 통화로 밝히고 지배기업 재무 부서가 위험관리 활동을 주관합니다.',
-   limit:'파생거래 손익이 기재돼 있으나 해당 금액을 통화 헤지 손익으로 특정할 수 없습니다.',
+   method:'본사 재무부서 주관',
+   policy:'이사회가 정책을 승인하고 본사 재무부서가 위험을 관리합니다. 주요 거래 통화는 달러, 엔, 위안입니다.',
+   futures:'거래 상품 미확인',
+   limit:'파생상품 손익은 공시했지만 통화선물 거래에서 발생한 금액인지는 확인되지 않습니다.',
    sales:'엔터테인먼트 부문 수출 3,256.12억 원 / 부문 매출 기준',
    focus:'통화별 정산액과 매도 한도',
    check:'정산서의 확정분과 추가 공제 가능액을 구분하고, 통화별 한도 승인 시점을 확인합니다.'
@@ -36,11 +42,14 @@ window.KitEnt=(()=>{
   '035900':{
    short:'JYP',person:[['변상봉 부사장','CFO']],
    bank:[['하나은행','매입외환대출(외화수표) 약정 156만 달러']],
-   policy:'분기보고서는 연결 주석을 참조합니다. 2025년 결산 주석은 판매, 구매, 차입의 USD, JPY, CNY, EUR 노출을 설명합니다.',
-   limit:'매입외환대출 약정은 선물환 계약이나 실제 헤지 비율을 나타내지 않습니다.',
+   method:'지급기일 조정',
+   policy:'판매, 구매, 차입에서 생기는 환위험을 대금 지급일 조정 등으로 관리합니다.',
+   futures:'별도 금융상품 미사용',
+   limit:'외화표시 화폐성 자산과 부채의 환위험을 줄이기 위해 별도의 금융상품을 쓰지 않는다고 밝혔습니다.',
+   evidence:'2023~2025년 사업보고서와 2026년 3분기 연결 주석에 모두 지급기일 조정을 명시했습니다.',
    sales:'연결 콘서트 매출 1,244.01억 원 / MD 매출 1,630.24억 원',
-   focus:'공연과 상품 대금 회수 시점',
-   check:'계약별 회수일과 매입외환대출 사용 여부를 확인하고 만기가 겹치는 금액을 구분합니다.'
+   focus:'외화 대금의 수취일과 지급일',
+   check:'달러를 받는 날과 지급하는 날을 맞춘 뒤 원화로 바꿀 금액과 시기를 검토합니다.'
   }
  };
  const label='2026년 3분기 보고서';
@@ -128,7 +137,7 @@ window.KitEnt=(()=>{
  }
  function policy(code){
   const d=fact(code);
-  return `<p>${d.policy} ${d.limit}</p><div class="en-links">${source(code,'r','위험관리')}${code==='035900'?`<a href="https://dart.fss.or.kr/${KIT_DART[code].links.b}" target="_blank" rel="noopener noreferrer">2025년 연결 주석 ↗</a>`:''}${source(code,'b','금융기관 약정')}</div>`;
+  return `<p>${d.policy} ${d.limit}</p><div class="en-links">${source(code,'r','위험관리')}${code==='035900'?`<a href="https://dart.fss.or.kr/${KIT_DART[code].links.b}" target="_blank" rel="noopener noreferrer">2025년 연결 주석 ↗</a>`:''}${source(code,'b',code==='035900'?'연결 주석 34':'금융기관 약정')}</div>`;
  }
  function attach(code){return `<button class="btn" type="button" data-act="attach-ent" data-id="${code}">미팅 자료에 추가</button>`}
  // Annual USD sensitivity is distinct from the quarterly, all-currency P&L above.
@@ -154,8 +163,8 @@ window.KitEnt=(()=>{
    <div class="en-cut"><b>${label}</b><small>2026.09.30 기준</small></div>
    <div class="en-grid">
     <div>${source(code,'p','재무 담당 임원')}<strong>${d.person[0][0]}</strong><span>${d.person[0][1]}</span>${!d.person[0][0].startsWith(prev)?`<small>2025년 말 CFO　${prev}</small>`:''}</div>
-    <div>${source(code,'b','금융기관 약정')}${d.bank.map(([bank,info])=>`<strong>${bank}</strong><span>${info}</span>`).join('')}</div>
-    <div>${source(code,'r','위험관리 및 파생거래')}<p>${d.policy} ${d.limit}</p>${code==='035900'?`<a href="https://dart.fss.or.kr/${KIT_DART[code].links.b}" target="_blank" rel="noopener noreferrer">2025년 주석 ↗</a>`:''}</div>
+    <div>${source(code,'b',code==='035900'?'연결 주석 34':'금융기관 약정')}${d.bank.map(([bank,info])=>`<strong>${bank}</strong><span>${info}</span>`).join('')}</div>
+    <div>${code==='035900'?source(code,'b','연결 주석 34 / 위험관리'):source(code,'r','위험관리 및 파생거래')}<p>${d.policy} ${d.limit}</p>${code==='035900'?`<a href="https://dart.fss.or.kr/${KIT_DART[code].links.b}" target="_blank" rel="noopener noreferrer">2025년 주석 ↗</a>`:''}</div>
    </div>
    ${d.evidence?`<p>${source(code,'r','9월 말 외화 정보')}　${d.evidence}</p>`:''}
    <p>${source(code,'s','1~9월 매출')}　${d.sales}</p>

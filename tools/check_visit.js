@@ -147,3 +147,33 @@ for(const demo of [true,false]){
  assert.deepEqual(upgrade(saved,manual),[manual]);
 }
 console.log('HYBE reminder migration, edited values, contact history and duplicates passed');
+
+// A demo upgrade must not restore edited or deleted contacts or handover notes.
+{
+ const s=sample('2026-12-29');
+ apply(s,'2026-12-29');
+ seedHybeTeam(s,dt,monday,true);
+ const people=s.desks[hybe].people,notes=s.briefs[hybe].handoffNotes;
+ assert.equal(people.length,3);
+ assert.equal(notes.length,3);
+ assert.ok(notes[0].at>notes[1].at&&notes[1].at>notes[2].at);
+ assert.match(notes[0].text,/50%/);
+ people.shift();
+ people[0].memo='직접 수정';
+ notes.splice(1,1);
+ notes[0].text='신규 메모';
+ const saved=structuredClone(s);
+ seedHybeTeam(s,dt,monday,true);
+ assert.deepEqual(s,saved);
+ const empty=()=>({desks:{[hybe]:{people:[],owners:[]}},briefs:{[hybe]:{}},logs:[],pipeline:{},events:[{id:'next1',company:hybe,kitSample:true}]});
+ const personal=empty();
+ personal.desks[hybe].people.push({person:'실무자'});
+ const before=structuredClone(personal);
+ seedHybeTeam(personal,dt,monday,false);
+ assert.deepEqual(personal,before);
+ const examples=empty();
+ seedHybeTeam(examples,dt,monday,false);
+ assert.equal(examples.desks[hybe].people.length,3);
+ assert.equal(examples.briefs[hybe].handoffNotes.length,3);
+}
+console.log('HYBE contacts and handover migration passed');

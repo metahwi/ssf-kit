@@ -1387,7 +1387,8 @@ function radar(){
 }
 function strategy(ctx){
  const {c,plays}=ctx,p=state.pipeline[c.id]||{},r=opportunity(c);
- return `<div class="desk-stack">${planSummary(c.id,true)}${window.KitStrategyPeers.view(c.id)}<div class="account-columns">
+ const comparison=window.KitStrategyPeers.view(c.id),plan=planSummary(c.id,true);
+ return `<div class="desk-stack">${ent.fact(c.id)?comparison+plan:plan+comparison}<div class="account-columns">
  <section class="panel play" ><div class="panel-h"><h2>영업 전략</h2></div>
  ${isV3()?`<div class="play-read"><p>${esc(plays.join('\n'))}</p>${review(c)}</div><details class="play-edit"><summary>영업 전략 수정</summary>`:''}
  <label class="field strategy-text">영업 방향<textarea name="strategy" form="pipeline" rows="6" maxlength="3000">${esc(plays.join('\n'))}</textarea></label>
@@ -1496,6 +1497,7 @@ if(!state.celltrionMondayV1){
 }
 window.visitExamples(state,today,dt,weekStart,demo,suggestions);
 window.refreshMeetingExamples(state,demo,today,dt,weekStart);
+window.seedHybeTeam(state,dt,weekStart,demo);
 knownAlerts=alertSnapshot(state.relations);
 window.addEventListener('storage',e=>{
  if(e.key!==storage||!e.newValue||modal.open)return;
@@ -1710,7 +1712,7 @@ function clientsPage(){
   ${isV3()?'<button class="btn" popovertarget="recommend">추천 설정</button>':''}${preferences(clientId)}
   </div></div>`;
  }
- return `<div class="account">${header}<nav class="context-links" aria-label="기업 세부 메뉴">${menuLinks(profileTabs,route,section)}</nav>${demo&&ent.fact(c.id)?'<small class="en-notice">시연용 고객 정보와 영업 기록 / 공시 자료는 DART 원문 기준</small>':''}${({overview,activity,people:companyPeople,relations:()=>relationshipPage(clientId),news,hedge:()=>fieldwork.scenario(c.id,location.hash.split('/')[3])+Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx,gradePanel())})[section]()}</div>`;
+ return `<div class="account">${header}<nav class="context-links" aria-label="기업 세부 메뉴">${menuLinks(profileTabs,route,section)}</nav>${(demo&&ent.fact(c.id)||c.id==='352820'&&state.hybeTeamV1)?'<small class="en-notice">담당자와 영업 기록은 시연용 예시입니다. 공시 자료는 DART 원문 기준입니다.</small>':''}${({overview,activity,people:companyPeople,relations:()=>relationshipPage(clientId),news,hedge:()=>fieldwork.scenario(c.id,location.hash.split('/')[3])+Hedge.profile(ctx),strategy:()=>strategy(ctx),meeting:()=>Brief.meeting(ctx),handoff:()=>Brief.handoff(ctx,gradePanel())})[section]()}</div>`;
 }
 function evidence(item){
  const rows=item.matches.map(m=>`<p>${isV3()?firmMark(m.id):''}${profileLink(m.id)}  ${m.points.toFixed(1)}<br>${esc(m.why)}</p>`);
@@ -2257,6 +2259,7 @@ document.addEventListener('click',e=>{
   const d=ent.fact(id);
   return planEditor(id,{title:ent.label+' / '+d.policy,href:ent.compareLink(id)+'/policy'});
  }
+ if(act==='attach-policy'&&ent.fact(id))return materialPicker('',id,KitStrategyPeers.capture(id));
  if(act==='attach-ent'){
   const profile=b.closest('.en-profile');
   if(b.hasAttribute('data-compare-periods')||profile&&KIT_ENT_DATA[id]?.annualFx){
@@ -2598,7 +2601,7 @@ function showTabStart(){
  }
  $('#main').focus({preventScroll:true});
  // Keep the company name visible when opening meeting notes or the comparison.
- const focus=$('[data-hybe-futures] .hh-graph,.kb-journal');
+ const focus=$('[data-hybe-futures] .hh-graph,.kb-journal,.strategy-peers table,.handoff-layout,.person-row:last-child');
  const start=focus&&focus.getBoundingClientRect().bottom+scrollY>innerHeight?$('.account-head .identity'):null;
  window.scrollTo({top:start?start.getBoundingClientRect().top+scrollY-12:0,left:0,behavior:'instant'});
 }
@@ -2626,5 +2629,5 @@ document.querySelector('.sidebar').addEventListener('click',e=>{
 });
 readRoute();
 render();
-if((active==='signals'&&location.hash.split('/')[2])||$('[data-hybe-futures],.kb-journal'))showTabStart();
+if((active==='signals'&&location.hash.split('/')[2])||$('[data-hybe-futures],.kb-journal,.strategy-peers table,.handoff-layout,.person-row:last-child'))showTabStart();
 })();

@@ -33,7 +33,14 @@
 .strategy-peers td a:hover{text-decoration:underline}
 .strategy-peers .sp-missing{color:var(--muted)}
 .strategy-peers p{margin:10px 0 0}
-@container(max-width:880px){
+@container (min-width:761px) and (max-width:920px){
+ .strategy-peers :is(td,th){padding:9px 6px}
+ .strategy-peers tr>th:first-child{width:7.6rem}
+ .strategy-peers thead th{font-size:.91rem}
+ .strategy-peers th div{gap:4px}
+ .strategy-peers th img{width:17px;height:17px}
+}
+@container(max-width:760px){
  .strategy-peers .sp-extra{display:none}
  .strategy-peers .sp-choose{display:block}
  .strategy-peers tr>th:first-child{width:8rem}
@@ -51,4 +58,35 @@
  .strategy-peers tr th img{width:19px;height:19px}
  .strategy-peers .sp-number{font-size:1rem}
  .strategy-peers td a{padding:4px 0}
+}
+
+/* The policy is the main comparison. Profit margins share a common zero and scale. */
+.strategy-peers .sp-tabs.sp-ent{border:none;border-radius:0;background:none;gap:16px;padding:0}
+.strategy-peers .sp-ent button{border-bottom:2px solid transparent;border-radius:0;padding:5px 0}
+.strategy-peers .sp-ent button[aria-pressed=true]{border-color:currentColor;background:none;box-shadow:none}
+.strategy-peers .sp-ent button:hover{color:var(--blue)}
+.strategy-peers .sp-method{display:block;color:var(--blue);margin-bottom:4px;font-size:1.04rem}
+.strategy-peers .sp-method+span{display:block;font-size:.9rem;line-height:1.55}
+.strategy-peers td b+small{margin-top:3px}
+.strategy-peers .sp-scale{height:5px;margin:7px 0 2px;width:min(100%,245px);position:relative;background:#7d95b51c}
+.strategy-peers .sp-scale::before{content:"";position:absolute;top:-3px;bottom:-3px;left:50%;border-left:1px solid var(--muted)}
+.strategy-peers .sp-scale i{position:absolute;height:100%;background:currentColor}
+.strategy-peers th label{display:block;font-size:0}
+.strategy-peers th select{font-size:.84rem;max-width:100%;padding:1px 3px;margin-top:5px;min-height:26px;border:0;border-radius:0;color:var(--muted);background:transparent}
+.strategy-peers .sp-attach{color:var(--blue);background:none;border:0;cursor:pointer;font:inherit;font-size:.9rem;font-weight:650;padding:4px 0}
+.strategy-peers :is(.sp-attach,.sp-studies a):hover{text-decoration:underline}
+.strategy-peers .sp-studies{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.strategy-peers .sp-studies article{border-top:2px solid var(--blue);padding:16px 2px;border-bottom:1px solid var(--line)}
+.strategy-peers .sp-studies h3{margin:4px 0 20px;font-size:1.28rem}
+.strategy-peers .sp-studies h3 span{font-size:1rem;margin-left:10px;color:var(--blue)}
+.strategy-peers .sp-studies article p{margin:6px 0;color:var(--ink);max-width:38em;font-size:1rem;line-height:1.65}
+.strategy-peers .sp-studies article div{margin-top:16px}
+.strategy-peers .sp-studies a{margin-right:12px;color:var(--blue);font-size:.9rem;font-weight:600;text-decoration:none}
+@container(max-width:580px){
+ .strategy-peers .sp-tabs.sp-ent{display:flex;gap:4px 14px}
+ .strategy-peers .sp-ent button{font-size:.86rem}
+ .strategy-peers .sp-studies{grid-template-columns:1fr;gap:12px}
+ .strategy-peers th label{display:inline-block;margin-left:12px}
+ .strategy-peers .sp-tools{align-items:baseline}
+ .strategy-peers .sp-method{font-size:.98rem}
 }

@@ -67,7 +67,10 @@
     <div class="actions"><small role="status">${draft?'초안 불러옴':'작성 중인 초안은 자동 저장됩니다.'}</small><button type="button" class="btn primary" data-note-save ${draft.trim()?'':'disabled'}>메모 저장</button></div></div>`;
    const history=(saved.handoffNotes||[]).map(entry=>handoffRow(ctx,entry)).join('')+
     (note.trim()?handoffRow(ctx,{text:note},saved.handoverAt):'');
-   body=ctx.planSummary(c.id,true)+`<div class="handoff-layout">${card('인수인계 메모',editor+'<div class="handoff-history">'+history+'</div>')}${transfer}</div>`;
+   const journal=logs.find(r=>r.kind==='미팅'&&r.loggedAt&&(r.request||r.discussion||r.followUp));
+   const latest=journal?`<div class="handoff-recent"><a href="${base}/activity">최근 영업 일지　${esc(journal.date)} ›</a>
+    ${[['미팅 내용',journal.discussion],['고객 요청',journal.request],['후속 조치',journal.followUp]].filter(([,v])=>v).map(([k,v])=>row(k,esc(v))).join('')}</div>`:'';
+   body=ctx.planSummary(c.id,true)+`<div class="handoff-layout">${card('인수인계 메모',latest+editor+'<div class="handoff-history">'+history+'</div>')}${transfer}</div>`;
   }else{
    const select=events.length>1||draft||explicitDraft?`<select aria-label="준비할 일정" data-brief-event>
     ${draft||explicitDraft?`<option value="draft" ${!selected?'selected':''}>새 미팅을 위한 초안</option>`:''}
@@ -87,7 +90,7 @@
    const sources=new Map(prep.resources?.some(r=>r.source)?ctx.ranked(c.id).map(x=>[x.id,x]):[]);
    const resources=(prep.resources||[]).map((r,i)=>{
     const item=sources.get(r.source);
-    const href=r.filing?.startsWith('#filings/')?esc(r.filing):r.params?base+'/hedge/'+encodeURIComponent(r.params):
+    const href=r.strategy===c.id?base+'/strategy':r.filing?.startsWith('#filings/')?esc(r.filing):r.params?base+'/hedge/'+encodeURIComponent(r.params):
      item?'#signals/'+(item.points?c.id:'all')+'/'+encodeURIComponent(r.source):'';
     return `<article class="meeting-resource">
      <div><small>${esc(r.kind)}</small><button type="button" data-unpin="${i}" aria-label="${esc(r.title)} 자료 제외">제외</button></div>
@@ -112,7 +115,7 @@
  const stamp=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  function handoffRow({esc},entry,legacyTime){
   const label=entry.at?stamp.format(new Date(entry.at)):['기존 메모',legacyTime].filter(Boolean).join(' · ');
-  return `<article class="handoff-entry"><time ${entry.at?'datetime="'+esc(entry.at)+'"':''}>${esc(label)}</time><p>${esc(entry.text)}</p></article>`;
+  return `<article class="handoff-entry"><time ${entry.at?'datetime="'+esc(entry.at)+'"':''}>${esc(label)}${entry.kitSample?' / 시연 예시':''}</time><p>${esc(entry.text)}</p></article>`;
  }
  function saveHandoff(root,field,manual){
   const {ctx}=current;

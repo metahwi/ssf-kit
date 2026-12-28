@@ -39,7 +39,7 @@
 }
 .handoff-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:var(--gap);align-items:start}
 .handoff-layout .panel{min-width:0}
-.handoff-layout .kb-note textarea{min-height:8rem;height:9rem;line-height:1.75;padding:1rem;border-radius:10px}
+.handoff-layout .kb-note textarea{min-height:4rem;height:5rem;line-height:1.5;padding:10px 12px;border-radius:5px}
 .handoff-layout .actions{margin-top:12px;justify-content:space-between}
 .handoff-layout #staff-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(5rem,.65fr);gap:8px;margin:12px 0}
 .handoff-layout #staff-form>*{min-width:0;width:100%;padding:9px;border-radius:8px;font:inherit}
@@ -70,3 +70,8 @@
  .kb-journal dd+dt{margin-top:6px}
 }
 @media print{.kb-stack{display:contents}.kb-resource-summary{display:none}}
+
+.handoff-recent{margin:10px 0 14px;padding-left:14px;border-left:2px solid var(--blue)}
+.handoff-recent>a{display:inline-block;margin-bottom:5px;font-size:.93rem}
+.handoff-recent .kb-line{display:grid;grid-template-columns:5rem 1fr;gap:6px;margin:0;align-items:baseline;padding:2px 0;border:0}
+.handoff-recent .kb-line p{margin:0}
