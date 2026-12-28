@@ -278,11 +278,14 @@ window.seedPlans=(s,today,dt)=>{
 
 // The settlement team spoke first. The treasury visit must be the latest
 // journal shown when preparing the Dec 29 meeting.
-window.hybeDecember=Object.freeze({settlement:'2026-12-10',treasury:'2026-12-15'});
+window.hybeDecember=Object.freeze({
+ settlement:'2026-12-10',treasury:'2026-12-15',
+ handoff:'자금팀장과 달러 노출액의 50%를 헤지하는 방안 논의. 실제 노출액과 기존 계약은 미확인. 보고용 표에는 환율이 올랐을 때와 내렸을 때를 함께 표시할 것.'
+});
 
 // The percentage was discussed at the previous meeting. It is not a trade or a pipeline field.
 window.hybeMeetingNote=()=>{
- const discussion='자금팀장님이 달러 환헤지 비율을 50% 정도로 검토 중이라고 하심.';
+ const discussion='자금팀장님이 환헤지 규모를 달러 노출액의 50% 정도로 검토 중이라고 하심.';
  const request='환율이 오를 때와 내릴 때의 손익 비교';
  const followUp='달러선물 헤지 비율별 손익 비교표 준비';
  return {discussion,request,followUp,note:[discussion,request,followUp].join('\n')};
@@ -377,7 +380,7 @@ window.seedHybeTeam=(s,dt,monday,demo)=>{
  const notes=brief.handoffNotes??=[];
  if(!brief.handover&&!notes.length&&!brief.opportunity&&!brief.next){
   for(const [date,time,text] of [
-   [treasury,'16:20','자금팀장과 달러 환헤지 50% 검토. 비율을 적용할 금액과 기존 계약은 미확인. 보고용 표에는 환율이 올랐을 때와 내렸을 때를 함께 표시할 것.'],
+   [treasury,'16:20',window.hybeDecember.handoff],
    [settlement,'11:10','글로벌정산팀에서 공연별 입금일을 취합하고 자금팀에서 달러로 쓸 비용을 확인한다. 보고용 표에는 실제 환전할 금액을 따로 표시할 것.'],
    [day(-25),'15:40','자금팀에서 먼저 검토한 뒤 CFO에게 보고. 자료는 자금팀 실무자에게 먼저 보내고 팀장 미팅에서 검토 의견을 듣기로 함.']
   ])notes.push({at:Date.parse(date+'T'+time+':00+09:00'),text,kitSample:true});

@@ -143,6 +143,19 @@
    if(original?.date===oldTreasury)original.date=original.team==='글로벌정산팀'?settlement:treasury;
   }
  }
+ // Earlier browsers already have the Dec 15 visit. Only update its untouched sample wording.
+ function clarifyHybeExposure(s,demo){
+  const log=byId(s.logs,demo?'ent-352820-log':'sample-ent-352820-log');
+  if(log?.kitSample&&log.company===hybe&&log.kind==='미팅'&&log.date===treasury&&
+     !log.edited&&!log.loggedAt&&!log.followTask&&log.discussion==='자금팀장님이 달러 환헤지 비율을 50% 정도로 검토 중이라고 하심.'){
+   const current=window.hybeMeetingNote();
+   if(log.request===current.request&&log.followUp===current.followUp&&log.note===[log.discussion,log.request,log.followUp].join('\n'))
+    Object.assign(log,current);
+  }
+  const handoff=s.briefs?.[hybe]?.handoffNotes?.find(n=>n.kitSample&&n.at===Date.parse(treasury+'T16:20:00+09:00'));
+  if(handoff&&!handoff.edited&&handoff.text==='자금팀장과 달러 환헤지 50% 검토. 비율을 적용할 금액과 기존 계약은 미확인. 보고용 표에는 환율이 올랐을 때와 내렸을 때를 함께 표시할 것.')
+   handoff.text=window.hybeDecember.handoff;
+ }
  window.visitExamples=(s,today,dt,monday,demo,suggestions)=>{
   upgradeBirthday(s,today,demo);
   upgradeHybeJournal(s,demo);
@@ -156,6 +169,7 @@
   const launch=monday==='2026-12-28';
   if(launch||s.decemberWeek){
    alignHybeHistory(s,demo);
+   clarifyHybeExposure(s,demo);
    for(const e of suggestions){
     if(Object.hasOwn(outings,e.id))e.date=dt('2026-12-28',outings[e.id]);
     else if(e.date>='2026-12-28')e.date=workday(e.date,dt);
