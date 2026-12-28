@@ -142,7 +142,8 @@ window.KitDisclosures=(()=>{
   }).join('');
   const plot=svg(600,252,'기간별 외환차손익과 외화환산손익의 누적 변동',chart);
   const controls=choices('currency','외환 손익 기간',[['quarter','분기별'],['half','상반기와 3분기']],key);
-  return heading('외환 손익','2026년 1~9월 / 전체 통화 / 세전 / 억 원'+link('q','연결 주석 26'),controls)
+  return '<h2>외환 손익</h2>'+KitEnt.annualFx(HYBE)
+   +`<div class="ds-head ds-quarter-head"><div><h3>2026년 1~9월</h3><p>연결 / 전체 통화 / 세전 / 억 원${link('q','연결 주석 26')}</p></div>${controls}</div>`
    +'<div class="ds-pair">'+plot+table(['기간','외환차손익','외화환산손익','합계'],rows)+'</div>'
    +foot('외환차손익은 외환차익에서 외환차손을, 외화환산손익은 외화환산이익에서 외화환산손실을 뺀 값입니다.')
    +yearComparison()

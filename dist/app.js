@@ -573,7 +573,7 @@ function materialPicker(source,company,extra,periods){
  if(!modal.open)lastFocus=document.activeElement;
  modal.innerHTML=`<form class="material-picker">
   <div class="panel-h"><h2 id="dialog-title">미팅 자료에 추가</h2>${button('닫기','close')}</div>
-  ${periods?`<label class="field">손익 기간<select name="period">${periods.map((index,i)=>option(i,ent.period(index),0)).join('')}</select></label>`:''}
+  ${periods?`<label class="field">손익 기간<select name="period">${periods.map((entry,i)=>option(i,entry.label,0)).join('')}</select></label>`:''}
   <div class="resource-summary"><strong>${esc(material.title)}</strong><small>${esc(material.note)}</small></div>
   <label class="field">기업<select name="client" required>${ids.map(id=>option(id,name(id),company)).join('')}</select></label>
   <label class="field">미팅<select name="meeting"></select></label>
@@ -600,7 +600,7 @@ function materialPicker(source,company,extra,periods){
  client.onchange=options;
  meeting.onchange=sync;
  if(periods)form.elements.period.onchange=e=>{
-  material=ent.capture(company,periods[Number(e.target.value)]);
+  material=periods[Number(e.target.value)].material;
   form.querySelector('.resource-summary strong').textContent=material.title;
   form.querySelector('.resource-summary small').textContent=material.note;
   sync();
@@ -2054,9 +2054,12 @@ document.addEventListener('click',e=>{
   return planEditor(id,{title:ent.label+' / '+d.policy+'\n미팅 확인 사항 / '+d.question,href:ent.compareLink(id)+'/policy'});
  }
  if(act==='attach-ent'){
-  const periods=b.hasAttribute('data-compare-periods')?[1,0,3,2]:null;
-  const index=periods?periods[0]:Number(b.closest('[data-en]').dataset.index);
-  return materialPicker('',id,ent.capture(id,index),periods);
+  const profile=b.closest('.en-profile');
+  if(b.hasAttribute('data-compare-periods')||profile&&KIT_ENT_DATA[id]?.annualFx){
+   const periods=ent.materials(id,profile?Number(profile.dataset.index):1);
+   return materialPicker('',id,periods[0].material,periods);
+  }
+  return materialPicker('',id,ent.capture(id,Number(b.closest('[data-en]').dataset.index)));
  }
  if(act==='attach-source')return materialPicker(id,b.dataset.company||signalCompany);
  if(act==='team-slice'){

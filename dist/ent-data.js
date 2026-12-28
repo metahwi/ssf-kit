@@ -3,6 +3,14 @@
 // translation gain, translation loss, revenue, operating profit. SM includes both other and finance notes.
 window.KIT_ENT_DATA = {
   "352820": {
+    // Consolidated note 26, KRW. Year, source fiscal year, then the four FX
+    // columns in the same order as rows. 2022 is the comparative in FY2023.
+    "annualFx": [
+      [2022, 2023, 60664244000, 17222472000, 11278796000, 50144987000],
+      [2023, 2023, 45324502000, 28269320000, 7037283000, 13071842000],
+      [2024, 2024, 49306358000, 18286564000, 13946342000, 7365660000],
+      [2025, 2025, 41764212000, 49042077000, 17940805000, 12156023000]
+    ],
     "rows": [
       [
         11054961000,

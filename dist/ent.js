@@ -54,10 +54,65 @@ window.KitEnt=(()=>{
  const money=(n,sign=true)=>fmt(n/1e8,sign);
  const period=i=>`${i<2?2026:2025}년 ${i%2?'1~9월':'7~9월'}`;
  const amount=(n,unit='')=>`<b class="${n<0?'en-loss':'en-gain'}">${money(n)}${unit}</b>`;
+ function netFx([gain,loss,up,down]){
+  const fx=gain-loss,translation=up-down;
+  return {gain,loss,up,down,fx,translation,total:fx+translation};
+ }
  function figures(code,i){
-  const [gain,loss,up,down,sales,op]=raw[code].rows[i];
-  const fx=gain-loss,translation=up-down,total=fx+translation;
-  return {gain,loss,up,down,sales,op,fx,translation,total,x:fx/sales*100,y:translation/sales*100};
+  const row=raw[code].rows[i],sales=row[4],op=row[5],f=netFx(row);
+  return {...f,sales,op,x:f.fx/sales*100,y:f.translation/sales*100};
+ }
+ // The USD reference rate is market context only. It is never used to compute P&L.
+ const averages=new Map();
+ function annualRate(year){
+  if(!averages.has(year)){
+   const daily=Object.entries(window.kitHistory.rates)
+    .filter(([date,r])=>date.startsWith(year+'-')&&Number.isFinite(r.KRW)&&r.KRW>0);
+   const mean=daily.reduce((sum,[,r])=>sum+r.KRW,0)/daily.length;
+   averages.set(year,daily.length>=240?mean:null);
+  }
+  return averages.get(year);
+ }
+ function annualResults(code){
+  return (raw[code]?.annualFx||[]).map(([year,sourceYear,...values])=>{
+   const url=window.KIT_FX_BASIS[code].rows.find(r=>r.year===sourceYear).url;
+   const mean=annualRate(year);
+   return {year,sourceYear,url,mean,rate:mean===null?'—':fmt(mean,false)+'원',...netFx(values)};
+  });
+ }
+ function annualFx(code){
+  const years=annualResults(code);
+  if(!years.length)return '';
+  const peak=Math.max(...years.map(d=>Math.abs(d.total)),1);
+  const rows=years.map((d,index)=>{
+   const sign=d.total<0?'loss':'gain',width=Math.abs(d.total)/peak*50;
+   const ref=d.sourceYear+'년 사업보고서 연결 주석 26'+(d.year===d.sourceYear?'':' 전기 비교액');
+   const prev=years[index-1];
+   const details=[
+    `${d.year}년 외환 손익  ${money(d.total)}억 원`,
+    `외환차익  ${money(d.gain,false)}억 원`,`외환차손  ${money(d.loss,false)}억 원`,
+    `외화환산이익  ${money(d.up,false)}억 원`,`외화환산손실  ${money(d.down,false)}억 원`
+   ];
+   if(prev?.year===d.year-1){
+    details.push(`전년 대비 손익  ${money(d.total-prev.total)}억 원`);
+    if(d.mean!==null&&prev.mean!==null)details.push(`전년 대비 평균 환율  ${fmt(d.mean-prev.mean)}원`);
+   }
+   const hint=details.join('&#10;');
+   return `<tr><td><a href="https://dart.fss.or.kr/${d.url}" aria-label="${d.year}년 외환 손익 / ${ref}" target="_blank" rel="noopener noreferrer">${d.year}년 ↗</a><span class="fy-mobile">${d.rate}</span></td>
+    <td>${d.rate}</td><td>${money(d.fx)}</td><td>${money(d.translation)}</td>
+    <td><span class="fy-total ${sign}" tabindex="0" data-ds-tip="${hint}" aria-label="${hint}" role="img">
+     <span class="fy-plot" aria-hidden="true"><i style="width:${width}%"></i></span><b>${money(d.total)}</b>
+    </span></td></tr>`;
+  }).join('');
+  return `<div class="fy-fx">
+   <div class="fy-title"><h3>연간 손익</h3><span>1~12월 / 연결 / 전체 통화 / 세전 / 억 원</span></div>
+   <div class="ds-table"><table aria-label="연도별 외환 손익과 원/달러 연평균 환율">
+    <thead><tr><th scope="col">결산 연도<span class="fy-mobile">평균 환율</span></th><th scope="col">원/달러 연평균</th>
+     <th scope="col">외환차손익</th><th scope="col">외화환산손익</th><th scope="col">합계</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>
+   <p>연결 주석 26 기준. 2022년은 2023년 사업보고서의 전기 수치입니다.</p>
+   <p>원/달러는 <a href="https://frankfurter.dev/" target="_blank" rel="noopener noreferrer">Frankfurter ↗</a> 일별 환율의 연평균입니다. 외환 손익만으로 환헤지 여부나 성과를 판단할 수 없습니다.</p>
+  </div>`;
  }
  function audit(code,i){
   const a=figures(code,i);
@@ -94,7 +149,7 @@ window.KitEnt=(()=>{
     <div><small>외환차손익</small>${amount(a.fx,'억 원')}<small>매출 대비 ${fmt(a.x)}%</small></div>
     <div><small>외화환산손익</small>${amount(a.translation,'억 원')}<small>매출 대비 ${fmt(a.y)}%</small></div>
    </div>
-   <small>연결 주석의 두 손익 합계입니다. 외환 거래와 환산 손익에는 헤지 외의 요인도 반영됩니다.</small>${audit(code,i)}
+   <small>연결 주석의 두 손익 합계입니다. 외환 거래와 환산 손익에는 헤지 외의 요인도 반영됩니다.</small>${audit(code,i)}${annualFx(code)}
    <div class="en-cut"><b>${label}</b><small>2026.09.30 기준</small></div>
    <div class="en-grid">
     <div>${source(code,'p','재무 담당 임원')}<strong>${d.person[0][0]}</strong><span>${d.person[0][1]}</span>${!d.person[0][0].startsWith(prev)?`<small>2025년 말 CFO　${prev}</small>`:''}</div>
@@ -116,6 +171,19 @@ window.KitEnt=(()=>{
    title:period(i)+' 외환 관련 손익 / '+name(code),
    note:`외환차손익 ${money(a.fx)}억 원 / 외화환산손익 ${money(a.translation)}억 원 / 합계 ${money(a.total)}억 원\n연결 주석 기준, 헤지 성과와 구분\n${label}　${fact(code).policy}`,
    question:fact(code).question};
+ }
+ function materials(code,selected=1){
+  const years=annualResults(code);
+  const periods=[selected,...[1,0,3,2].filter(i=>i!==selected)].map(i=>({label:period(i),material:capture(code,i)}));
+  if(!years.length)return periods;
+  const range=years[0].year+'~'+years.at(-1).year+'년 연간 비교';
+  const lines=years.map(d=>`${d.year}년  ${money(d.total)}억 원  /  평균 원/달러 환율 ${d.rate}`);
+  periods.push({label:range,material:{
+   kind:'기업 공시',key:'ent:'+code+':annual:'+years[0].year+'-'+years.at(-1).year,filing:'#filings/overview/'+code,
+   title:range+' / '+name(code)+' 외환 손익',
+   note:['연결 주석 26 / 전체 통화 / 세전',...lines,'원/달러는 Frankfurter 일별 환율의 연평균입니다.'].join('\n')
+  }});
+  return periods;
  }
  function plot(codes,focus,i){
   const all=codes.map(c=>figures(c,i));
@@ -259,5 +327,5 @@ window.KitEnt=(()=>{
   root.querySelector('output').textContent=val('ratio')+'%';
   root.querySelector('.en-cases').innerHTML=stressRows(root.dataset.codes.split(','),Number(val('year')),Number(val('move')),Number(val('ratio')),val('unit'));
  });
- return {fact,order,period,figures,profile,renderPeers,capture,label,source,compareLink,stressRows};
+ return {fact,order,period,figures,annualFx,annualResults,materials,profile,renderPeers,capture,label,source,compareLink,stressRows};
 })();

@@ -159,3 +159,43 @@
  .ds-terms dd+dt{margin-top:9px}
  :root[data-palette] body .shell .workspace #main .ds-report>.report-part>.panel{padding:18px 0}
 }
+
+/* HYBE annual series. The bars share a zero point and never include interim results. */
+.fy-fx{
+ container-type:inline-size;
+ --fy-profit:#146e72;--fy-loss:#b14551;--fy-axis:#b4c3d6;
+ margin:16px 0 22px;min-width:0;font-variant-numeric:tabular-nums;
+}
+[data-mode=dark] .fy-fx{--fy-profit:#72d8c9;--fy-loss:#ffadb6;--fy-axis:#66778d;--ds-shade:#242f44}
+.fy-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 13px;margin-bottom:8px}
+#main .fy-title h3{font-size:1rem;margin:0;font-weight:660}
+.fy-title span,#main .fy-fx p,#main .fy-fx p a{font-size:.84rem;color:var(--muted);line-height:1.55}
+#main .fy-fx p{margin:9px 0 0}
+#main .fy-fx p+p{margin-top:2px}
+.fy-fx :is(th,td):last-child{width:34%}
+.fy-fx .fy-mobile{display:none}
+.fy-total{display:flex;gap:12px;align-items:center;cursor:help;color:var(--fy-profit)}
+.fy-total.loss{color:var(--fy-loss)}
+.fy-total b{min-width:4.7em;color:inherit;font-size:1.07em;letter-spacing:-.02em}
+.fy-total:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.fy-plot{position:relative;flex:1;height:20px}
+.fy-plot::before{content:"";background:var(--fy-axis);position:absolute;inset:0 auto 0 50%;width:1px}
+.fy-plot i{position:absolute;left:50%;top:5px;height:10px;background:currentColor;opacity:.86}
+.fy-total.loss i{left:auto;right:50%}
+#main .fy-total.gain b{color:var(--fy-profit)!important}
+#main .fy-total.loss b{color:var(--fy-loss)!important}
+#main .ds-quarter-head{margin:0 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+#main .ds-quarter-head h3{margin:0}
+@container (max-width:680px){
+ .fy-fx .ds-table :is(td,th){padding:9px 4px;font-size:.84rem}
+ .fy-fx .ds-table :is(td,th):last-child{width:auto}
+ .fy-plot{display:none}
+ .fy-total{justify-content:flex-end}
+}
+@container (max-width:465px){
+ .fy-fx .ds-table :is(td,th){font-size:.8rem;padding:7px 2px}
+ .fy-fx .ds-table :is(td,th):nth-child(2){display:none}
+ .fy-fx .fy-mobile{display:block;color:var(--muted);font-size:.73rem}
+ .fy-fx .ds-table td a{font-size:inherit}
+ .fy-total b{min-width:auto}
+}
