@@ -1,0 +1,139 @@
+/* Filing metadata and the HYBE connected statements, scoped to the report column. */
+.ds-report,.ds-log,.ds-stamp{font-variant-numeric:tabular-nums;line-height:1.5;word-break:keep-all;min-width:0}
+.ds-report{
+ --ds-blue:#173fad;--ds-light:#98b7ef;--ds-teal:#16858b;--ds-shade:#f2f6fd;
+ background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;box-shadow:0 4px 16px #18335c09;
+ padding:0 clamp(14px,2.3cqw,26px);color:var(--ink)
+}
+[data-mode=dark] .ds-report{--ds-blue:#83afff;--ds-light:#5474aa;--ds-shade:#242f44;--ds-teal:#47bfb3;background:#1b2533}
+.ds-identity,.ds-identity>div:first-child,.ds-stamp>div,.ds-head,.ds-links,.ds-options,.ds-shock{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ds-identity,.ds-head{justify-content:space-between}
+.ds-identity{padding:21px 0 12px}
+.ds-identity img{border-radius:50%}
+#main .ds-identity h2{font-size:1.46rem;margin:0;font-weight:730}
+#main .ds-identity h2 a{font:inherit;color:var(--ink)}
+.ds-identity>div:first-child a{font-size:.83rem;color:var(--muted)}
+.ds-stamp>div{gap:4px 12px;justify-content:flex-end;font-size:.82rem;color:var(--muted)}
+.ds-stamp>div+div{margin-top:5px}
+.ds-stamp span{white-space:nowrap}
+#main .ds-stamp a,.ds-stamp button,.ds-part a,#modal .ds-log td a{font-weight:590;text-decoration:none;color:var(--blue)}
+.ds-stamp a,.ds-stamp button{font-size:.89rem}
+.ds-stamp button{cursor:pointer;border:0;border-radius:7px;padding:4px 9px;background:#4881dc16}
+#main .ds-stamp a:hover,.ds-stamp button:hover,.ds-report a:hover,#modal .ds-log td a:hover{text-decoration:underline;text-underline-offset:3px}
+#main .firm-summary .ds-stamp{margin:10px 0 12px}
+#main .firm-summary .ds-stamp>div{justify-content:flex-start}
+:root[data-palette=sf26v3] body .shell .workspace #main .ds-report .report-tabs.ds-tabs{
+ top:0;background:var(--surface,#fff);border-radius:0;gap:clamp(6px,1.5cqw,20px);border-bottom:1px solid var(--line);padding:0;box-shadow:none;
+ scrollbar-width:none
+}
+:root[data-palette=sf26v3] body .shell .workspace #main .ds-report .report-tabs.ds-tabs button{padding:10px 2px;border-radius:0;color:var(--muted);font-size:.94rem;border-bottom:3px solid transparent}
+:root[data-palette=sf26v3] body .shell .workspace #main .ds-report .report-tabs.ds-tabs button[aria-current=true]{color:var(--ds-blue);border-bottom-color:var(--ds-blue);font-weight:700}
+.ds-part{padding:24px 0}
+.ds-part+.ds-part{border-top:1px solid var(--line)}
+.ds-head{gap:10px 12px;margin-bottom:16px}
+#main .ds-part h2{margin:0;font-size:1.23rem;font-weight:720;line-height:1.4}
+#main .ds-part h3{margin:0 0 5px;font-size:1rem;font-weight:650}
+.ds-report .ds-head p,.ds-report .ds-note,.ds-log p,.ds-report details p{font-size:.86rem;color:var(--muted);margin:3px 0 0}
+.ds-head p a{white-space:nowrap;display:inline-block;margin-left:9px}
+.ds-part .ds-note{margin-top:14px}
+.ds-report .ds-options{padding:3px;border-radius:9px;background:var(--ds-shade);gap:2px;max-width:100%}
+.ds-options button{white-space:nowrap;border:0;border-radius:6px;color:var(--muted);font:inherit;font-size:.86rem;font-weight:570;background:transparent;padding:6px 11px;cursor:pointer}
+.ds-options button:hover{background:#6391ec23}
+#main .ds-report .ds-options button[aria-pressed=true]{color:#fff;background:#193fae}
+:root[data-mode=dark] #main .ds-report .ds-options button[aria-pressed=true]{background:#325998}
+.ds-income,.ds-regions,.ds-pair,.ds-banks{display:grid;gap:20px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ds-income>div+div{padding-left:16px;border-left:1px solid var(--line)}
+.ds-part svg{width:100%;height:auto;display:block;overflow:visible;max-height:265px}
+.ds-part svg text{fill:var(--ink);font-family:inherit;letter-spacing:-.01em}
+.ds-part svg .axis{fill:var(--muted)}
+.ds-part svg g:hover rect.mark,.ds-part svg g:focus-visible rect.mark{filter:brightness(.84)}
+.ds-part [data-ds-tip]:focus-visible{outline:2px solid var(--ds-blue)}
+.ds-regions{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.ds-region>div{margin-top:10px}
+.ds-regnum{font-size:1rem;font-weight:620;line-height:1.4;margin-bottom:4px}
+.ds-regnum span{font-size:.79rem;font-weight:470;color:var(--muted);margin-left:7px}
+.ds-track,.ds-fill{height:9px;border-radius:3px}
+.ds-fill{background:var(--bar,var(--ds-blue))}
+.ds-pair{grid-template-columns:minmax(0,1.12fr) minmax(345px,1fr);align-items:center}
+.ds-banks{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.ds-table{overflow-x:auto;min-width:0}
+.ds-table table,.ds-log table{border-collapse:collapse;white-space:nowrap;width:100%}
+.ds-table :is(th,td),#modal .ds-log :is(th,td){font-size:.91rem;font-weight:510;line-height:1.45;text-align:right;padding:11px 7px;border:0;border-bottom:1px solid var(--line)}
+.ds-table th,#modal .ds-log th{font-size:.84rem;font-weight:550;background:var(--ds-shade,var(--wash));color:var(--muted);border:0}
+.ds-table tbody tr:last-child td{border:0}
+.ds-table :is(th,td):first-child,#modal .ds-log :is(th,td):first-child{text-align:left}
+.ds-table tr.tot td{font-weight:690}
+.ds-table tbody tr:hover td{background:var(--ds-shade)}
+.ds-shock{gap:6px;max-width:100%}
+.ds-shock .ds-options button{padding-inline:8px}
+#main .ds-report .ds-shock select{width:auto;font-size:.86rem;padding:6px;min-height:36px;border:1px solid var(--line);border-radius:8px}
+#report-shock .ds-note+.ds-table{margin-top:12px}
+#report-shock .ds-head{margin-bottom:0}
+.ds-impact :is(th,td):nth-child(3){width:29%;text-align:center}
+.ds-impact .ds-track{background:var(--ds-shade)}
+.ds-impact td:nth-child(4) b{color:var(--ds-blue)}
+.ds-banks td,#modal .ds-log td:first-child{white-space:normal}
+.ds-banks td:first-child{min-width:5em;color:var(--muted)}
+.ds-links,.ds-part details{margin-top:16px;font-size:.91rem}
+.ds-links .btn{font-size:.9rem}
+.ds-report summary,.ds-extra summary{font-weight:610;cursor:pointer}
+.ds-part details p{margin-top:8px}
+.ds-extra[open]>summary{margin-bottom:12px}
+.ds-extra>.panel+.panel{margin-top:14px}
+.ds-log p{margin-top:16px}
+.ds-tip{position:fixed;pointer-events:none;z-index:99;max-width:min(280px,95vw);border-radius:10px;background:#122644f7;color:white;box-shadow:0 6px 24px #1425342a;padding:11px 15px;white-space:pre-line;font-size:.88rem;line-height:1.65}
+.ds-tip::first-line{font-weight:650;color:#b5d8ff}
+@media(max-width:960px){.ds-part{scroll-margin-top:54px}}
+@container firm (max-width:850px){
+ .ds-income{gap:8px}.ds-income>div+div{padding-left:8px}
+ .ds-pair{gap:10px;grid-template-columns:minmax(0,1fr) minmax(320px,1fr)}
+ .ds-table :is(td,th){padding:9px 5px;font-size:.84rem}
+ .ds-regions{gap:12px}.ds-regnum{font-size:.91rem}.ds-regnum span{margin-left:4px}
+ .ds-identity .ds-stamp>div{justify-content:flex-end}
+ .ds-banks{gap:16px}
+}
+@container firm (max-width:735px){
+ .ds-regions{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+ .ds-pair,.ds-banks{grid-template-columns:minmax(0,1fr);gap:15px}
+ .ds-pair svg{max-width:610px;margin:auto}
+ .ds-impact :is(th,td):nth-child(3){display:none}
+ .ds-identity .ds-stamp>div{justify-content:flex-start}
+ .ds-income{gap:0}.ds-income>div+div{padding-left:0;border:0}
+ .ds-income h3{text-align:center}
+ .ds-part{padding:20px 0}
+}
+@container firm (max-width:570px){
+ .ds-identity{padding-top:15px;gap:9px}
+ .ds-identity .ds-stamp>div,.ds-stamp>div{font-size:.76rem;gap:3px 8px;justify-content:flex-start}
+ .ds-identity .ds-stamp>div+div{margin-top:2px}
+ .ds-income{grid-template-columns:minmax(0,1fr);gap:18px}
+ .ds-income h3{text-align:left}
+ .ds-income svg{max-height:180px}
+ .ds-table :is(td,th){padding:9px 3px;font-size:.8rem}
+ .ds-shock{width:100%}
+ .ds-shock .ds-options{flex:1 0 min(245px,100%)}
+ .ds-options button{font-size:.8rem;padding:6px 8px}
+ .ds-shock .ds-options button{flex:1;padding:6px 3px}
+ .ds-regnum{font-size:.88rem}
+ :root[data-palette=sf26v3] body .shell .workspace #main .ds-report .report-tabs.ds-tabs button{font-size:.87rem}
+}
+@media(max-width:520px){
+ #modal .ds-log :is(td,th){font-size:.8rem;padding:10px 3px}
+ #modal .ds-log td:first-child{word-break:normal}
+}
+
+@media(min-width:961px){
+ #main #filing-body .disc-layout{grid-template-columns:clamp(216px,17vw,290px) minmax(0,1fr)}
+}
+@container firm (min-width:735px) and (max-width:1000px){
+ .ds-pair text{font-size:21px}
+ .ds-pair .axis{font-size:19px}
+}
+@container firm (min-width:571px) and (max-width:920px){
+ .ds-income text{font-size:19px}
+ .ds-income .axis{font-size:18px}
+}
+@container firm (max-width:370px){
+ .ds-impact :is(th,td){font-size:.74rem;padding:9px 2px}
+ .ds-part{padding-block:16px}
+}

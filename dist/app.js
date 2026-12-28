@@ -972,13 +972,20 @@ function dartReport(c){
  </section>`;
 }
 function publicDetail(c){
+ if(c.code==='352820'){
+  const unit=insights.units(c.code).includes(reportUnitCode)?reportUnitCode:'USD';
+  return KitDisclosures.profile(unit,reportMove)
+   +'<details class="panel ds-extra"><summary>전년 동기 비교와 공시 내역</summary>'+ent.profile(c.code,1,'filing')+'</details>'
+   +'<details class="panel ds-extra"><summary>연간 재무지표와 업종 비교</summary>'+performance(c)+KIT_FLOWS.operating(c)+profileCharts(c)+annualReport(c)+'</details>'
+   +'<details class="panel ds-extra"><summary>외화 수급 시뮬레이션</summary>'+KIT_FLOWS.render(c)+'</details>';
+ }
  const logo=c.code?`<img width="46" height="46" src="assets/logos/${c.code}.png" alt="">`:'';
  const cards=trendKeys.slice(0,4).map(k=>{
   const delta=c[2025][k]-c[2024][k],unit=reportUnit(k);
   return `<div>${k}<strong>${fmtPeer(c[2025][k])}<small>${unit}</small></strong><small>전년 대비 ${delta>0?'+':''}${fmtPeer(delta)}${unit==='%'?'%p':unit}</small>${isV3()?spark(c,k):''}</div>`;
  }).join('');
  const source=c.code?`<a class="company-link" target="_blank" rel="noopener" href="https://m.stock.naver.com/domestic/stock/${c.code}/finance">네이버 금융 재무제표</a>`:'모의 자료';
- const summary=`<section class="panel firm-summary"><header>${logo}<div><h2>${c.code?`<a class="firm-return" href="#clients/${c.code}" aria-label="${esc(c.name)} 기업 정보" aria-haspopup="dialog">${esc(c.name)} <span aria-hidden="true">›</span></a>`:esc(c.name)}</h2><small>${c.sector} / ${c.profile}</small></div><small>2025년 결산 / ${source}</small></header><div class="firm-kpi">${cards}</div></section>`;
+ const summary=`<section class="panel firm-summary"><header>${logo}<div><h2>${c.code?`<a class="firm-return" href="#clients/${c.code}" aria-label="${esc(c.name)} 기업 정보" aria-haspopup="dialog">${esc(c.name)} <span aria-hidden="true">›</span></a>`:esc(c.name)}</h2><small>${c.sector} / ${c.profile}</small></div><small>2025년 결산 / ${source}</small></header>${KitDisclosures.stamp(c.code)}<div class="firm-kpi">${cards}</div></section>`;
  const flows=window.KIT_FLOWS;
  const detail=flows.render(c)+(c.id==='c5'?flows.scenario(c):'')+(c.id==='sem'?semCase():'');
  if(isV3()){
@@ -2029,6 +2036,12 @@ document.addEventListener('click',e=>{
   title.scrollIntoView({block:'start'});
   return;
  }
+ if(act==='filing-sources'){
+  lastFocus=b;
+  modal.innerHTML=KitDisclosures.log(id);
+  modal.showModal();
+  return;
+ }
  if(act==='plan-ent'){
   const d=ent.fact(id);
   return planEditor(id,{title:ent.label+' / '+d.policy+'\n미팅 확인 사항 / '+d.question,href:ent.compareLink(id)+'/policy'});
@@ -2053,7 +2066,7 @@ document.addEventListener('click',e=>{
   if(extra)materialPicker('',clientId,extra);
   return;
  }
- if(act==='attach-dart')return materialPicker('',id,insights.capture(b.closest('.ins')));
+ if(act==='attach-dart')return materialPicker('',id,insights.capture(b.closest('[data-ins]')));
  if(act==='attach-case')return materialPicker('',clientId);
  if(act==='person')return personEditor(id);
  if(act==='edit-todos'){
@@ -2175,6 +2188,7 @@ document.addEventListener('click',e=>{
  }
  if(act==='company'){
   if(filingMode==='favorites'&&b.closest('.watch'))return companyPeek(id,b);
+  if(id==='352820'&&company!==id&&!filingFilter){reportUnitCode='USD';reportMove=-10}
   company=id;
   const top=$('.public-list').scrollTop;
   history.replaceState(null,'','#filings/'+filingMode+'/'+company+'/'+reportUnitCode+'/'+reportMove);
@@ -2252,16 +2266,19 @@ document.addEventListener('change',e=>{
   $('#demo-filings').innerHTML=filingBody();
  }
  if(e.target.matches('[data-ins-unit],[data-ins-pct],[data-ins-filter]')){
-  const root=e.target.closest('.ins');
+  const root=e.target.closest('.ins,[data-ins]');
   reportUnitCode=root.querySelector('[data-ins-unit]').value;
   reportMove=Number(root.querySelector('[data-ins-pct]').value);
   const target=e.target.hasAttribute('data-ins-unit')?'unit':e.target.hasAttribute('data-ins-filter')?'filter':'pct';
   if(comparison){
    impactMode=root.querySelector('[data-ins-filter]').value;
    root.outerHTML=peerView();
+  }else if(root.classList.contains('ds-part')){
+   root.innerHTML=KitDisclosures.sensitivity(reportUnitCode,reportMove);
   }else root.outerHTML=insights.overview(root.dataset.ins,reportUnitCode,reportMove);
   history.replaceState(null,'','#filings/'+(comparison?'compare/impact':filingMode+'/'+company)+'/'+reportUnitCode+'/'+reportMove);
-  $('[data-ins-'+target+']')?.focus({preventScroll:true});
+  const focus=target==='pct'&&root.classList.contains('ds-part')?root.querySelector('[aria-pressed=true]'):$('[data-ins-'+target+']');
+  focus?.focus({preventScroll:true});
  }
  if(e.target.id==='market'){market=e.target.value;$('#demo-filings').innerHTML=filingBody()}
  if(e.target.id==='sector'){
@@ -2335,7 +2352,7 @@ function readRoute(){
   const currencyCode=id==='sem'?focus:location.hash.split('/')[3];
   reportUnitCode=['USD','EUR','JPY','ALL'].includes(currencyCode)?currencyCode:'USD';
   const move=Number(location.hash.split('/')[4]);
-  reportMove=[-10,-5,-1,1,5,10].includes(move)?move:5;
+  reportMove=[-10,-5,-1,1,5,10].includes(move)?move:!comparison&&company==='352820'?-10:5;
   semCcy=semFx.some(([code])=>code===currencyCode)?currencyCode:'USD';
  }
  if(['clients','journal','simulator'].includes(route)&&id&&!firm(id)){
