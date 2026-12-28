@@ -314,7 +314,8 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
 #main .flow-pair .check-row i{flex:1}
 #main .flow-pair .v3-brief small{margin-left:auto}
 #main .flow-pair .v3-brief a+ a,#main .flow-pair .task-row+.task-row{border-top:1px solid var(--line)}
-#main .client-events a{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px;color:inherit;padding:10px 0;border-bottom:1px solid var(--line)}
+#main .client-event{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;font:inherit;color:inherit;cursor:pointer;padding:10px 0;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#main .client-event:is(:hover,:focus-visible) strong{text-decoration:underline;text-underline-offset:.25em}
 #main .client-events .match-marks{grid-column:auto;white-space:nowrap}
 #main .client-events time{font-size:14px;color:var(--muted)}
 #main .flow-pair .macro-grid{grid-template-columns:1fr;gap:14px;max-height:390px;overflow:auto}
@@ -328,7 +329,7 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
 @media(max-width:1100px){#main .flow-pair{grid-template-columns:1fr}}
 @media(max-width:600px){
  #main .flow-links button{padding:8px;font-size:14px}
- #main .client-events a{grid-template-columns:auto auto 1fr}
+ #main .client-event{grid-template-columns:auto auto minmax(0,1fr)}
  #main .client-events .match-marks{grid-column:3}
  #main .flow-pair kit-wire{padding:12px}
 }
@@ -371,12 +372,24 @@ html { font-size:calc(100% * var(--type-scale, 1)) }
 #main .overview-head .sales-switch{margin-left:auto;margin-right:12px}
 @media(max-width:560px){#main .overview-head:has(.sales-switch){flex-wrap:wrap}#main .overview-head .sales-switch{font-size:12px;margin:0}}
 
-#modal:has(.company-peek){width:min(590px,calc(100% - 28px));padding:0;max-height:88dvh;overflow:auto;overscroll-behavior:contain}
-.company-peek{padding:clamp(16px,3vw,26px);overflow-wrap:anywhere}
-.company-peek header,.company-peek .peek-year{display:flex;align-items:center;gap:12px}
+#modal:has(.company-peek,.event-peek){width:min(590px,calc(100% - 28px));padding:0;max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+:is(.company-peek,.event-peek){padding:clamp(16px,3vw,26px);overflow-wrap:anywhere}
+:is(.company-peek,.event-peek) header,.company-peek .peek-year{display:flex;align-items:center;gap:12px}
 .company-peek header :is(img,i){width:44px;height:44px;object-fit:contain;background:white;border-radius:50%;padding:4px;flex:none}
 .company-peek header h2{margin:0 0 4px;font-size:23px}
-.company-peek header button{margin-left:auto;background:var(--wash);color:inherit;border:0;border-radius:50%;width:36px;height:36px;flex:none;font-size:23px;cursor:pointer}
+:is(.company-peek,.event-peek) header button{margin-left:auto;background:var(--wash);color:inherit;border:0;border-radius:50%;width:36px;height:36px;flex:none;font-size:23px;cursor:pointer}
+html:has(#modal[open] .event-peek){overflow:hidden;scrollbar-gutter:stable}
+.event-peek header span{color:var(--action-accent);font-size:.9rem;font-weight:650}
+.event-peek h2{font-size:1.4rem;letter-spacing:-.035em;margin:6px 0;line-height:1.4;text-wrap:pretty}
+.event-peek .hint{margin:0;font-size:.92rem}
+.event-peek .event-intro{margin:18px 0 8px;font-size:1rem;line-height:1.7;white-space:pre-line}
+.event-peek>a{font-size:.9rem}
+.event-peek h3{margin:22px 0 10px;font-size:.95rem}
+.event-peek ul{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.event-peek li{display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px;font-size:.94rem}
+.event-peek li .firm-mark{display:grid;place-items:center;object-fit:contain;width:26px;height:26px;border-radius:50%;font-style:normal}
+.event-peek li small{color:var(--muted);font-size:.87rem}
+.event-peek footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 12px;padding-top:12px;margin-top:20px;border-top:1px solid var(--line)}
 .company-peek .peek-year{justify-content:space-between;margin:20px 0 8px;font-size:14px}
 .company-peek :is(dt,small,.peek-year){font-size:14px;color:var(--muted)}
 .company-peek dl,.company-peek dd{margin:0}

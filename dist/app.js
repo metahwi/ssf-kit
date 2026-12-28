@@ -445,7 +445,7 @@ function relationDialog(act,id,item=null){
   annual:false,lead:7,history:[]
  }:{company:selected,date:date(),annual:true,lead:14,history:[]});
  const choices=item?[...item.matches.map(m=>firm(m.id)),...clients.filter(c=>!item.matches.some(m=>m.id===c.id))]:clients;
- lastFocus=document.activeElement;
+ if(!modal.open)lastFocus=document.activeElement;
  modal.innerHTML=`<form class="rel-form"><div class="panel-h"><h2 id="dialog-title">${previous?'연락 기록 수정':record?'연락 기록':old?'고객 알림 편집':item?'관심 고객 알림에 추가':'기념일 등록'}</h2>${button('닫기','close')}</div>
  ${record?`<strong>${esc(name(r.company))} / ${esc(previous?.title??r.title)}</strong><small>${previous?.occasion||r.date} ${esc(previous?.owner??r.owner)}</small><p>${esc(r.memo)}</p>
  <label class="field">연락일<input type="date" name="on" required max="${date()}" value="${previous?.on||date()}"></label>
@@ -494,12 +494,19 @@ function relationDialog(act,id,item=null){
   }
   commitRelation(record?'기업 접촉 이력에 반영했습니다.':item?name(r.company)+' 뉴스와 행사에 연결했습니다.':undefined);
  };
- modal.showModal();
+ if(!modal.open)modal.showModal();
+ else{
+  modal.scrollTop=0;
+  form.elements.company.focus({preventScroll:true});
+ }
 }
 function commitRelation(message='저장했습니다.'){
  modal.close();
  const ok=save();
- render();
+ // A reminder from an event only changes the dashboard's alert list.
+ const alerts=active==='dashboard'&&lastFocus?.matches('.client-event')&&$('.relation-feed')?.closest('.panel');
+ if(alerts&&ok)alerts.outerHTML=alertFeed();
+ else render();
  toast(ok?message:'현재 화면에만 반영했습니다.');
 }
 function limitedRows(rows,message,limit=3,unit='건'){
@@ -629,7 +636,8 @@ function materialPicker(source,company,extra,periods){
 }
 function customerEvents(signals){
  const rows=signals.filter(x=>x.kind==='행사'&&!ended(x)&&!x.done&&x.points)
-  .map(x=>`<a href="#signals/all/${encodeURIComponent(x.id)}"><time>${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong>${matchMarks(x.matches)}</a>`);
+  .map(x=>`<button type="button" class="client-event" data-act="event-peek" data-id="${esc(x.id)}" aria-haspopup="dialog">
+   <time datetime="${esc(x.date)}">${md(x.date)}</time>${score(x)}<strong>${esc(x.title)}</strong>${matchMarks(x.matches)}</button>`);
  return panel('고객 맞춤 행사',`<div class="client-events">${limitedRows(rows,'예정된 맞춤 행사가 없습니다.',5)}</div>`,'<a href="#signals/settings">추천 설정 ›</a>');
 }
 function economicCalendar(){
@@ -1790,6 +1798,30 @@ $('#main').addEventListener('click',e=>{
  e.preventDefault();
  companyPeek(link.hash.split('/')[link.hash.startsWith('#filings/')?2:1],link);
 });
+function previewCustomerEvent(trigger){
+ const item=ranked('').find(x=>x.id===trigger.dataset.id&&x.kind==='행사');
+ if(!item)return toast('행사를 찾을 수 없습니다.');
+ const title=esc(item.title);
+ const summary=item.summary&&item.summary!==item.title?item.summary:'상세 설명이 등록되지 않았습니다.';
+ const schedule=[item.label,item.venue].filter(Boolean).join(' / ');
+ const linked=new Set(state.relations.filter(r=>r.sourceId===item.id&&!r.closed).map(r=>r.company));
+ const matches=item.matches.map(m=>`<li>${firmMark(m.id)}<strong>${esc(name(m.id))}</strong>
+  <small>${esc(m.reason)}${linked.has(m.id)?' / 알림 등록됨':''}</small></li>`);
+ lastFocus=trigger;
+ modal.innerHTML=`<article class="event-peek">
+  <header><span>${esc(item.demo?'예시 행사':item.publisher)}</span>
+   <button type="button" data-act="close" aria-label="닫기" autofocus>×</button></header>
+  <h2 id="dialog-title">${title}</h2>
+  <p class="hint">${esc(schedule)}</p>
+  <p class="event-intro">${esc(summary)}</p>
+  ${item.url?`<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer">공식 원문 열기 ↗</a>`:''}
+  <h3>추천 기업</h3><ul>${matches.join('')}</ul>
+  <footer><a class="btn" data-act="close" href="#signals/all/${encodeURIComponent(item.id)}">영업 자료에서 보기 ›</a>
+   ${button('관심 고객 알림에 추가','event-remind','primary',item.id)}</footer>
+ </article>`;
+ modal.showModal();
+ modal.scrollTop=0;
+}
 function previewEvent(id){
  const r=state.events.find(row=>row.id===id);
  if(!r)return;
@@ -2033,6 +2065,9 @@ function edit(type,id,event=null,finishing=false,seed={}){
   state[key]=state[key].filter(r=>r.id!==id);modal.close();const ok=save();render();toast(ok?'삭제했어요.':'현재 화면에서만 삭제했어요. 브라우저 저장은 차단돼 있어요.');
  });
 }
+modal.addEventListener('click',e=>{
+ if(e.target===modal&&modal.querySelector('.event-peek'))modal.close();
+});
 modal.addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});else $('#main').focus({preventScroll:true})});
 document.addEventListener('click',e=>{
  if($('#client-results')&&!e.target.matches('#client-search input'))$('#client-results').hidden=true;
@@ -2167,6 +2202,7 @@ document.addEventListener('click',e=>{
   frame.hidden=false;
   b.remove();
  }
+ if(act==='event-peek')return previewCustomerEvent(b);
  if(act==='preview')previewEvent(id);
  if(act==='close')modal.close();
  if(act==='new-note')edit('note');
@@ -2232,7 +2268,7 @@ document.addEventListener('click',e=>{
  }
  if(act==='signal-open'){signalFocus=id;history.replaceState(null,'',signalPath(signalFilter,id));$('#signal-body').innerHTML=signalBody();$('[data-act=signal-open][aria-pressed=true]')?.focus({preventScroll:true});$('.wire-preview')?.scrollIntoView({block:innerWidth<=860?'start':'nearest'})}
  if(act==='event-remind'){
-  const item=ranked(signalCompany).find(x=>x.id===id&&(x.kind==='뉴스'||!ended(x)));
+  const item=ranked(active==='dashboard'?'':signalCompany).find(x=>x.id===id&&(x.kind==='뉴스'||!ended(x)));
   if(item)relationDialog(act,'',item);
   return;
  }
