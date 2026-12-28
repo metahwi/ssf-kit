@@ -9,6 +9,18 @@
   return d;
  };
  const byId=(rows,id)=>rows?.find(r=>r.id===id);
+ // Keep the walkthrough draft out of the journal and task list until the user saves.
+ window.visitJournalDraft=(event,demo,currentStage)=>{
+  if(!(demo||event.kitSample)||event.id!=='next1'||event.company!==hybe||event.kind!=='미팅'||
+     event.date!=='2026-12-29'||event.time!=='14:00'||event.done)return;
+  return {
+   discussion:'1월 중순에 이사회 보고',
+   request:'환리스크 검토 요청',
+   followUp:'이사회 보고용 환헤지 비교표 초안 작성',
+   followTask:{due:'2026-12-30'},
+   suggestedStage:!currentStage||currentStage==='상품 소개'?'내부 검토':''
+  };
+ };
  // The first walkthrough already exists in some browsers. Refresh only known sample fields.
  function upgradeHybe(s,seed){
   const h=s.hedges[hybe];

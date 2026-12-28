@@ -323,3 +323,22 @@ console.log('HYBE contacts and handover migration passed');
  assert.deepEqual(lookup(modified,'personal'),personal);
 }
 console.log('Customer contacts, weekly attendance, sales assignments and manual edits passed');
+{
+ const today=dt(monday,1),s=sample(today);
+ apply(s,today);
+ const meeting=lookup(s,'next1');
+ const before=structuredClone(s);
+ const draft=visitJournalDraft(meeting,true,'상품 소개');
+ assert.deepEqual(draft,{
+  discussion:'1월 중순에 이사회 보고',request:'환리스크 검토 요청',
+  followUp:'이사회 보고용 환헤지 비교표 초안 작성',followTask:{due:'2026-12-30'},suggestedStage:'내부 검토'
+ });
+ assert.deepEqual(s,before);
+ assert.deepEqual(visitJournalDraft({...meeting,kitSample:true},false,'상품 소개'),draft);
+ assert.equal(visitJournalDraft({...meeting,kitSample:false},false,'상품 소개'),undefined);
+ for(const changed of [{done:true},{id:'custom'},{company:'122870'},{kind:'전화'},{date:'2026-12-30'},{time:'14:30'}])
+  assert.equal(visitJournalDraft({...meeting,...changed},true,'상품 소개'),undefined);
+ for(const stage of ['내부 검토','거래 진행','보류'])
+  assert.equal(visitJournalDraft(meeting,true,stage).suggestedStage,'');
+}
+console.log('HYBE visit draft, appointment scope and stage preservation passed');

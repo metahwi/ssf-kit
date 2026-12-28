@@ -2092,7 +2092,8 @@ function syncEventLinks(original,item){
 }
 function finishMeeting(event){
  const log=state.logs.find(l=>l.eventId===event.id);
- edit('log',log?.id,event,true);
+ const draft=log?undefined:window.visitJournalDraft(event,demo,stages[state.pipeline[event.company]?.stage]);
+ edit('log',log?.id,event,true,draft);
 }
 function edit(type,id,event=null,finishing=false,seed={}){
  const isEvent=type==='event', key=isEvent?'events':'logs', original=state[key].find(x=>x.id===id);
@@ -2104,6 +2105,7 @@ function edit(type,id,event=null,finishing=false,seed={}){
  if(event)Object.assign(x,{company:event.company,date:original?.date||event.completedOn||(event.date>today?today:event.date),kind:event.kind==='전화'?'전화':'미팅'});
  if(isEvent&&!original)x.assignees??=salesperson(x.company);
  const journal=!isEvent&&x.kind==='미팅';
+ const selectedStage=seed.suggestedStage?stages.indexOf(seed.suggestedStage):'';
  if(!modal.open)lastFocus=document.activeElement;
  modal.innerHTML=`<form method="dialog"><div class="panel-h"><h2 id="dialog-title">${finishing?'방문 완료':event?'미팅 결과':isEvent?'일정':x.kind==='내부 메모'?'기업 메모':'접촉 기록'} ${finishing?'':original?'편집':'등록'}</h2>${button('닫기','close')}</div><div class="form-grid">
  ${journal&&event?`<div class="full journal-title"><b>${esc(event.title)}</b>${event.assignees?`<span>외환영업팀 참석자　${esc(event.assignees)}</span>`:''}</div>`:''}
@@ -2119,7 +2121,7 @@ function edit(type,id,event=null,finishing=false,seed={}){
  ${field('미팅 내용',area('discussion',x.discussion??x.note,'placeholder="논의한 내용과 고객 반응"'),true)}
  ${field('고객 요청',area('request',x.request,'placeholder="요청 자료와 확인 사항"'))}
  ${field('후속 조치',area('followUp',x.followUp,'placeholder="예시) 만기 연장 비용 비교표 전달"'))}
- ${event&&journal?`<label class="field full">미팅 후 단계<select name="resultStage">${option('','현재 단계 유지 / '+(stages[state.pipeline[event.company]?.stage]||'미확인'),'')}${stages.map((s,i)=>option(i,s)).join('')}</select></label>`:''}
+ ${event&&journal?`<label class="field full">미팅 후 단계<select name="resultStage">${option('','현재 단계 유지 / '+(stages[state.pipeline[event.company]?.stage]||'미확인'),selectedStage)}${stages.map((s,i)=>option(i,s,selectedStage)).join('')}</select></label>`:''}
  <div class="full follow-control">
   <label><input name="addTask" type="checkbox" ${x.followTask||!x.followUp?'checked':''}> 후속 조치를 해야 할 일에 추가</label>
   <label>기한 ${input('due','date',x.followTask?.due,'min="2000-01-01" max="2100-12-31"')}</label>
