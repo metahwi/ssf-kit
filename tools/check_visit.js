@@ -177,3 +177,51 @@ console.log('HYBE reminder migration, edited values, contact history and duplica
  assert.equal(examples.briefs[hybe].handoffNotes.length,3);
 }
 console.log('HYBE contacts and handover migration passed');
+
+// The schedule counts internal attendees. Customer contacts do not affect
+// attendance, and edits to stored calendar entries survive later loads.
+{
+ const make=()=>{
+  const s=sample('2026-12-29');
+  apply(s,'2026-12-29');
+  seedHybeTeam(s,dt,monday,true);
+  return s;
+ };
+ const label=p=>p.person;
+ const s=make();
+ const mon=lookup(s,'celltrion-monday');
+ mon.assignees=mon.manager;
+ assignVisitTeam(s,true,label);
+ const week=s.events.filter(e=>e.date>=monday&&e.date<dt(monday,7));
+ const roster=week.flatMap(e=>e.assignees.split(', '));
+ assert.equal(roster.filter(n=>n==='이재휘').length,5);
+ assert.equal(roster.filter(n=>n==='유종선').length,2);
+ assert.equal(roster.length,7);
+ for(const e of week){
+  assert.ok(s.desks[e.company].people.some(p=>p.id===e.managerId&&p.person===e.manager));
+  assert.ok(!roster.includes(e.manager));
+ }
+ const meeting=lookup(s,'next1');
+ assert.equal(meeting.manager,'김도윤');
+ assert.equal(meeting.assignees,'이재휘, 유종선');
+ assert.equal(s.pipeline[hybe].owner,'이재휘');
+ assert.equal(s.relations.find(r=>r.id==='rel1').title,'자금팀장님 생일');
+ const active=Object.entries(s.pipeline).filter(([id,p])=>p.stage<5).map(([id,p])=>p.owner??s.desks[id]?.owners?.[0]?.staff);
+ assert.equal(active.filter(n=>n==='이재휘').length,7);
+ assert.equal(active.filter(n=>n==='유종선').length,3);
+ Object.assign(meeting,{manager:'직접 변경',assignees:''});
+ const saved=structuredClone(s);
+ assignVisitTeam(s,true,label);
+ assert.deepEqual(s,saved);
+ const modified=make();
+ Object.assign(lookup(modified,'next1'),{manager:'새 담당자',assignees:'동행 직원'});
+ modified.pipeline[hybe].owner='기존 직원';
+ const personal={id:'personal',company:hybe,manager:'윤지수',assignees:'유종선'};
+ modified.events.push({...personal});
+ assignVisitTeam(modified,true,label);
+ assert.equal(lookup(modified,'next1').manager,'새 담당자');
+ assert.equal(lookup(modified,'next1').assignees,'동행 직원');
+ assert.equal(modified.pipeline[hybe].owner,'기존 직원');
+ assert.deepEqual(lookup(modified,'personal'),personal);
+}
+console.log('Customer contacts, weekly attendance, sales assignments and manual edits passed');

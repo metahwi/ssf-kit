@@ -134,15 +134,29 @@ const profileLink=id=>active==='clients'&&clientId===id?esc(name(id)):`<a class=
 const completionLabel=r=>r.kind==='미팅'?'방문 완료':'완료';
 const completionButton=r=>button(r.done?'완료 취소':completionLabel(r),'toggle-done',r.done?'completed':'',r.id);
 const teammates=r=>[...new Set((r.assignees||'').split(/[,，]/).map(n=>n.trim()).filter(Boolean))];
+function contactLabel(p){
+ const role=p.team?.endsWith('팀')&&p.role==='팀장'?p.team+'장':[p.team,p.role].filter(Boolean).join(' ');
+ return [p.person,role].filter(Boolean).join(' ');
+}
+const contactsOf=id=>state.desks[id]?.people||[];
+function meetingContact(r){
+ const person=!r.done&&r.managerId&&contactsOf(r.company).find(p=>p.id===r.managerId);
+ return person?contactLabel(person):r.manager||'';
+}
+function meetingPeople(r){
+ const manager=meetingContact(r);
+ return (manager?`<span><span class="role-label">기업 담당자</span>${esc(manager)}</span>`:'')+
+  (r.assignees?`<span><span class="role-label">외환영업팀 참석자</span>${esc(r.assignees)}</span>`:'');
+}
 function teamField(x){
- const names=[...new Set(state.events.flatMap(teammates))];
- return `<div class="field full"><label for="attendees">참석자 (선택)</label><input id="attendees" name="assignees" maxlength="120" value="${esc(x.assignees||'')}" placeholder="이름을 쉼표로 구분">${names.length?`<span class="team-choices">${names.map(n=>`<button type="button" data-person="${esc(n)}" aria-pressed="${teammates(x).includes(n)}">${esc(n)}</button>`).join('')}</span>`:''}</div>`;
+ const names=[...new Set([...teammates(x),...state.events.flatMap(teammates)])];
+ return `<div class="field full"><label for="attendees">외환영업팀 참석자</label><input id="attendees" name="assignees" maxlength="120" value="${esc(x.assignees||'')}" placeholder="이름을 쉼표로 구분">${names.length?`<span class="team-choices">${names.map(n=>`<button type="button" data-person="${esc(n)}" aria-pressed="${teammates(x).includes(n)}">${esc(n)}</button>`).join('')}</span>`:''}</div>`;
 }
 function teamLabel(r){
- const names=[...new Set([r.manager,...teammates(r)].filter(Boolean))];
- return names.length?`<small class="team-label" title="${esc(names.join(', '))}">${esc(names[0])}${names.length>1?' +'+(names.length-1):''}</small>`:'';
+ const names=teammates(r);
+ return names.length?`<small class="team-label" title="외환영업팀 참석자　${esc(names.join(', '))}">${esc(names.slice(0,2).join(', '))}${names.length>2?' +'+(names.length-2):''}</small>`:'';
 }
-const eventRow=r=>`<div class="desk-row event-entry"><div>${active==='clients'?'':profileLink(r.company)}<button class="row-title" data-act="edit-event" data-id="${esc(r.id)}">${esc(r.title)}</button><small class="event-meta"><time>${esc(r.date)} ${esc(r.time||'시간 미정')}</time><span>${esc(r.kind)}${r.done?' 완료':''}</span>${r.manager?`<span>담당자 ${esc(r.manager)}</span>`:''}${r.assignees?`<span>참석자 ${esc(r.assignees)}</span>`:''}</small>${active==='clients'&&r.note?`<p>${esc(r.note)}</p>`:''}</div><div class="actions">${!r.done?`<a class="btn" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(r.id)}">미팅 준비</a>`:''}${active==='clients'&&r.done&&r.kind==='내부 준비'&&!state.logs.some(l=>l.eventId===r.id)?button('미팅 기록 추가','meeting-result','',r.id):''}${completionButton(r)}${button('편집','edit-event','',r.id)}</div></div>`;
+const eventRow=r=>`<div class="desk-row event-entry"><div>${active==='clients'?'':profileLink(r.company)}<button class="row-title" data-act="edit-event" data-id="${esc(r.id)}">${esc(r.title)}</button><small class="event-meta"><time>${esc(r.date)} ${esc(r.time||'시간 미정')}</time><span>${esc(r.kind)}${r.done?' 완료':''}</span>${meetingPeople(r)}</small>${active==='clients'&&r.note?`<p>${esc(r.note)}</p>`:''}</div><div class="actions">${!r.done?`<a class="btn" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(r.id)}">미팅 준비</a>`:''}${active==='clients'&&r.done&&r.kind==='내부 준비'&&!state.logs.some(l=>l.eventId===r.id)?button('미팅 기록 추가','meeting-result','',r.id):''}${completionButton(r)}${button('편집','edit-event','',r.id)}</div></div>`;
 // Fictional scenarios are isolated from the listed-company data and rankings.
 const sampleAccounts={
  c1:[[4310,318,238,9,89,104],[4870,402,311,11,83,113],[5430,471,356,12,79,124]],
@@ -399,7 +413,7 @@ function contactCards(idle,due,days){
  ${firmMark(c.id)}<span>${esc(c.name)}</span><i aria-hidden="true" style="--age:${Math.min(100,age/90*100)}%"></i><small>마지막 교류 <b>${age}일 전</b></small></a>`));
  const work=section('해야 할 일',tasks.map(r=>`<div class="task-row">
  <button type="button" data-act="${r.manual?'finish-task':'toggle-done'}"  data-id="${esc(r.id||'')}" data-company="${esc(r.company)}" aria-label="${esc(name(r.company)+' '+r.title)} 완료"></button>
- <a href="#clients/${r.company}/activity${r.manual?'':'/'+encodeURIComponent(r.id)}"><span>${esc(name(r.company))}</span><b>${esc(r.title)}</b><small>${esc([r.manager,r.logId?'후속 조치':r.planned?'영업 계획':'',r.due?taskDue(r.due):r.date&&(-days(r.date)+'일 경과')].filter(Boolean).join(' / '))}</small></a></div>`));
+ <a href="#clients/${r.company}/activity${r.manual?'':'/'+encodeURIComponent(r.id)}"><span>${esc(name(r.company))}</span><b>${esc(r.title)}</b><small>${esc([r.logId?'후속 조치':r.planned?'영업 계획':'',r.due?taskDue(r.due):r.date&&(-days(r.date)+'일 경과')].filter(Boolean).join(' / '))}</small></a></div>`));
  return {work,outreach};
 }
 function matchMarks(matches,focus){
@@ -514,7 +528,7 @@ function relationDialog(act,id,item=null){
  <label class="field">다음 일정<input type="date" required name="date" min="1900-01-01" max="2200-12-31" value="${r.date}"></label>
  <label><input type="checkbox" name="annual" ${r.annual?'checked':''}> 매년 반복</label>
  <label class="field">사전 알림<select name="lead">${[0,1,3,7,14,30,60].map(n=>option(n,n?n+'일 전':'당일',r.lead)).join('')}</select></label>
- <label class="field">담당자<input name="owner" maxlength="50" value="${esc(r.owner)}"></label>
+ <label class="field">알림 담당 영업직원<input name="owner" maxlength="50" value="${esc(r.owner)}"></label>
  <label class="field">메모<textarea name="memo" maxlength="800">${esc(r.memo)}</textarea></label>`}
  <div class="actions">${old&&!record?button('삭제','rel-delete','',id):''}<button class="btn primary">${previous?'수정 저장':record?'연락 완료':'저장'}</button></div></form>`;
  const form=modal.querySelector('form');
@@ -1181,7 +1195,8 @@ const reviewFields={process:'거래 검토 절차',issues:'추가 검토 사항'
 // by the dashboard, account, calendar and meeting sheet.
 let teamFilter='active',teamOwner='';
 function salesperson(id){
- return state.pipeline[id]?.owner??state.desks[id]?.owners?.[0]?.staff??'';
+ return state.pipeline[id]?.owner??state.desks[id]?.owners?.[0]?.staff??
+  state.events.find(e=>e.kitSample&&e.company===id&&e.sampleOwner)?.sampleOwner??'';
 }
 function planRows(){
  const upcoming=eventOrder().filter(e=>!e.done&&e.date>=today&&['미팅','전화','자료 전달'].includes(e.kind));
@@ -1221,7 +1236,7 @@ function teamBoard(){
   ${button('계획','plan','',c.id)}
  </div>`);
  return `<section class="panel team-board"><div class="ins-title"><h2>영업 진행 현황</h2><select id="team-owner" aria-label="영업 담당자">
- ${option('','전체 담당자',teamOwner)}${owners.map(o=>option(o,o,teamOwner)).join('')}${option('-','담당 미지정',teamOwner)}</select></div>
+ ${option('','전체 영업 담당',teamOwner)}${owners.map(o=>option(o,o,teamOwner)).join('')}${option('-','담당 미지정',teamOwner)}</select></div>
  ${demo?`<nav class="en-launch" aria-label="엔터테인먼트 기업 바로가기"><small>시연 기업</small>${['352820','122870'].map(c=>`<a href="#clients/${c}">${firmMark(c)}${name(c)}</a>`).join('')}<a href="#filings/compare/strategy/352820">엔터 4사 비교 ›</a></nav>`:''}
  <div class="team-slices">${buckets.map(([key,label,filter])=>`<button type="button" data-act="team-slice" data-id="${key}" aria-pressed="${key===teamFilter}">${label} <b>${selected.filter(filter).length}</b></button>`).join('')}</div>
  <div class="team-line team-col"><span>기업</span><span>영업 단계</span><span>영업 담당</span><span>다음 행동</span><span>기한</span><span></span></div>
@@ -1250,7 +1265,7 @@ function planEditor(id,context){
  if(!firm(id))return;
  if(!modal.open)lastFocus=document.activeElement;
  const p=state.pipeline[id]||{};
- const owners=[...new Set([...clients.map(c=>salesperson(c.id)),...state.events.map(e=>e.manager)].filter(Boolean))];
+ const owners=[...new Set([...clients.map(c=>salesperson(c.id)),...state.events.flatMap(teammates)].filter(Boolean))];
  const hint=context?.title||'';
  const refs=[...(p.refs||[])];
  const related=tasksFor(id).filter(t=>!t.done&&t.logId);
@@ -1289,7 +1304,7 @@ function planEditor(id,context){
   modal.close();
   if(active!=='filings'&&active!=='signals')render();
   toast('영업 계획을 저장했습니다.');
-  if(e.submitter?.value==='schedule')edit('event',null,null,false,{company:id,manager:salesperson(id),title:title.slice(0,80),date:due.value||today});
+  if(e.submitter?.value==='schedule')edit('event',null,null,false,{company:id,title:title.slice(0,80),date:due.value||today});
  };
  if(!modal.open)modal.showModal();
  modal.scrollTop=0;
@@ -1309,7 +1324,7 @@ function review(c){
  return `<dl class="review-list">${Object.entries(reviewFields).map(([key,label])=>`<dt>${label}</dt><dd>${esc(plan[key]||'—')}</dd>`).join('')}</dl>`;
 }
 function context(c){
- const ctx={c,clients,state,eventOrder,prepTarget,planSummary,completionButton,button,contactHistory,previousMeetingLog,today,esc,save,render,toast,ranked,filingId:directory.find(d=>d.code===c.id)?.id};
+ const ctx={c,clients,state,eventOrder,prepTarget,planSummary,completionButton,button,contactHistory,previousMeetingLog,meetingPeople,today,esc,save,render,toast,ranked,filingId:directory.find(d=>d.code===c.id)?.id};
  const h=state.hedges[c.id]||{};
  const plays=[];
  if(h.margin!=='충분')plays.push(h.margin?'증거금 부담을 먼저 점검하고 자금 한도를 확인하세요.':'증거금으로 쓸 수 있는 자금과 추가 납입 한도를 확인하세요.');
@@ -1498,6 +1513,7 @@ if(!state.celltrionMondayV1){
 window.visitExamples(state,today,dt,weekStart,demo,suggestions);
 window.refreshMeetingExamples(state,demo,today,dt,weekStart);
 window.seedHybeTeam(state,dt,weekStart,demo);
+window.assignVisitTeam(state,demo,contactLabel);
 knownAlerts=alertSnapshot(state.relations);
 window.addEventListener('storage',e=>{
  if(e.key!==storage||!e.newValue||modal.open)return;
@@ -1643,9 +1659,13 @@ function clientsPage(){
  const recordBody=r=>r.discussion==null?`<p>${esc(r.note)}</p>`:
   [['미팅 내용',r.discussion],['고객 요청',r.request],['후속 조치',r.followUp]].filter(([,v])=>v)
    .map(([label,v])=>`<div class="log-detail"><strong>${label}</strong><p>${esc(v)}</p></div>`).join('');
+ const recordContact=r=>{
+  const person=r.owner||(r.event&&meetingContact(r.event));
+  return person?(r.event?'기업 담당자　':'')+esc(person):'';
+ };
  const record=r=>`<div class="desk-row history-entry"><div>
-  <small>${esc(r.date)} ${esc(r.event?.time)}　${esc(r.kind)}　${esc(r.owner)} ${r.event?.manager?'담당자 '+esc(r.event.manager):''}</small>
-  ${r.event?`<h3>${esc(r.event.title)}</h3>${r.event.assignees?`<small>참석자 ${esc(r.event.assignees)}</small>`:''}`:''}
+  <small>${esc(r.date)} ${esc(r.event?.time)}　${esc(r.kind)}　${recordContact(r)}</small>
+  ${r.event?`<h3>${esc(r.event.title)}</h3>${r.event.assignees?`<small>외환영업팀 참석자　${esc(r.event.assignees)}</small>`:''}`:''}
   ${r.relation?`<h3>${esc(r.title)}</h3>`:''}
   ${r.automatic||r.relation&&r.note===r.title?'':recordBody(r)}
   ${r.recordedStage!=null?`<small>미팅 후 단계　${stages[r.recordedStage]}</small>`:''}
@@ -1994,7 +2014,7 @@ function previewEvent(id){
   <div class="panel-h"><h2 id="dialog-title"><a class="visit-profile" data-act="close" href="#clients/${esc(r.company)}" aria-label="${esc(name(r.company))} 기업 정보">${mark}<span>${esc(name(r.company))}</span><span aria-hidden="true">›</span></a></h2>${button('닫기','close')}</div>
   <p class="hint">${esc(r.date)}  ${esc(r.time||'시간 미정')}  ${esc(r.kind)}${r.done?'  '+completionLabel(r):''}</p>
   <h3>${esc(r.title)}</h3>
-  <div class="attendees">${r.manager?`<span>담당자 ${esc(r.manager)}</span>`:''}${r.assignees?`<span>참석자　${esc(r.assignees)}</span>`:''}${button(r.assignees?'일정 편집':'참석자 추가','edit-event','',r.id)}</div>
+  <div class="attendees"><div>${meetingPeople(r)}</div>${button(r.assignees?'일정 편집':'참석자 추가','edit-event','',r.id)}</div>
   ${r.note?`<p>${esc(r.note)}</p>`:''}
   ${previousMeeting(r)}
   ${eventMap(r)}
@@ -2082,17 +2102,18 @@ function edit(type,id,event=null,finishing=false,seed={}){
  const input=(name,type,v,more='')=>`<input name="${name}" type="${type}" value="${esc(v)}" ${more}>`;
  const area=(n,v,more='')=>`<textarea name="${n}" rows="3" maxlength="1000" ${more}>${esc(v)}</textarea>`;
  if(event)Object.assign(x,{company:event.company,date:original?.date||event.completedOn||(event.date>today?today:event.date),kind:event.kind==='전화'?'전화':'미팅'});
+ if(isEvent&&!original)x.assignees??=salesperson(x.company);
  const journal=!isEvent&&x.kind==='미팅';
  if(!modal.open)lastFocus=document.activeElement;
  modal.innerHTML=`<form method="dialog"><div class="panel-h"><h2 id="dialog-title">${finishing?'방문 완료':event?'미팅 결과':isEvent?'일정':x.kind==='내부 메모'?'기업 메모':'접촉 기록'} ${finishing?'':original?'편집':'등록'}</h2>${button('닫기','close')}</div><div class="form-grid">
- ${journal&&event?`<div class="full journal-title"><b>${esc(event.title)}</b><span>${esc(event.assignees||'')}</span></div>`:''}
+ ${journal&&event?`<div class="full journal-title"><b>${esc(event.title)}</b>${event.assignees?`<span>외환영업팀 참석자　${esc(event.assignees)}</span>`:''}</div>`:''}
  ${isEvent?field('방문 장소',input('venue','text',x.venue,'maxlength="150" placeholder="주소 또는 건물명 (선택)"'),true):''}
  ${isEvent?field('일정 제목',input('title','text',x.title,'required maxlength="80"'),true):''}
  ${field('기업명',`<select name="company" required ${event?'disabled':''}>${clients.map(c=>option(c.id,c.name,x.company)).join('')}</select>`)}
  ${field('날짜',input('date','date',x.date,'required min="2000-01-01" max="2100-12-31"'))}
  ${field('구분',`<select name="kind" ${event?'disabled':''}>${(isEvent?kinds:logKinds).map(k=>option(k,k,x.kind)).join('')}</select>`)}
- ${isEvent?field('시간',input('time','time',x.time)):field('담당자 / 부서 (선택)',input('owner','text',x.owner,'maxlength="50"'))}
- ${isEvent?field('담당자',input('manager','text',x.manager??salesperson(x.company),'maxlength="60"'))+teamField(x):''}
+ ${isEvent?field('시간',input('time','time',x.time)):field('기업 담당자 / 부서 (선택)',input('owner','text',x.owner??(event?meetingContact(event):''),'maxlength="100"'))}
+ ${isEvent?field('기업 담당자',input('manager','text',meetingContact(x),'list="company-contacts" maxlength="100" placeholder="선택 또는 직접 입력" autocomplete="off"')+'<datalist id="company-contacts"></datalist>',true)+teamField(x):''}
  ${isEvent?"":"<div class='full fixing' role='status'></div>"}
  ${!isEvent?`<div class="full journal-fields">
  ${field('미팅 내용',area('discussion',x.discussion??x.note,'placeholder="논의한 내용과 고객 반응"'),true)}
@@ -2110,8 +2131,19 @@ function edit(type,id,event=null,finishing=false,seed={}){
  modal.showModal();
  const form=modal.querySelector('form');
  if(isEvent){
-  const input=form.elements.assignees;
+  const {assignees:input,manager,company}=form.elements;
+  const list=form.querySelector('#company-contacts');
+  const populate=()=>list.replaceChildren(...contactsOf(company.value).map(p=>new Option('',contactLabel(p))));
+  populate();
+  let previous=company.value;
   const sync=()=>form.querySelectorAll('[data-person]').forEach(b=>b.setAttribute('aria-pressed',String(teammates({assignees:input.value}).includes(b.dataset.person))));
+  company.addEventListener('change',()=>{
+   if(input.value===salesperson(previous))input.value=salesperson(company.value);
+   previous=company.value;
+   manager.value='';
+   populate();
+   sync();
+  });
   input.addEventListener('input',sync);
   form.addEventListener('click',e=>{
    const b=e.target.closest('[data-person]');
@@ -2126,7 +2158,7 @@ function edit(type,id,event=null,finishing=false,seed={}){
  }
  function commitMeeting(){
   const i=state.events.findIndex(r=>r.id===event.id);
-  const completed={...event,done:true,completedOn:form.elements.date.value&&form.elements.date.value<=today?form.elements.date.value:today};
+  const completed={...event,manager:meetingContact(event),done:true,completedOn:form.elements.date.value&&form.elements.date.value<=today?form.elements.date.value:today};
   syncEventLinks(state.events[i],completed);
   if(i<0){attachDraft(completed);state.events.push(completed)}else state.events[i]=completed;
   if(active==='calendar'){selected=event.date;month=selected.slice(0,7)}
@@ -2167,7 +2199,11 @@ function edit(type,id,event=null,finishing=false,seed={}){
   }
   if(!isEvent&&event&&data.resultStage&&!data.note)data.note='영업 단계 변경 / '+stages[Number(data.resultStage)];
   if(isEvent?!data.title:!data.note){modal.querySelector('.form-error').textContent=isEvent?'일정 제목을 입력해 주세요.':'기록 내용을 입력해 주세요.';return}
-  if(isEvent){data.done=Boolean(data.done);data.assignees=teammates(data).join(', ')}
+  if(isEvent){
+   data.done=Boolean(data.done);
+   data.assignees=teammates(data).join(', ');
+   data.managerId=contactsOf(data.company).find(p=>contactLabel(p)===data.manager)?.id;
+  }
   else{
    if(form.dataset.saving)return;
    form.dataset.saving='1';
@@ -2181,6 +2217,7 @@ function edit(type,id,event=null,finishing=false,seed={}){
    data.eventId=event.id;
    if(finishing)commitMeeting();
    else{
+    event.manager=meetingContact(event);
     event.done=Boolean(data.complete);
     if(event.done)event.completedOn=data.date>today?today:data.date;
     else delete event.completedOn;
@@ -2205,6 +2242,7 @@ function edit(type,id,event=null,finishing=false,seed={}){
    }
   }
   delete item.resultStage;
+  if(isEvent&&original?.company!==item.company)delete item.sampleOwner;
   if(isEvent&&!item.done)delete item.completedOn;
   if(isEvent&&item.kind==='미팅'&&item.done&&!original?.done)return finishMeeting(item);
   if(isEvent)syncEventLinks(original,item);
@@ -2353,6 +2391,7 @@ document.addEventListener('click',e=>{
   if(!event)return;
   if(act==='meeting-result')return edit('log',state.logs.find(l=>l.eventId===id)?.id,event);
   if(event.kind==='미팅'&&!event.done)return finishMeeting(event);
+  event.manager=meetingContact(event);
   event.done=!event.done;
   if(!event.done)delete event.completedOn;
   else event.completedOn=event.date>today?today:event.date;

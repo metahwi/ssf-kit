@@ -119,3 +119,8 @@
 #main .firm-return{color:inherit;text-decoration:none}
 #main .firm-return:hover{text-decoration:underline;text-underline-offset:4px}
 #main .firm-return span{font-size:.8em;opacity:.55}
+#modal .attendees{justify-content:space-between}
+#modal .attendees>div,.kb-subject .meeting-people{display:flex;flex-direction:column;gap:5px}
+
+.role-label{display:inline-block;margin-right:10px;color:var(--muted);font-size:.93em}
+#modal .attendees .role-label,.kb-subject .role-label{min-width:7.5em}

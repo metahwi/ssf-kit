@@ -78,7 +78,7 @@
    const subject=selected?`${select||`<a href="${base}/activity/${encodeURIComponent(selected.id)}">${esc(selected.date)} ${esc(selected.time)} / ${esc(selected.kind)} / ${esc(selected.title)}${selected.done?' (완료)':''}</a>`}
     ${selected.note?`<p>${esc(selected.note)}</p>`:''}`:`${select}<button class="btn" data-act="new-event" type="button">일정 등록</button>`;
    const agenda=`<div class="kb-subject"><div>${subject}
-    ${selected?.manager?`<small>담당자 ${esc(selected.manager)}</small>`:''}</div>
+    ${selected?`<small class="meeting-people">${ctx.meetingPeople(selected)}</small>`:''}</div>
     ${selected?`<div class="actions">${ctx.button('편집','edit-event','',selected.id)}${ctx.completionButton(selected)}</div>`:''}</div>`;
    const latest=window.KitEnt.fact(c.id);
    const written=selected?.done&&logs.find(l=>l.eventId===selected.id&&l.kind==='미팅'&&!l.automatic);

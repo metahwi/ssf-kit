@@ -295,3 +295,60 @@ window.refreshMeetingExamples=(s,demo,today,dt,monday)=>{
  }
  s.meetingNotesV1=true;
 };
+
+// Older examples stored the salesperson in the calendar's customer field.
+// Apply this after the date migrations, which identify untouched appointments
+// by the original manager and the absence of an attendance list.
+window.assignVisitTeam=(s,demo,contactLabel)=>{
+ if(s.visitTeamV1)return;
+ const jae='이재휘',jong='유종선';
+ // Salesperson, old sample name, and a contact in the company's own directory.
+ const accounts={
+  '068270':[jae,'윤지수','조하늘','해외재무팀 차장'],
+  '352820':[jae,'윤지수','김도윤','자금팀장'],
+  '122870':[jae,'서지훈','한서진','자금팀 차장'],
+  '041510':[jae,'오현우','한유진','재무팀장'],
+  '010120':[jong,'윤지수','김도현','해외사업팀 부장'],
+  '009150':[jae,'서지훈','이서진','자금팀 차장'],
+  '004370':[jong,'서지훈','박민서','원료구매팀 과장'],
+  '011070':[jong,'서지훈','','재무팀'],
+  '003230':[jae,'윤지수'],
+  '051910':[jae,'오현우'],
+  '035900':[jae,'윤지수']
+ };
+ const oldName=(id,n)=>accounts[id]&&(n===accounts[id][1]||id==='068270'&&n==='오현우');
+ const samples=new Set();
+ for(const e of s.events){
+  if(!demo&&!e.kitSample||e.demo||!accounts[e.company])continue;
+  if(!/^(?:past[0-5]|next[0-2]|celltrion-monday|visit-(?:noodle|ls|electronic)|(?:walk|profile2|ent)-\d{6}-(?:meeting[0-2]|call|next|plan[01]|past|follow))$/.test(e.id))continue;
+  const [staff,,person,position]=accounts[e.company];
+  samples.add(e.company);
+  // The personal dashboard stores examples separately. Keep its default
+  // salesperson on the example, without creating a personal sales plan.
+  if(!demo)e.sampleOwner=staff;
+  if(e.assignees==null||e.id==='celltrion-monday'&&e.assignees==='윤지수')
+   e.assignees=e.id==='next1'&&e.company==='352820'?[jae,jong].join(', '):staff;
+  if(!oldName(e.company,e.manager))continue;
+  const contacts=s.desks[e.company]?.people||[];
+  const target=e.id==='past1'?'정해원':e.id==='ent-122870-past'?'이현수':person;
+  const contact=contacts.find(p=>p.person===target);
+  if(contact){
+   e.managerId=contact.id;
+   e.manager=contactLabel(contact);
+  }else e.manager=contacts.length?'':[person,position].filter(Boolean).join(' ');
+ }
+ for(const [id,[staff]] of Object.entries(accounts)){
+  const plan=s.pipeline[id],first=s.desks[id]?.owners?.[0];
+  if(!demo&&!samples.has(id))continue;
+  const sampleReview=first?.grade==='A'&&s.desks[id]?.owners?.[1]?.staff==='박준호'&&
+   s.desks[id].people?.some(p=>p.id?.startsWith('walk-'+id+'-'));
+  if(first&&oldName(id,first.staff)&&(demo||first.kitSample||sampleReview))first.staff=staff;
+  if((demo||plan?.kitSample)&&oldName(id,plan?.owner)&&!plan.history?.some(h=>h.owner!==plan.owner))plan.owner=staff;
+ }
+ for(const r of s.relations){
+  if(!demo&&!r.kitSample||r.edited||r.closed||r.history?.length||!oldName(r.company,r.owner))continue;
+  if(/^(?:(?:sample-)?rel[0-2]|(?:ent|walk)-\d{6}-(?:check|forum|event|later))$/.test(r.id))
+   r.owner=accounts[r.company][0];
+ }
+ s.visitTeamV1=true;
+};
