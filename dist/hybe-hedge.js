@@ -262,15 +262,11 @@ window.KitHybeHedge=(()=>{
  function chart(s,data){
   // Incomplete input must never leave an old scenario on screen.
   const points=data?.cumulative??accumulate(reported().map(r=>({...r,actual:r.total})));
-  const last=points.at(-1);
+  const notice=!data?'공시 손익만 표시 중':data.rows.some(r=>r.trail.some(l=>l.lots))?'':'추가 선물 거래가 없어 두 선이 일치합니다.';
   return `<figure class="hh-graph">
-   ${metrics(s,last)}
+   ${metrics(s,points.at(-1))}
    ${lineChart(points)}
-   <div class="hh-explain">${!data?'공시 손익만 표시 중':!data.rows.some(r=>r.trail.some(l=>l.lots))?
-    '추가 선물 거래가 없어 두 선이 일치합니다.':
-    `<span>2023~2025년 <b>${effect(points.at(-2))}</b></span>
-     <span>2026년 1~9월 <b>${effect(data.rows.at(-1))}</b></span>`}
-   </div>
+   ${notice?`<p class="hh-note" role="status">${notice}</p>`:''}
   </figure>`;
  }
  function periodTable(s,rows){

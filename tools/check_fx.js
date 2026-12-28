@@ -140,8 +140,8 @@ console.log('Inline strategy comparisons / 25 accounts / 3 modes passed');
  assert.match(graph,/공시 누적 손익 \(추가 헤지 없음\)/);
  assert.match(graph,/추정 노출액의 50%/);
  assert.match(graph,/누적 손실 감소[\s\S]+89\.35[\s\S]+45\.0%/);
- assert.match(graph,/2023~2025년[\s\S]+이익 200\.24억 원 감소/);
- assert.match(graph,/2026년 1~9월[\s\S]+손실 289\.59억 원 감소/);
+ assert.doesNotMatch(graph,/hh-explain|이익 200\.24억 원 감소|손실 289\.59억 원 감소/);
+ assert.match(h.render(),/hh-periods[\s\S]*2026년 1~9월[\s\S]*289\.59/);
  assert.match(h.render(),/이익 전환/);
  assert.deepEqual([...graph.matchAll(/<b>([+−][\d.]+)<\/b>/g)].map(m=>m[1]),[
   '+110.21','+152.42','+486.21','+266.85','+471.28','+271.04','−198.57','−109.22'
@@ -150,7 +150,7 @@ console.log('Inline strategy comparisons / 25 accounts / 3 modes passed');
  assert.equal(h.calculate(sales).cumulative[2].after,41720004300);
  assert.equal(h.calculate(sales).cumulative[3].after,-23390722300);
  assert.match(chart(sales),/누적 손실 증가/);
- assert.match(chart({...initial,ratio:0}),/변화 없음/);
+ assert.match(chart({...initial,ratio:0}),/변화 없음[\s\S]*두 선이 일치합니다/);
  // The time axis uses elapsed months. Both lines share the same origin and scale.
  for(const s of [initial,sales,{...initial,ratio:0},{...initial,ratio:100},h.parse('futures-buy-752-65-1240')]){
   const plot=chart(s),{rows,cumulative}=h.calculate(s);

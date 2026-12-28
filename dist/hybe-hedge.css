@@ -48,9 +48,6 @@
 .hh-stop:has(+.hh-hit:is(:hover,:focus-visible))::before{content:"";position:absolute;inset:0 auto 0 0;border-left:1px dashed var(--hh-median)}
 .hh-stop:has(+.hh-hit:is(:hover,:focus-visible)) .hh-date{color:var(--hh-blue);font-weight:700}
 .hh [data-ds-tip]:focus-visible{outline:2px solid var(--hh-blue);outline-offset:1px}
-.hh-explain{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 24px;padding:10px 14px;background:var(--hh-wash);color:var(--muted);font-size:.91rem}
-.hh-explain span+span{border-left:1px solid var(--hh-median);padding-left:24px}
-.hh-explain b{font-weight:650;color:var(--ink);margin-left:.4em}
 #main .hh-periods tbody td{font-size:.97rem}
 #main .hh-periods tbody td:nth-child(4){font-weight:660}
 .hh-periods tbody tr:is(:hover,:focus-within){background:var(--hh-wash)}
@@ -69,9 +66,6 @@
  .hh-summary .hh-effect{grid-column:1/-1;border:0;padding:8px 0 0;border-top:1px solid var(--line);display:flex;align-items:baseline;gap:0 .6em;flex-wrap:wrap}
  .hh-summary .hh-effect em,.hh-summary .hh-effect strong{margin:0}
  .hh-plot{margin-inline:4.4rem 3.4rem}
- .hh-explain{display:grid;gap:3px}
- .hh-explain span{display:flex;justify-content:space-between;flex-wrap:wrap}
- .hh-explain span+span{padding:0;border:0}
 }
 @container (max-width:720px){
  .hh-plot .hh-grid>span{font-size:.72rem}
@@ -88,7 +82,6 @@
  .hh-trend .hh-plot .hh-grid.hh-zero span{right:calc(100% + 8px)}
  .hh-date{font-size:clamp(.6rem,3.1cqw,.8rem);top:calc(100% + 17px)}
  .hh-hit{bottom:-32px}
- .hh-explain{font-size:.82rem;padding:8px}
  .hh-trend .hh-units{font-size:.76rem;margin:0}
  #main .hh h2 .hh-units{font-size:.81rem;margin-left:4px}
 }
