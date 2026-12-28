@@ -760,8 +760,13 @@ let market='',filingFilter='',reportUnitCode='USD',reportMove=5,impactMode='';
 function filingFilters(sectors,{includeMarket=true,includeCondition=false}={}){
  const select=(id,label,choices,current)=>`<label><select id="${id}" aria-label="${label}">${choices.map(([k,v])=>option(k,v,current)).join('')}</select></label>`;
  const conditions=[['','전체 공시'],['partner','파생상품 상대방 확인'],['cfo','CFO 명시'],['flip','전년 대비 영향 방향 전환'],['USD','USD 3개년'],['EUR','EUR 3개년'],['JPY','JPY 3개년']];
+ const input=`<label class="filing-search">${icon('search')}<input id="company-search" type="search" ${includeCondition?'maxlength="60" aria-controls="filing-choices"':''} placeholder="기업, 업종, 은행, 임원, 상품 검색" aria-label="기업 검색" value="${esc(search)}"></label>`;
  return `<div class="filing-filters" role="search" aria-label="공시 검색">
-  <label class="filing-search">${icon('search')}<input id="company-search" type="search" ${includeCondition?'maxlength="60"':''} placeholder="기업, 업종, 은행, 임원, 상품 검색" aria-label="기업 검색" value="${esc(search)}"></label>
+  ${includeCondition?`<div class="filing-finder">
+   ${input}
+   <button type="button" id="filing-browse" aria-expanded="false" aria-controls="filing-choices">기업 목록 <span>${visible().length}</span></button>
+   <div id="filing-choices" class="public-list" role="group" aria-label="업종별 기업" hidden></div>
+  </div>`:input}
   <div class="filing-conditions">
    ${includeMarket?select('market','상장 시장',[['','전체 시장'],['코스피','코스피'],['코스닥','코스닥']],market):''}
    ${select('sector','업종 필터',[['','전체 업종'],...sectors.map(s=>[s,s])],sector)}
@@ -1064,38 +1069,71 @@ function publicRow(c){
  <button type="button" class="row row-click disc-company ${c.id===company?'active':''}" aria-pressed="${c.id===company}" data-act="company" data-id="${c.id}"><span><b>${c.name}</b><small>${c.profile}</small></span></button>
  <button class="star-firm" data-act="favorite" data-id="${c.id}" aria-label="${c.name} 관심 기업" aria-pressed="${saved}" title="관심 기업 ${saved?'해제':'등록'}">${saved?'★':'☆'}</button></div>`;
 }
-function filingBody(){
- if(comparison)return peerView();
+function filingBody(all){
  if(filingMode==='favorites'&&!favorites.size&&isV3())return panel('관심 기업 추가',`<div class="quick-watch">${directory.filter(c=>c.code).slice(0,6).map(publicRow).join('')}</div><a class="company-link" href="#filings">전체 기업에서 선택</a>`);
  if(filingMode==='favorites'&&!favorites.size)return panel('관심 기업 공시','<a class="company-link" href="#filings">기업 공시에서 별표로 관심 기업을 추가하세요.</a>');
- const all=visible();
  if(!all.length)return empty('조건에 맞는 기업이 없습니다. 검색어 또는 공시 조건을 변경해 주세요.');
  const chosen=all.find(c=>c.id===company)||all[0];
  company=chosen.id;
- const groups=[...new Set(all.map(c=>c.sector))];
- const list=groups.map(g=>{
-  const rows=all.filter(c=>c.sector===g);
-  return `<div class="group-title"><strong>${industryMark(g)}${g}</strong><small>${rows.length}개</small></div>${rows.map(publicRow).join('')}`;
- }).join('');
  const favoritesView=isV3()&&filingMode==='favorites'?`<div class="watch">${all.map(c=>`<button data-act="company" data-id="${c.id}" aria-pressed="${c.id===chosen.id}"><b>${c.name}</b>매출 ${fmtPeer(c[2025].매출액)}억 원<br>영업이익률 ${fmtPeer(c[2025].영업이익률)}%${spark(c,'매출액')}</button>`).join('')}</div>`:'';
- return `${favoritesView}<div class="grid disc-layout">${panel(filingMode==='favorites'?'관심 기업':'업종별 기업','<div class="public-list">'+list+'</div>')}<div class="filing-main">${publicDetail(chosen)}</div></div>`;
+ return `${favoritesView}<div class="filing-main">${publicDetail(chosen)}</div>`;
 }
 function filings(){
  if(comparison)return '<div class="page-head"><h1>업종별 기업 비교</h1></div>'+peerTools()+'<div id="demo-filings">'+peerView()+'</div>';
- const demo=`<div class="peer-tools">${filingFilters(industries,{includeCondition:true})}</div><div id="demo-filings">${filingBody()}</div>`;
- return `<div class="page-head"><h1>${filingTabs[filingMode]}</h1></div><div id="filing-body">${demo}</div>`;
+ return `<div id="filing-body">
+  <div class="page-head"><h1>${filingTabs[filingMode]}</h1>${filingFilters(industries,{includeCondition:true})}</div>
+  <div id="demo-filings">${filingBody(visible())}</div></div>`;
 }
-// A direct link can open a company well below the first industry in the list.
-function revealFilingCompany(){
- const list=$('#demo-filings .public-list');
- const current=list?.querySelector('.disc-company.active');
- if(!current)return;
- const bounds=list.getBoundingClientRect(),row=current.getBoundingClientRect();
- if(row.bottom<=bounds.bottom)return;
- let group=current.parentElement;
- while(group.previousElementSibling&&!group.classList.contains('group-title'))group=group.previousElementSibling;
- list.scrollTop+=Math.max(group.getBoundingClientRect().top,row.bottom-bounds.height)-bounds.top;
+// Keep the directory out of the report's layout, even on long disclosures.
+function filingChoices(open,all){
+ const list=$('#filing-choices');
+ const browse=$('#filing-browse');
+ browse.setAttribute('aria-expanded',String(open));
+ list.hidden=!open;
+ if(!open)return;
+ all??=visible();
+ list.innerHTML=[...new Set(all.map(c=>c.sector))].map(g=>{
+  const rows=all.filter(c=>c.sector===g);
+  return `<div class="group-title"><strong>${industryMark(g)}${g}</strong><small>${rows.length}개</small></div>${rows.map(publicRow).join('')}`;
+ }).join('')||empty(filingMode==='favorites'&&!favorites.size?'등록된 관심 기업이 없습니다.':'조건에 맞는 기업이 없습니다.');
+ const current=list.querySelector('.disc-company.active');
+ let group=current?.parentElement;
+ while(group&&!group.matches('.group-title'))group=group.previousElementSibling;
+ list.scrollTop=group?Math.max(group.offsetTop,current.offsetTop+current.offsetHeight-list.clientHeight):0;
 }
+function refreshFilings(showMatches){
+ if(comparison){$('#demo-filings').innerHTML=peerView();return}
+ const all=visible();
+ $('#demo-filings').innerHTML=filingBody(all);
+ $('#filing-browse span').textContent=all.length;
+ filingChoices(showMatches&&all.length>0,all);
+ if(all.length)history.replaceState(null,'','#filings/'+filingMode+'/'+company+'/'+reportUnitCode+'/'+reportMove);
+ else if(filingMode==='favorites'&&!favorites.size)history.replaceState(null,'','#filings/favorites');
+}
+function dismissDirectory(e){
+ if(!e.target.closest('.filing-finder')&&$('#filing-choices:not([hidden])'))filingChoices(false);
+}
+document.addEventListener('pointerdown',dismissDirectory);
+document.addEventListener('focusin',dismissDirectory);
+document.addEventListener('keydown',e=>{
+ if(e.isComposing||!e.target.closest('#filing-body .filing-filters'))return;
+ const list=$('#filing-choices');
+ if(e.key==='Escape'&&!list.hidden){
+  e.preventDefault();
+  filingChoices(false);
+  if(list.contains(e.target))$('#filing-browse').focus({preventScroll:true});
+ }else if(!e.target.closest('.filing-finder'))return;
+ else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  e.preventDefault();
+  if(list.hidden)filingChoices(true);
+  const items=[...list.querySelectorAll('.disc-company')];
+  const i=items.indexOf(e.target);
+  const next=i<0?list.querySelector('.active')||items[0]:items[i+(e.key==='ArrowDown'?1:-1)];
+  (next||e.target).focus();
+ }else if(e.key==='Enter'&&e.target.id==='company-search'&&!list.hidden){
+  (list.querySelector('.disc-company.active')||list.querySelector('.disc-company'))?.click();
+ }
+});
 state.hedges??={};
 state.calcs??={};
 state.briefs??={};
@@ -1762,7 +1800,6 @@ function render(){
  const switcher=navigation();
  $('#top-date').textContent=fmt(today);
  const view={dashboard,calendar,filings,clients:clientsPage,signals,adaptive,simulator};$('#main').innerHTML=(warning?'<p role="status" class="hint">브라우저 저장이 차단되어 변경 내용은 새로고침 시 사라질 수 있습니다.</p>':'')+switcher+view[active]();
- if(active==='filings')revealFilingCompany();
  if($('#rates')){
   labCompany=active==='adaptive'?location.hash.split('/')[1]||'':'';
   if(!firm(labCompany))labCompany='';
@@ -2145,6 +2182,8 @@ modal.addEventListener('click',e=>{
 modal.addEventListener('close',()=>{if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});else $('#main').focus({preventScroll:true})});
 document.addEventListener('click',e=>{
  if($('#client-results')&&!e.target.matches('#client-search input'))$('#client-results').hidden=true;
+ if(e.target.closest('#filing-browse'))filingChoices($('#filing-choices').hidden);
+ if(e.target.matches('.filing-finder #company-search'))filingChoices(true);
  const b=e.target.closest('[data-act]');if(!b)return;const {act,id}=b.dataset;
  if(act==='jump'){
   const title=document.getElementById(b.getAttribute('aria-controls'));
@@ -2312,21 +2351,21 @@ document.addEventListener('click',e=>{
   if(favorites.has(id))favorites.delete(id);else favorites.add(id);
   try{localStorage.setItem(favoritesKey,JSON.stringify([...favorites]))}catch{toast('현재 화면에만 적용됩니다.')}
   if(filingMode==='favorites'){
-   $('#demo-filings').innerHTML=filingBody();
-   history.replaceState(null,'',favorites.size?'#filings/favorites/'+company:'#filings/favorites');
-  }else b.closest('.public-row').outerHTML=publicRow(directory.find(c=>c.id===id));
-  $(`[data-act=favorite][data-id="${id}"]`)?.focus({preventScroll:true});
+   refreshFilings(!!b.closest('#filing-choices'));
+   ($('#filing-choices:not([hidden]) .disc-company.active')||$('#filing-browse')).focus({preventScroll:true});
+  }else{
+   b.closest('.public-row').outerHTML=publicRow(directory.find(c=>c.id===id));
+   $(`[data-act=favorite][data-id="${id}"]`)?.focus({preventScroll:true});
+  }
  }
  if(act==='company'){
   if(filingMode==='favorites'&&b.closest('.watch'))return companyPeek(id,b);
+  if(b.closest('.quick-watch')){location.hash='#filings/overview/'+id;return}
   if(id==='352820'&&company!==id&&!filingFilter){reportUnitCode='USD';reportMove=-10}
   company=id;
-  const top=$('.public-list').scrollTop;
-  history.replaceState(null,'','#filings/'+filingMode+'/'+company+'/'+reportUnitCode+'/'+reportMove);
-  $('#demo-filings').innerHTML=filingBody();
-  $('.public-list').scrollTop=top;
-  $(`[data-act=company][data-id="${id}"]`)?.focus({preventScroll:true});
-  if(matchMedia('(max-width:960px)').matches||$('.filing-main').getBoundingClientRect().top<0)$('.filing-main').scrollIntoView({block:'start'});
+  refreshFilings(false);
+  $('#filing-browse').focus({preventScroll:true});
+  if($('.filing-main').getBoundingClientRect().top<0)$('.filing-main').scrollIntoView({block:'start'});
  }
  if(act==='sem-ccy'){
   semCcy=id;
@@ -2358,7 +2397,7 @@ document.addEventListener('input',e=>{
   box.hidden=!q;
   box.innerHTML=found.map(c=>`<a href="#clients/${c.id}${Object.hasOwn(profileTabs,section)?'/'+section:''}">${esc(c.name)}</a>`).join('')||'<p>검색 결과 없음</p>';
  }
- if(e.target.id==='company-search'){search=e.target.value;$('#demo-filings').innerHTML=filingBody()}
+ if(e.target.id==='company-search'){search=e.target.value;refreshFilings(!!search.trim())}
 });
 document.addEventListener('change',e=>{
  if(e.target.id==='examples'){state.hideExamples=!e.target.checked;save();$('#signal-body').innerHTML=signalBody()}
@@ -2394,7 +2433,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='ins-filter'){
   filingFilter=e.target.value;
   if(['USD','EUR','JPY'].includes(filingFilter))reportUnitCode=filingFilter;
-  $('#demo-filings').innerHTML=filingBody();
+  refreshFilings(!!filingFilter);
  }
  if(e.target.matches('[data-ins-unit],[data-ins-pct],[data-ins-filter]')){
   const root=e.target.closest('.ins,[data-ins]');
@@ -2411,14 +2450,14 @@ document.addEventListener('change',e=>{
   const focus=target==='pct'&&root.classList.contains('ds-part')?root.querySelector('[aria-pressed=true]'):$('[data-ins-'+target+']');
   focus?.focus({preventScroll:true});
  }
- if(e.target.id==='market'){market=e.target.value;$('#demo-filings').innerHTML=filingBody()}
+ if(e.target.id==='market'){market=e.target.value;refreshFilings(!!market)}
  if(e.target.id==='sector'){
   sector=e.target.value;
   if(comparison&&peerMode==='strategy'){
    const focus=window.KIT_ANNUAL.find(c=>c.sector===sector);
    history.replaceState(null,'',focus?fieldwork.sectorLink(focus.code):'#filings/compare/strategy');
   }
-  $('#demo-filings').innerHTML=filingBody();
+  refreshFilings(!!sector);
  }
 });
 document.addEventListener('input',e=>{

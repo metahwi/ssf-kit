@@ -66,18 +66,55 @@
 }
 .public-row{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center}
 .public-row+.public-row{border-top:1px solid var(--line)}
-#demo-filings .public-list .group-title{border-radius:0;padding:7px 6px}
-#demo-filings .public-list .industry-mark{background:none}
-#demo-filings .public-row .disc-company{display:flex;align-items:center;gap:10px;text-align:left;overflow-wrap:anywhere;border:0;border-radius:0;padding:10px}
-#main #demo-filings .disc-company.active{background:transparent!important;box-shadow:inset 3px 0 var(--action-accent)}
-#main #demo-filings .disc-company:is(.active,:hover) b{color:var(--action-accent)!important}
+#filing-body .public-list .group-title{border-radius:0;padding:4px 12px;margin:0;background:var(--wash)}
+#filing-body .public-list .industry-mark{background:none}
+#filing-body .public-row .disc-company{display:flex;align-items:center;gap:10px;text-align:left;overflow-wrap:anywhere;border:0;border-radius:0;padding:10px}
+#main #filing-body .disc-company.active{background:transparent!important;box-shadow:inset 3px 0 var(--action-accent)}
+#main #filing-body .disc-company:is(.active,:hover) b{color:var(--action-accent)!important}
 .public-row .disc-company small{display:block}
 .star-firm{font:24px/1 sans-serif;background:transparent;color:#64748b;border:0;cursor:pointer;min-height:44px;border-radius:0}
 .star-firm:hover{color:var(--action-accent)}
 .star-firm[aria-pressed=true]{color:#af7100}
-.public-list{max-height:68vh;overflow:auto}
+#filing-body>.page-head{display:flex;align-items:center;flex-flow:row wrap;gap:10px 36px;margin:0;padding-block:20px;z-index:5}
+#filing-body h1{margin:0}
+#filing-body .filing-filters{flex:1 1 44rem;gap:8px 18px;position:relative}
+.filing-finder{
+ display:flex;align-items:center;min-width:0;flex:1 1 23rem;max-width:31rem;
+ gap:10px;border-bottom:1px solid var(--muted)
+}
+.filing-finder:focus-within{border-color:var(--action-accent);box-shadow:0 1px var(--action-accent)}
+.filing-finder .filing-search{border:0;box-shadow:none}
+.filing-finder .ico{flex:none}
+#filing-browse{
+ display:flex;align-items:center;gap:6px;flex:none;min-height:42px;padding:0 5px 0 0;
+ font:inherit;font-weight:600;font-size:.9rem;background:none;border:0;color:var(--action-text);cursor:pointer
+}
+#filing-browse span{color:var(--action-accent);font-variant-numeric:tabular-nums}
+#filing-browse::after{content:"";width:.43em;height:.43em;transform:rotate(45deg);border:solid currentColor;border-width:0 1.5px 1.5px 0;margin:-3px 0 0 3px}
+#filing-browse[aria-expanded=true]::after{transform:rotate(225deg);margin-top:3px}
+#filing-browse:is(:hover,[aria-expanded=true]){color:var(--action-accent)}
+#filing-choices{
+ position:absolute;inset:calc(100% + 5px) 0 auto;max-width:31rem;max-height:min(54dvh,470px);
+ overflow:auto;overscroll-behavior:contain;background:var(--surface,#fff);color:var(--ink);
+ border:1px solid var(--line);border-radius:4px;box-shadow:0 8px 24px #1527451c
+}
+#filing-choices .disc-company{padding:8px 12px;min-height:44px}
+#filing-choices .disc-company span{display:flex;align-items:baseline;justify-content:space-between;gap:2px 8px;flex-wrap:wrap;width:100%}
+#filing-choices .disc-company small{font-size:.83rem;font-weight:450;white-space:nowrap}
+#filing-choices .group-title small{color:var(--muted)}
+#main #filing-choices button:focus-visible{outline-offset:-2px}
+#main #filing-choices .star-firm[aria-pressed=true]{color:#bc800a!important}
+@media(max-width:960px){
+ #filing-body>.page-head{padding-block:12px}
+ .filing-finder{max-width:none}
+}
+@media(max-width:540px){
+ #filing-choices{max-height:42dvh}
+ #filing-browse{font-size:.83rem}
+ #main .filing-finder #company-search{font-size:.9rem}
+}
+@media print{#filing-body .filing-filters{display:none}}
 .filing-main{min-width:0}
-@media(max-width:960px){.public-list{max-height:32vh}}
 .filing-main .evidence{container:report / inline-size}
 @container report (max-width:850px){.filing-main .evidence-grid{grid-template-columns:minmax(0,1fr)}}
 .public-list .group-title strong,.firm-summary header{display:flex;align-items:center;gap:10px}

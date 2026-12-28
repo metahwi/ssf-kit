@@ -124,9 +124,6 @@
  #modal .ds-log td:first-child{word-break:normal}
 }
 
-@media(min-width:961px){
- #main #filing-body .disc-layout{grid-template-columns:clamp(216px,17vw,290px) minmax(0,1fr)}
-}
 @container firm (min-width:735px) and (max-width:1000px){
  .ds-pair text{font-size:21px}
  .ds-pair .axis{font-size:19px}
