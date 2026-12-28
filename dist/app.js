@@ -363,11 +363,12 @@ function matchMarks(matches){
  return `<span class="match-marks" title="${esc(names)}" aria-label="${esc(names)}">${matches.slice(0,2).map(m=>firmMark(m.id)).join('')}${matches.length>2?`<small>+${matches.length-2}</small>`:''}</span>`;
 }
 function weekly(){
+ const workdays=daysOfWeek.slice(0,5);
  const rows=eventOrder();
  const booked=new Set(rows.map(r=>r.date));
- const widths=daysOfWeek.map(d=>booked.has(d)?'minmax(0,1fr)':'minmax(63px,.64fr)').join(' ');
- return panel('이번 주 팀 일정',`<div class="agenda" style="--week-columns:${widths}">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} <span>${+d.slice(-2)}</span></strong>
- ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} ${esc(r.assignees||'')} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.done?'finished':''}">${isV3()?firmMark(r.company):''}<span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time>${teamLabel(r)}</button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
+ const widths=workdays.map(d=>booked.has(d)?'minmax(0,1fr)':'minmax(63px,.64fr)').join(' ');
+ return panel('이번 주 팀 일정',`<div class="agenda" style="--week-columns:${widths}">${workdays.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금'[i]} <span>${+d.slice(-2)}</span></strong>
+ ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} ${esc(r.assignees||'')} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.done?'finished':''}">${isV3()?firmMark(r.company):''}<span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time>${teamLabel(r)}</button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(workdays.at(-1))}</a>`);
 }
 state.relations??=[];
 let reminderDay=date();
@@ -1822,6 +1823,21 @@ function previewCustomerEvent(trigger){
  modal.showModal();
  modal.scrollTop=0;
 }
+function previousMeeting(r){
+ if(r.kind!=='미팅')return '';
+ const log=contactHistory(r.company).find(l=>
+  l.kind==='미팅'&&!l.relation&&!l.automatic&&l.eventId!==r.id&&l.date<=today&&
+  (!l.event||l.event.kind==='미팅')&&
+  (l.date<r.date||(l.date===r.date&&l.event?.time&&r.time&&l.event.time<r.time))
+ );
+ if(!log)return '<p class="hint">지난 미팅 기록이 없습니다.</p>';
+ const text=log.discussion||log.note||log.request||log.followUp;
+ return `<section class="previous-meeting">
+  <header><b>지난 미팅 기록</b><time datetime="${esc(log.date)}">${esc(log.date.replaceAll('-','.'))}</time>
+  <a class="company-link" data-act="close" href="#clients/${esc(r.company)}/activity">이력 보기 ›</a></header>
+  <p>${esc(text)}</p>
+ </section>`;
+}
 function previewEvent(id){
  const r=state.events.find(row=>row.id===id);
  if(!r)return;
@@ -1834,7 +1850,7 @@ function previewEvent(id){
   <h3>${esc(r.title)}</h3>
   <div class="attendees">${r.manager?`<span>담당자 ${esc(r.manager)}</span>`:''}${r.assignees?`<span>참석자　${esc(r.assignees)}</span>`:''}${button(r.assignees?'일정 편집':'참석자 추가','edit-event','',r.id)}</div>
   ${r.note?`<p>${esc(r.note)}</p>`:''}
-  ${r.question?`<p><b>미팅 질문</b><br>${esc(r.question)}</p>`:''}
+  ${previousMeeting(r)}
   ${eventMap(r)}
   ${completionButton(r)}
   <div class="actions meeting-actions"><a class="btn" data-act="close" href="#clients/${esc(r.company)}/meeting/${encodeURIComponent(id)}">미팅 준비</a>${button('미팅 결과 기록','meeting-result','primary',id)}</div>

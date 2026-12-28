@@ -67,7 +67,7 @@
     else if(e.date>='2026-12-28')e.date=workday(e.date,dt);
    }
   }
-  if(s.usdVisits&&(!launch||s.decemberWeek))return;
+  if(s.usdVisits&&(!launch||s.decemberWeek===2))return;
   const seed=window.salesSeed(today,dt);
   seed.ideaStart=s.ideaStart;
   window.seedEntertainment(seed,today,dt,monday);
@@ -91,12 +91,17 @@
    s.usdVisits=true;
   }
   if(!launch)return;
-  s.decemberWeek=true;
-  if(demo){
-   // Historical demo meetings and their journals share a single business date.
-   for(const [id,n] of [['past1',-11],['ent-352820-past',-5]]){
+  const revisiting=!!s.decemberWeek;
+  s.decemberWeek=2;
+  if(!revisiting){
+   // Keep generated history before the holiday and out of the live schedule, even on a late first load.
+   const history={'past1':-11,'ent-352820-past':-5,'past0':-6,'ent-122870-past':-6,
+    'walk-041510-meeting2':-4,'walk-068270-meeting2':-4};
+   for(const [id,n] of Object.entries(history)){
     const event=byId(s.events,id);
-    if(!event?.done||event.assignees!=null||event.title!==byId(seed.events,id).title)continue;
+    if(!event?.done||event.assignees!=null||(!demo&&!event.kitSample))continue;
+    if(id!=='past1'&&id!=='ent-352820-past'&&event.date<day(-3))continue;
+    if(!id.startsWith('walk-')&&event.title!==byId(seed.events,id)?.title)continue;
     const log=s.logs.find(l=>l.eventId===id);
     if(!log||log.loggedAt||log.followTask)continue;
     event.date=event.completedOn=log.date=day(n);
@@ -106,16 +111,22 @@
   const appointments=[
    ['celltrion-monday','068270',0,'10:00','윤지수','유럽 법인 유로화 회수 일정 검토','회수 예정표와 유로 지급일 대조'],
    ['visit-noodle','004370',0,'15:00','서지훈','밀 수입대금과 달러 매입 시점 검토','발주가 확정된 물량의 송금일과 예산 환율 확인'],
-   ['next0','009150',1,'10:30','서지훈','달러 수취액과 헤지 손익 보고','부품 대금으로 다시 쓸 달러와 환전할 금액 구분'],
    ['next1',hybe,1,'14:00','윤지수','달러 환노출과 환헤지 방안 검토','자금팀 미팅 / 달러 환전 예정액 확인 및 헤지 비율별 손익 비교'],
-   ['visit-electronic','011070',2,'10:30','서지훈','북미 납품 잔금과 달러 매도 만기 검토','검수 전후 입금일에 맞춰 만기별 견적 비교'],
    ['ent-122870-next','122870',2,'15:00','서지훈','일본 법인 엔화 상환과 정산금 회수 검토','상환일까지 실제로 쓸 수 있는 엔화 확인'],
    ['next2','041510',3,'10:00','오현우','투어 정산금 부분 청산 검토','공연 정산액 변경에 따른 달러 매도 계약 점검'],
-   ['visit-ls','010120',3,'14:00','윤지수','유럽 납품 잔금과 유로 매도 일정 확인','검수 시점에 따른 유로 입금일 확인']
+   ['visit-ls','010120',3,'14:00','윤지수','유럽 납품 잔금과 유로 매도 일정 확인','검수 시점에 따른 유로 입금일 확인'],
+   ['next0','009150',3,'16:00','서지훈','달러 수취액과 헤지 손익 보고','부품 대금으로 다시 쓸 달러와 환전할 금액 구분'],
+   ['visit-electronic','011070',14,'10:30','서지훈','북미 납품 잔금과 달러 매도 만기 검토','검수 전후 입금일에 맞춰 만기별 견적 비교']
   ];
   for(const [id,company,n,time,manager,title,note] of appointments){
    const date=day(n);
    let event=byId(s.events,id);
+   // Only move untouched appointments from the previous demo. Never recreate deleted ones.
+   if(revisiting){
+    const oldDay={next0:1,'visit-electronic':2}[id];
+    if(oldDay==null||event?.date!==day(oldDay)||event.time!=='10:30'||event.kind!=='미팅'||
+       event.manager!==manager||event.note!==note||event.venue||event.assignees!=null)continue;
+   }
    if(!event){
     if(s.events.some(e=>e.company===company&&e.date===date&&e.kind==='미팅'))continue;
     event={id,company,kind:'미팅',manager,date,time,title,note,kitSample:true,done:false,
@@ -129,6 +140,22 @@
     event.question='확정된 달러 수취액 중 원화로 바꿀 금액과 시점은 언제 정해지나요?\n이미 환율을 정해 둔 금액이나 내부 헤지 기준이 있나요?';
    if(date<today&&(demo||event.kitSample))Object.assign(event,{done:true,completedOn:date});
   }
+  // Older walkthroughs used dates relative to the first visit, sometimes in this same week.
+  const overflow={'walk-041510-call':8,'walk-068270-call':9,'profile2-041510-plan1':10,'profile2-068270-plan1':11};
+  for(const e of s.events){
+   if(e.kitSample&&Object.hasOwn(overflow,e.id)&&!e.done&&e.assignees==null&&e.date>=monday&&e.date<day(7))
+    e.date=day(overflow[e.id]);
+  }
+  // The personal dashboard keeps its example journals in the sample overlay.
+  if(!demo){
+   for(const [id,company,n] of appointments){
+    if(n>4||!byId(s.events,id)?.kitSample||s.logs.some(l=>l.company===company&&l.kind==='미팅'))continue;
+    if(s.events.some(e=>e.company===company&&!e.kitSample))continue;
+    const entry=seed.logs.filter(l=>l.company===company&&l.kind==='미팅').sort((a,b)=>b.date.localeCompare(a.date))[0];
+    if(entry)s.logs.push({...entry,id:'sample-'+entry.id,kitSample:true,eventId:undefined,date:company===hybe?day(-5):entry.date>=day(-3)?day(-6):entry.date});
+   }
+  }
+  if(revisiting)return;
   // Keep follow-up calls, other walkthroughs and sample outings out of the holiday break.
   const defer={
    'profile2-068270-plan0':7,'profile2-041510-plan0':7,'walk-068270-next':8,'walk-041510-next':9,

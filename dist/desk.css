@@ -118,4 +118,10 @@ main:has(kit-wire) .overview-head {min-height:110px;padding-block:18px}
 .event-preview{display:grid;gap:14px;overflow-wrap:anywhere}
 .event-preview p,.event-preview h3{margin:0;white-space:pre-wrap;line-height:1.55}
 .event-preview .actions{margin-top:8px}
+.event-preview .previous-meeting{border-top:1px solid var(--line);padding-top:12px}
+.previous-meeting header{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;margin-bottom:5px}
+.previous-meeting time,.previous-meeting a{font-size:13px}
+.previous-meeting time{color:var(--muted)}
+.previous-meeting a{margin-left:auto}
+.previous-meeting p{word-break:keep-all;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .agenda button{text-align:left;cursor:pointer}
