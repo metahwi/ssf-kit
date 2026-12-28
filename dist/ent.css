@@ -107,3 +107,12 @@
  .en-line img{display:none}
  .en-line select{padding:6px 3px}
 }
+.en-usd{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.en-usd-years{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 8px}
+.en-usd-years a+a{padding-left:16px;border-left:1px solid var(--line)}
+.en-usd-years b{display:block;font-size:clamp(1rem,2.5cqw,1.35rem);letter-spacing:-.03em}
+@container(max-width:470px){
+ .en-usd-years{grid-template-columns:1fr;gap:6px}
+ .en-usd-years a{display:flex;justify-content:space-between}
+ .en-usd-years a+a{padding-left:0;border:0}
+}

@@ -11,8 +11,8 @@ window.KitEnt=(()=>{
    limit:'공시된 지분 관련 풋옵션으로 통화 헤지 여부를 판단할 수 없습니다.',
    sales:'북미 고객계약 매출 1조 5,366.65억 원 / 연결 매출의 41.83%',
    evidence:'Smash Capital Fund II의 잔여 출자약정 14,455,335.40달러는 향후 출자 요청에 따라 납입 예정입니다.',
-   focus:'해외 매출 회수와 현지 비용 지급',question:'공연 대관료를 먼저 지급하고 티켓 대금을 나중에 받는 경우, 통화별로 며칠 동안 자금이 부족한가요?',
-   check:'투어별 지급일과 정산일을 대조한 뒤, 이미 확정된 대금과 변동 정산금을 나눠 만기를 검토합니다.'
+   focus:'달러 환노출과 환전 예정액',question:'달러 수취액 중 달러로 지급할 비용과 기존 헤지분을 제외하면, 언제 얼마를 원화로 바꾸실 예정인가요?',
+   check:'달러 입출금과 기존 헤지 내역을 확인한 뒤, 실제 환전할 금액을 기준으로 헤지 비율별 손익을 비교합니다.'
   },
   '122870':{
    short:'YG',person:[['김수경 이사','CFO / 2026년 8월부터']],
@@ -77,6 +77,14 @@ window.KitEnt=(()=>{
   return `<p>${d.policy} ${d.limit}</p><div class="en-links">${source(code,'r','위험관리')}${code==='035900'?`<a href="https://dart.fss.or.kr/${KIT_DART[code].links.b}" target="_blank" rel="noopener noreferrer">2025년 연결 주석 ↗</a>`:''}${source(code,'b','금융기관 약정')}</div>`;
  }
  function attach(code){return `<button class="btn" type="button" data-act="attach-ent" data-id="${code}">미팅 자료에 추가</button>`}
+ // Annual USD sensitivity is distinct from the quarterly, all-currency P&L above.
+ function usdEvidence(code){
+  if(code!=='352820')return '';
+  const {rows,basis}=window.KIT_FX_BASIS[code];
+  return `<div class="en-usd"><div class="en-head"><b>달러 환율 ${rows[0].shock}% 상승 시 ${basis} 영향</b><a href="#clients/${code}/hedge/USD-down-50">가상 헤지 비교 ›</a></div>
+   <div class="en-usd-years">${rows.map(r=>`<a href="https://dart.fss.or.kr/${r.url}" target="_blank" rel="noopener noreferrer"><small>${r.year}년 말 ↗</small><b>${fmt(r.value)}억 원</b></a>`).join('')}</div>
+   <small>각 결산일 기준 공시 민감도입니다. 월별 달러 수취액과 실제 환헤지 규모는 고객 확인이 필요합니다.</small></div>`;
+ }
  function profile(code,i=1,view='client'){
   const d=fact(code),a=figures(code,i),other=figures(code,(i+2)%4);
   const delta=a.total-other.total;
@@ -98,7 +106,8 @@ window.KitEnt=(()=>{
    ${d.evidence?`<p>${source(code,'r','9월 말 외화 정보')}　${d.evidence}</p>`:''}
    <p>${source(code,'s','1~9월 매출')}　${d.sales}</p>
    <small>약정 은행과 통화 파생상품 상대방은 구분해야 합니다. 매출 지역만으로 결제 통화를 특정할 수 없습니다.</small>
-   <div class="en-ask"><b>상담 질문</b>　${d.question}</div>
+   ${usdEvidence(code)}
+   <div class="en-ask"><b>미팅 질문</b>　${d.question}</div>
    <div class="en-links"><a href="${compareLink(code)}/p${i}">엔터 4사 환헤지 비교 ›</a>
     ${view==='client'?`<a href="#filings/overview/${code}">기업 공시 ›</a>`:`<a href="${profileLink(code)}">기업 관리 ›</a>`}${attach(code)}</div>
   </section>`;

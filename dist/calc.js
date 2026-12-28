@@ -39,6 +39,7 @@
    for(const [name,,min,,,base] of fields[key]){
      v[name]=profile?.[name]??base??(Array.isArray(min)?min[0][0]:null);
    }
+   if(!profile&&ctx.c.id==='352820')v.amount='';
    if(key==='simulator')v.date=new Date(Date.parse(ctx.today)+90*864e5).toISOString().slice(0,10);
    return v;
  }
@@ -47,7 +48,7 @@
    let control;
    if(Array.isArray(min))control=`<select name="${name}">${min.map(([k,text])=>`<option value="${k}" ${v[name]===k?'selected':''}>${text}</option>`).join('')}</select>`;
    else if(name==='date')control=`<input type="date" required min="${ctx.today}" max="2100-12-31" name="date" value="${val}">`;
-   else control=`<input type="${slider?'range':'number'}" required name="${name}" min="${min}" max="${max}" step="${step}" value="${val}">`;
+   else control=`<input type="${slider?'range':'number'}" required name="${name}" min="${min}" max="${max}" step="${step}" value="${val}" ${name==='amount'?'placeholder="금액 입력"':''}>`;
    return `<label>${label}${slider?`<output>${val}%</output>`:''}${control}</label>`;
  }
  function revenue(v){
@@ -138,7 +139,7 @@
    }
    if(v.date<ctx.today)v.date=defaults(ctx,key).date;
    const sim=key==='simulator';
-   const source=usdProfile(ctx)?'USD 프로필 기준':'USD 기본 가정';
+   const source=usdProfile(ctx)?'USD 프로필 기준':'계산 예시 / 고객 거래액 미확인';
    return `<form class="panel calc" data-calc="${key}">
     <div class="panel-h"><h2>${sim?'미국달러선물':'영업 기회 계산기'}</h2>
     ${sim?`<a href="#clients/${ctx.c.id}/strategy">영업 전략</a>`:'<span class="badge">미국달러선물</span>'}</div>
@@ -147,7 +148,7 @@
     <label>은행 선물환율 (원)<input name="bank" type="number" min="1" max="10000" step="0.01" placeholder="제시 환율" value="${ctx.esc(v.bank||'')}"></label>
     ${[['commission','계약당 편도 수수료 (원)',0,100000,1,1550],['exit','청산 수수료',[['0','진입만'],['1','진입과 청산']],null,null,'0'],['rollCount','롤오버 횟수',0,60,1,0],['rollCost','계약당 회당 추가 비용 (원)',0,1e8,1,0]].map(f=>field(f,{[f[0]]:v[f[0]]??f[5]},ctx)).join('')}</div></details>`:''}
     <div class="calc-actions"><small>${saved?'저장한 가정':source}</small><button type="button" class="btn" data-calc-reset>${usdProfile(ctx)?'프로필 불러오기':'기본값 불러오기'}</button>${sim?'<button type="button" class="btn" data-act="attach-sim">미팅 자료에 추가</button>':''}<button class="btn primary" type="submit">가정 저장</button></div>
-    <div class="calc-output">${output(key,v,ctx)}</div>
+    <div class="calc-output">${v.amount===''?'<p role="status">확인한 달러 금액이나 가정할 금액을 입력하세요.</p>':output(key,v,ctx)}</div>
    </form>`;
  }
  function refresh(form){

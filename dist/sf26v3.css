@@ -21,6 +21,7 @@
  & .week-visit time{grid-column:2;margin:0;color:var(--muted);font-size:13px}
  & .agenda .week-visit:hover{box-shadow:0 0 0 1px #658aca}
  & .week-visit.finished:before,& .brief .v3-brief h2:after{display:none}
+ & .agenda .week-visit.finished{text-decoration:none}
  & .week-visit.finished time:before{content:'✓ '}
  & .brief>.panel,& kit-wire{background:#ffffffed;border:1px solid #dce4ec99;border-radius:16px;box-shadow:0 5px 20px #1a345407}
  & .v3-brief h2 span{display:inline-grid;place-items:center;border-radius:20px;background:#faf99f;min-width:26px;height:25px;font:600 15px Outfit;margin-left:8px}
@@ -45,6 +46,9 @@
  & .picks .match-marks{grid-column:auto;display:flex;align-items:center;overflow:visible;padding-left:7px}
  & .match-marks .firm-mark{width:27px;height:27px;margin-left:-7px;border:2px solid white}
  & .match-marks small{margin-left:4px;font-size:13px}
+}
+@media(min-width:761px){
+ :root[data-palette=sf26v3] .agenda{grid-template-columns:var(--week-columns,repeat(7,minmax(0,1fr)))}
 }
 @media(max-width:1150px) and (min-width:761px){
  :root[data-palette=sf26v3] body .shell .workspace #main .agenda>div{padding:0 3px}

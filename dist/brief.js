@@ -8,7 +8,7 @@
   const profile=state.hedges[c.id]||{};
 
   const logs=ctx.contactHistory(c.id).filter(r=>r.date<=today).sort((a,b)=>b.date.localeCompare(a.date));
-  const events=state.events.filter(r=>r.company===c.id).sort((a,b)=>(a.date+(a.time||'24:00')).localeCompare(b.date+(b.time||'24:00')));
+  const events=ctx.eventOrder().filter(r=>r.company===c.id);
   const open=events.filter(r=>!r.done);
   const upcoming=open.filter(r=>r.date>=today);
   const draft=state.briefs[c.id]?.meetings?.draft;
@@ -38,11 +38,11 @@
    (remaining.length?`<div class="remaining-follow"><a href="${base}/activity">남은 후속 조치 ${remaining.length}건 ›</a>
     ${remaining.slice(0,3).map(r=>row(esc(r.followTask.due?r.followTask.due+'까지':'기한 미정'),esc(r.followUp))).join('')}</div>`:'')+
    field('고객에게 전달할 내용','promises',saved.promises,'자료, 회신 내용과 전달 기한')+
-   field('추가로 확인할 내용','issues',saved.issues,'다음 상담에서 확인할 사항')+
+   field('추가로 확인할 내용','issues',saved.issues,'다음 미팅에서 확인할 사항')+
    `<div class="actions"><small role="status" data-note-status>기업별 자동 저장</small><button type="button" class="btn" data-note-save>메모 저장</button></div>`);
   const code=profile.currency||'USD';
   const amount=n=>has(n)?Number(n).toLocaleString('ko-KR')+' '+esc(code):'미확인';
-  const specs=[['월 수취',amount(profile.inflow)],['월 지급',amount(profile.outflow)],
+  const specs=[['주요 통화',esc(profile.currency)||'미확인'],['월 수취',amount(profile.inflow)],['월 지급',amount(profile.outflow)],
    ['헤지 비율',has(profile.ratio)?esc(profile.ratio)+'%':'미확인'],
    ['거래 수단',esc(profile.method)||'미확인']];
   const hedge=card('외화 거래 현황',`<dl>${specs.map(([label,value])=>`<dt>${label}</dt><dd>${value}</dd>`).join('')}</dl>`,'hedge','환헤지 프로필');
@@ -73,7 +73,7 @@
    const latest=window.KitEnt.fact(c.id);
    const suggestion=latest?.question||window.KIT_DART[c.id]?.question;
    const ask=q=>`<p>${esc(q)}</p><button class="btn" type="button" data-use-question="${esc(q)}">질문에 추가</button>`;
-   const checklist=card('이번 상담에서 확인할 내용',
+   const checklist=card('이번 미팅에서 확인할 내용',
     field('','memo',selected?selected.question:prep.memo,'질문을 한 줄씩 입력하세요')+
     (suggestion?`<div class="fw-ask"><strong>공시 기반 질문</strong>${ask(suggestion)}</div>`:'')+
     `<details class="fw-standards"><summary>IFRS 18 도입 관련 질문</summary>
@@ -102,7 +102,7 @@
    </details>`:'';
    const materials=card('준비 자료',resources+overview+
     `<div class="resource-links"><a href="#signals/${c.id}">뉴스와 행사 ›</a>${suggestion?`<a href="${base}/hedge">헤지 비교 ›</a>`:''}</div>`+check('공시와 거래 통화 검토','prep')+check('환율별 손익 비교','prep')+check('지난 상담 요청사항 확인','prep'));
-   const recent=card('지난 상담',last?record(last):'<small>접촉 기록이 없습니다.</small>','activity','이력 보기');
+   const recent=card('지난 영업 일지',last?record(last):'<small>접촉 기록이 없습니다.</small>','activity','이력 보기');
    body=agenda+`<div class="kb-grid">${checklist}${materials}${recent}${commitments}${strategy}${hedge}</div>`;
   }
   return `<article class="kit-brief">${header}${body}</article>`;

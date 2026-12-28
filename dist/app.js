@@ -65,7 +65,8 @@ function contactHistory(id){
  }
  return entries.reverse().concat(reminderHistory(id)).sort((a,b)=>b.date.localeCompare(a.date)||(b.loggedAt||0)-(a.loggedAt||0)||(b.event?.time||'').localeCompare(a.event?.time||''));
 }
-const eventOrder=()=>[...state.events].sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
+// Unbooked example outings remain available in News & Events.
+const eventOrder=()=>state.events.filter(e=>!e.demo||e.assignees!=null).sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'99:99').localeCompare(b.time||'99:99'));
 const firm=id=>clients.find(c=>c.id===id),name=id=>firm(id)?.name||'미지정';
 // Keep examples outside the user's records, including after edits or completion.
 // Legacy ?demo=0 still uses personal storage, with the same sample overlay as the default dashboard.
@@ -310,6 +311,7 @@ function tasksFor(id){
  if(action)follow.push(action);
  return [...follow,...(state.desks[id]?.tasks||[])];
 }
+const byDeadline=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||Number(!!b.logId)-Number(!!a.logId);
 function taskDue(d){
  if(!d)return '';
  if(d===today)return '오늘까지';
@@ -319,11 +321,27 @@ function taskDue(d){
 function openTasks(due){
  const manual=clients.flatMap(c=>tasksFor(c.id)
   .filter(t=>!t.done).map(t=>({...t,company:c.id,manual:true})));
- const follow=manual.filter(t=>t.logId||t.planned).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
- const other=manual.filter(t=>!t.logId&&!t.planned);
+ const follow=manual.filter(t=>t.logId||t.planned).sort(byDeadline);
+ // Surface preparation tasks for this week's next appointments first.
+ const visits=new Map();
+ for(const e of eventOrder()){
+  if(e.kind==='미팅'&&!e.done&&e.date>=today&&e.date<=weekEnd&&!visits.has(e.company))
+   visits.set(e.company,visits.size);
+ }
+ const other=manual.filter(t=>!t.logId&&!t.planned)
+  .sort((a,b)=>(visits.get(a.company)??Infinity)-(visits.get(b.company)??Infinity));
  const urgent=follow.filter(t=>t.due&&t.due<=today);
  const later=follow.filter(t=>!t.due||t.due>today);
- return [...urgent,...due.slice(0,2),...later.slice(0,2),...other.slice(0,2),...due.slice(2),...later.slice(2),...other.slice(2)];
+ const nextDay=later.filter(t=>t.logId&&t.due===dt(today,1));
+ const prep=[];
+ const seen=new Set();
+ for(const t of other){
+  if(!visits.has(t.company)||seen.has(t.company))continue;
+  seen.add(t.company);
+  prep.push(t);
+  if(prep.length===4)break;
+ }
+ return [...urgent,...due.slice(0,2),...nextDay,...prep,...later.filter(t=>!nextDay.includes(t)),...due.slice(2),...other.filter(t=>!prep.includes(t))];
 }
 function contactCards(idle,due,days){
  const tasks=openTasks(due);
@@ -342,7 +360,9 @@ function matchMarks(matches){
 }
 function weekly(){
  const rows=eventOrder();
- return panel('이번 주 팀 일정',`<div class="agenda">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} <span>${+d.slice(-2)}</span></strong>
+ const booked=new Set(rows.map(r=>r.date));
+ const widths=daysOfWeek.map(d=>booked.has(d)?'minmax(0,1fr)':'minmax(63px,.64fr)').join(' ');
+ return panel('이번 주 팀 일정',`<div class="agenda" style="--week-columns:${widths}">${daysOfWeek.map((d,i)=>`<div class="${d===today?'now':''}"><strong>${'월화수목금토일'[i]} <span>${+d.slice(-2)}</span></strong>
  ${rows.filter(r=>r.date===d).map(r=>`<button type="button" aria-label="${esc(name(r.company))} ${esc(r.time)} ${esc(r.assignees||'')} 일정 상세" data-act="preview" data-id="${esc(r.id)}" aria-haspopup="dialog" title="${esc(r.time)} ${esc(r.title)}" class="week-visit ${r.done?'finished':''}">${isV3()?firmMark(r.company):''}<span>${esc(name(r.company))}</span><time>${esc(r.time||'시간 미정')}</time>${teamLabel(r)}</button>`).join('')}</div>`).join('')}</div>`,`<a class="company-link" href="#calendar/${today}">${md(weekStart)} – ${md(weekEnd)}</a>`);
 }
 state.relations??=[];
@@ -1014,7 +1034,7 @@ function planRows(){
  return clients.map(c=>{
   const p=state.pipeline[c.id]||{},stage=Number(p.stage||0),owner=salesperson(c.id);
   const tasks=tasksFor(c.id).filter(t=>!t.done);
-  const task=tasks.filter(t=>t.logId||t.planned).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'))[0];
+  const task=tasks.filter(t=>t.logId||t.planned).sort(byDeadline)[0];
   const event=upcoming.find(e=>e.company===c.id);
   const first=event&&(!task?.due||event.date<task.due)?event:task;
   const next=first?.title||(!p.action?.done&&p.next)||tasks[0]?.title||'다음 행동 정하기';
@@ -1054,11 +1074,13 @@ function teamBoard(){
 }
 function planSummary(id,history=false){
  const p=state.pipeline[id]||{},entries=p.history||[];
+ const task=tasksFor(id).filter(t=>(t.logId||t.planned)&&!t.done).sort(byDeadline)[0]||p.action;
+ const next=task?.title||p.next;
  return `<div class="plan-summary"><div><strong>${esc(stages[p.stage]||'미확인')}</strong><small>${esc(salesperson(id)||'담당 미지정')}</small>
  ${button('영업 계획','plan','',id)}</div>
  ${p.reason?`<p>${esc(p.reason)}</p>`:''}
  ${(p.refs||[]).filter(r=>/^#(filings|signals)\//.test(r.href)).map(r=>`<a class="plan-ref" href="${esc(r.href)}">${r.href.startsWith('#filings')?'공시':'자료'} 확인 / ${esc(r.title)} ›</a>`).join('')}
- ${p.next?`<p><b>${p.action?.done?'완료':'다음 행동'}</b>　${esc(p.next)} ${p.action?.due?`<a href="#calendar/${p.action.due}">${p.action.due} ›</a>`:''}</p>`:''}
+ ${next?`<p><b>${task?.done?'완료':'다음 행동'}</b>　${esc(next)} ${task?.due?`<a href="#calendar/${task.due}">${task.due} ›</a>`:''}</p>`:''}
  ${history&&entries.length?`<details><summary>계획 변경 이력 ${entries.length}건</summary>${entries.map(h=>`<div><small>${esc(h.date)} / ${esc(h.owner||'담당 미지정')} / ${stages[h.stage]}</small><p>${esc(h.next||h.reason||'단계 변경')} ${esc(h.due)} ${h.done?'완료':''}</p>${h.next&&h.reason?`<small>${esc(h.reason)}</small>`:''}</div>`).join('')}</details>`:''}</div>`;
 }
 function updatePlan(id,patch){
@@ -1132,7 +1154,7 @@ function review(c){
  return `<dl class="review-list">${Object.entries(reviewFields).map(([key,label])=>`<dt>${label}</dt><dd>${esc(plan[key]||'—')}</dd>`).join('')}</dl>`;
 }
 function context(c){
- const ctx={c,clients,state,prepTarget,planSummary,completionButton,button,contactHistory,today,esc,save,render,toast,ranked,filingId:directory.find(d=>d.code===c.id)?.id};
+ const ctx={c,clients,state,eventOrder,prepTarget,planSummary,completionButton,button,contactHistory,today,esc,save,render,toast,ranked,filingId:directory.find(d=>d.code===c.id)?.id};
  const h=state.hedges[c.id]||{};
  const plays=[];
  if(h.margin!=='충분')plays.push(h.margin?'증거금 부담을 먼저 점검하고 자금 한도를 확인하세요.':'증거금으로 쓸 수 있는 자금과 추가 납입 한도를 확인하세요.');
@@ -1211,8 +1233,8 @@ function radar(){
 function strategy(ctx){
  const {c,plays,questions}=ctx,p=state.pipeline[c.id]||{},r=opportunity(c);
  return `<div class="desk-stack">${planSummary(c.id,true)}${window.KitStrategyPeers.view(c.id)}<div class="account-columns">
- <section class="panel play" ><div class="panel-h"><h2>상담 전략</h2></div>
- ${isV3()?`<div class="play-read"><p>${esc(plays.join('\n'))}</p>${review(c)}</div><details class="play-edit"><summary>상담 전략 수정</summary>`:''}
+ <section class="panel play" ><div class="panel-h"><h2>영업 전략</h2></div>
+ ${isV3()?`<div class="play-read"><p>${esc(plays.join('\n'))}</p>${review(c)}</div><details class="play-edit"><summary>영업 전략 수정</summary>`:''}
  <label class="field strategy-text">상담 방향<textarea name="strategy" form="pipeline" rows="6" maxlength="3000">${esc(plays.join('\n'))}</textarea></label>
  ${Object.entries(reviewFields).map(([key,label])=>`<label class="field strategy-text">${label}<input name="${key}" form="pipeline" maxlength="240" value="${esc(p[key]||'')}"></label>`).join('')}
  ${button('추천 내용 불러오기','reset-strategy')}
@@ -1299,7 +1321,7 @@ if((demo&&!state.followupsSeeded)||(includeSamples&&!state.dashboardSamples)){
   ['004370','수입 원가 관리 세미나 자료 송부'],
   ['010120','검수 지연 시 유로 선물 만기 연장 비용 비교'],
   ['068270','해외 법인 주간 유로 잔액표 전달'],
-  ['352820','일본 공연 정산일 변경 여부 확인']
+  ['352820','달러 헤지 비율별 손익 비교 준비']
  ]){
   const tasks=desk(company).tasks??=[];
   if(!tasks.some(t=>t.title===title||t.id==='followup-'+company))tasks.unshift({id:'followup-'+company,title,done:false,kitSample:includeSamples});
@@ -1318,6 +1340,7 @@ if(!state.celltrionMondayV1){
  }
  state.celltrionMondayV1=true;
 }
+window.visitExamples(state,today,dt,weekStart,demo,suggestions);
 function gradePanel(){
  const grades=[...(desk().grades||[]),...desk().owners.filter(o=>o.grade)];
  return panel('기업 등급 평가',`<form id="staff-form">
