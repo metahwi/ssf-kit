@@ -1,7 +1,11 @@
 /* Reviewed public sources, not a live feed. Match these public items to demo companies only. */
 window.KIT_SIGNALS = {
-checked:'2026-12-21',
+checked:'2026-12-29',
 items:[
+{id:'usd-krw-20261228',kind:'뉴스',title:'원달러 환율, 야간 거래에서 1,340원대',publisher:'연합인포맥스',date:'2026-12-28',label:'보도 12.28',url:'https://news.einfomax.co.kr/news/articleView.html?idxno=4451564',
+ tags:['달러','환율'],summary:'서울 외환시장 정규장 종가는 1,335.80원이었다. 밤 9시 35분에는 이보다 4.70원 높은 1,340.50원에 거래됐다.'},
+{id:'yg-japan-tour-20261228',kind:'뉴스',title:'빅뱅 일본 돔 투어, 관객 48만 5천 명',publisher:'연합뉴스',date:'2026-12-28',label:'보도 12.28',url:'https://www.yna.co.kr/view/AKR20261228057600005',
+ subjectCompany:'122870',tags:['일본','공연'],summary:'YG엔터테인먼트에 따르면 일본 4개 도시에서 열린 10회 공연이 모두 매진됐다. 빅뱅은 내년 1월 말레이시아에서 투어를 이어간다.'},
 {"id": "jolts", "country": "미국", "date": "2027-01-05", "title": "11월 구인 건수 (JOLTS)", "summary": "구인 건수와 자발적 퇴직률이 함께 낮아지면 미국의 임금 상승 압력이 약해질 수 있습니다.", "kind": "지표", "label": "01.05 / 미국", "publisher": "미 노동통계국", "url": "https://www.bls.gov/schedule/2027/01_sched_list.htm", "tags": ["달러", "경제"], "companies": [], "reason": "달러 결제와 환율 변동 점검"},
 {"id": "payroll", "country": "미국", "date": "2027-01-08", "title": "12월 고용보고서", "summary": "비농업 고용과 시간당 임금이 예상을 웃돌면 금리 인하 기대가 줄어 달러가 강세를 보일 수 있습니다.", "kind": "지표", "label": "01.08 / 미국", "publisher": "미 노동통계국", "url": "https://www.bls.gov/schedule/2027/01_sched_list.htm", "tags": ["달러", "경제"], "companies": [], "reason": "달러 결제와 환율 변동 점검"},
 {"id": "ppi", "country": "미국", "date": "2027-01-14", "title": "12월 생산자물가", "summary": "서비스 가격과 운송비를 보면 기업의 비용 부담이 소비자물가로 이어질 가능성을 가늠할 수 있습니다.", "kind": "지표", "label": "01.14 / 미국", "publisher": "미 노동통계국", "url": "https://www.bls.gov/schedule/2027/01_sched_list.htm", "tags": ["달러", "경제"], "companies": [], "reason": "달러 결제와 환율 변동 점검"},

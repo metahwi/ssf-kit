@@ -299,6 +299,8 @@ const industryTags={
 };
 function fit(x,id){
  if((x.eventId||x.suggestion)&&!x.companies.includes(id))return;
+ // A named company's tour or earnings release isn't news about every client sharing a keyword.
+ if(x.subjectCompany&&x.subjectCompany!==id)return;
  const weights={...defaults,...rules(id)},w={...weights}, text=[x.title,x.label,x.summary,...x.tags].join(' ').toLowerCase();
  const local=w.regions.split(/[,，]/).map(s=>s.trim()).filter(s=>s&&text.includes(s.toLowerCase()));
  const terms=matched(x,id);
@@ -306,6 +308,7 @@ function fit(x,id){
  const shared=[...new Set([...x.tags,...topics,'달러','금리','수출','수입','곡물','반도체','전시','물가','환율','설비'])]
   .filter(t=>text.includes(t.toLowerCase())&&notes.includes(t.toLowerCase()));
  const hits={base:!x.suggestion&&x.companies.includes(id),interest:terms.join(', ')||(x.suggestion?x.topic:''),history:shared.join(', '),local:local.join(', ')};
+ if(x.subjectCompany&&!hits.interest)hits.interest=firm(id)?.name;
  const sector=firm(id)?.sector;
  const industry=industryTags[sector]?.find(tag=>x.tags.includes(tag));
  const units={달러:'USD',엔화:'JPY',유로:'EUR'};
@@ -325,8 +328,9 @@ function fit(x,id){
  const keys=Object.keys(hits).filter(k=>hits[k]&&w[k]);
  const total=Object.keys(factors).reduce((n,k)=>n+weights[k],0);
  const points=10*keys.reduce((n,k)=>n+w[k],0)/total;
- const reason=hits.interest?(terms.length?'관심 키워드 ':'')+hits.interest:hits.history?'접촉 기록 '+hits.history:hits.local?'관심 지역 '+hits.local:'등록 일정';
- return {id,points,reason,why:keys.map(k=>(k==='interest'&&!terms.length?(x.suggestion?'추천 주제':'거래 / 업종 연관'):factors[k])+(hits[k]===true?'':' ('+hits[k]+')')+' +'+w[k]).join('  ')};
+ const reason=hits.interest?(terms.length?'관심 키워드 '+hits.interest:x.subjectCompany?'기업 소식':hits.interest):hits.history?'접촉 기록 '+hits.history:hits.local?'관심 지역 '+hits.local:'등록 일정';
+ const interestBasis=terms.length?factors.interest:x.subjectCompany?'보도 기업':x.suggestion?'추천 주제':'거래 / 업종 연관';
+ return {id,points,reason,why:keys.map(k=>(k==='interest'?interestBasis:factors[k])+(hits[k]===true?'':' ('+hits[k]+')')+' +'+w[k]).join('  ')};
 }
 function ranked(scope){
  // Ties in news relevance go to clients with the nearest upcoming meeting.
@@ -609,16 +613,19 @@ function dailyBrief(){
 }
 function newsCompanies(item,focus){
  const matches=firstMatch(item.matches,m=>m.id===focus);
- return matches.filter(m=>m.reason===matches[0].reason).slice(0,2);
+ return matches.filter(m=>m.reason===matches[0].reason).slice(0,focus?1:2);
 }
 function companyNews(signals){
  const focus=demoClient(),limit=focus?2:3;
  const news=signals.filter(x=>x.kind==='뉴스'&&x.date<=today&&x.points>0&&x.summary?.trim()&&x.summary.trim()!==x.title)
   .sort((a,b)=>b.date.localeCompare(a.date)||b.points-a.points);
  if(!news.length)return '';
+ // Prioritize a client or publisher within recent coverage, not over newer reports.
+ const cutoff=dt(news[0].date,-6);
+ const recent=news.filter(x=>x.date>=cutoff);
  // Show separate releases, preferring a mix of sources when several cover one decision.
  const rows=[];
- const feed=focus?firstMatch(news,x=>x.matches.some(m=>m.id===focus)):news;
+ const feed=focus?firstMatch(recent,x=>x.matches.some(m=>m.id===focus)):recent;
  for(const x of feed){
   if(!rows.some(y=>y.publisher===x.publisher))rows.push(x);
   if(rows.length===limit)break;
