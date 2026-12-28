@@ -34,6 +34,11 @@
  '주차별 자금 부족액을 볼 수 있는 양식 문의.','유로 주간 잔액표 전달','해외 법인별 본사 송금일 정리',
  '월 1회 정산 직후 연락하고, 지급일 변경이 있으면 수시로 재확인.']
  ];
+ // Fictional date for the walkthrough. The contact's personal data is not sourced from a filing.
+ window.hybeBirthday=today=>({
+  title:'자금팀장님 생일',date:(today>='2026-12-28'&&today<='2027-01-03'?'2026':today.slice(0,4))+'-12-29',annual:true,monthDay:'12-29',lead:3,
+  memo:'당일 미팅이 있으면 뵙고 축하드리기. 방문 일정이 없으면 오전에 짧게 문자로 인사.'
+ });
  window.salesSeed=(today,dt)=>{
   const day=n=>dt(today,n);
   const s={logs:[],events:[],desks:{},interests:{},hedges:{},pipeline:{},relations:[],briefs:{}};
@@ -57,10 +62,12 @@
     {company,id:'memo'+i,date,kind:'내부 메모',note:detail},
     {company,id:'cycle'+i,date:prior,kind:'내부 메모',note:cycle+'일 간격으로 연락. '+memo});
    if(i<3)s.events.push({...base,id:'next'+i,date:day(i===2?1:0),time:['10:30','14:00','14:00'][i],title:titles[i],note:request,question:prep,done:false});
-   if(i<3)s.relations.push({company,id:'rel'+i,owner:manager,title:['자금팀장 취임 1주년','자금팀장 연말 인사','분기 마감 전 자료 전달'][i],date:day([3,5,8][i]),annual:false,lead:14,memo:[
-    '지난 취임 때 해외 매출 보고 양식을 바꾸고 싶다고 하셨다. 축하 인사와 함께 이번 비교표가 보고에 도움이 됐는지 여쭤볼 것.',
-    '오후 미팅 전 연말 인사와 함께 새해 첫 자금회의 일정을 확인한다. 내부 검토 자료를 받을 분도 물어볼 것.',
-    '마감 주에는 통화가 어렵다고 함. 부분 청산 예시를 한 장으로 보내고 회신 가능한 날을 물어볼 것.'][i],history:[]});
+   if(i<3){
+    const reminder=company==='352820'?window.hybeBirthday(today):i===0?
+     {title:'자금팀장 취임 1주년',date:day(3),memo:'지난 취임 때 해외 매출 보고 양식을 바꾸고 싶다고 하셨다. 축하 인사와 함께 이번 비교표가 보고에 도움이 됐는지 여쭤볼 것.'}:
+     {title:'분기 마감 전 자료 전달',date:day(8),memo:'마감 주에는 통화가 어렵다고 함. 부분 청산 예시를 보내고 회신 가능한 날을 물어볼 것.'};
+    s.relations.push({company,id:'rel'+i,owner:manager,annual:false,lead:14,history:[],...reminder});
+   }
   });
   window.salesEvents.forEach(([kind,title,company,offset,note],i)=>{
    s.events.push({id:'interest-'+i,kind,title,company,date:day(offset),time:['13:00','16:00','18:00','10:00'][i],note,demo:true,done:false});

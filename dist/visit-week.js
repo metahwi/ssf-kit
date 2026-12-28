@@ -29,7 +29,7 @@
   const replace=(rows,defaults,id,key,prefix)=>{
    const current=byId(rows,id),fresh=byId(defaults,id);
    if(!fresh||current?.company!==hybe||!current[key]?.startsWith(prefix))return;
-   if(current.loggedAt||current.followTask||current.fixing||current.closed||current.history?.length)return;
+   if(current.edited||current.loggedAt||current.followTask||current.fixing||current.closed||current.history?.length)return;
    if((current.done&&!fresh.done)||current.assignees!=null)return;
    if(current.question&&fresh.question&&current.question!==fresh.question&&
       !/^(기존 JPY 선물환|대관료 지급 전에|운영 사례 자료를 받을|공연 대관료를 먼저 지급하고)/.test(current.question))return;
@@ -52,7 +52,26 @@
    p.history[0].memo=p.memo=fresh.memo;
   }
  }
+ // Also migrate browsers that have already applied the December walkthrough.
+ function upgradeBirthday(s,today,demo){
+  const r=byId(s.relations,demo?'rel1':'sample-rel1');
+  if(r?.company!==hybe||(!demo&&!r.kitSample)||r.closed||r.history?.length)return;
+  const oldMemo='오후 미팅 전 연말 인사와 함께 새해 첫 자금회의 일정을 확인한다. 내부 검토 자료를 받을 분도 물어볼 것.';
+  if(r.memo!==oldMemo)return;
+  const birthday=window.hybeBirthday(today);
+  // A previously edited title alone did not set the edited flag in demo mode.
+  if(r.title===birthday.title){
+   r.memo=birthday.memo;
+   return;
+  }
+  if(r.edited||!/^자금팀장님? 연말 ?인사$/.test(r.title)||r.annual||r.monthDay||r.owner!=='윤지수'||r.lead!==14)return;
+  const duplicate=s.relations.some(other=>other!==r&&other.company===hybe&&
+   /^자금팀장님? 생일$/.test(other.title)&&!other.closed);
+  if(duplicate)s.relations=s.relations.filter(item=>item!==r);
+  else Object.assign(r,birthday);
+ }
  window.visitExamples=(s,today,dt,monday,demo,suggestions)=>{
+  upgradeBirthday(s,today,demo);
   const day=n=>dt(monday,n);
   // The catalogue is rebuilt on navigation. Use the same dates as its saved alerts.
   const outings={
@@ -75,9 +94,8 @@
    if(demo)upgradeHybe(s,seed);
    else{
     const reminder=byId(s.relations,'sample-rel1');
-    if(reminder?.kitSample&&reminder.title==='일본 공연 정산 확인'&&!reminder.history?.length&&!reminder.closed){
-     const {title,memo}=byId(seed.relations,'rel1');
-     Object.assign(reminder,{title,memo});
+    if(reminder?.kitSample&&!reminder.edited&&reminder.title==='일본 공연 정산 확인'&&!reminder.history?.length&&!reminder.closed){
+     Object.assign(reminder,window.hybeBirthday(today));
     }
    }
    for(const [id,old,title] of [
@@ -178,19 +196,20 @@
   }
   if(demo){
    const r=byId(s.relations,'ent-122870-check');
-   if(r?.title==='일본 법인 상환일 확인'&&!r.history?.length&&!r.closed){
+   if(r&&!r.edited&&r.title==='일본 법인 상환일 확인'&&!r.history?.length&&!r.closed){
     const {title,memo}=byId(seed.relations,r.id);
     Object.assign(r,{title,memo});
    }
   }
   const reminders={
-   rel1:1,'occasion-011070':2,'ent-122870-check':2,'occasion-051910':3,rel0:3,rel2:9,
+   'occasion-011070':2,'ent-122870-check':2,'occasion-051910':3,rel0:3,rel2:9,
    'ent-352820-check':7,'occasion-035900':8,'occasion-003230':9,'occasion-267260':10,'occasion-068270':11
   };
   for(const r of s.relations){
-   if(!(demo||r.kitSample)||r.closed||r.history?.length)continue;
+   if(!(demo||r.kitSample)||r.edited||r.closed||r.history?.length)continue;
    if(!r.kitSample&&!/^rel[0-2]$/.test(r.id))continue;
    const id=r.id.replace(/^sample-/,'');
+   if(id==='rel1')continue; // Birthdays do not move with the demo schedule.
    const suggestion=r.sourceId&&suggestions.find(x=>'event-'+x.id===r.sourceId);
    if(suggestion)r.date=suggestion.date;
    else if(Object.hasOwn(reminders,id))r.date=day(reminders[id]);

@@ -30,11 +30,12 @@ const kinds=['미팅','전화','자료 전달','내부 준비',...topics], logKi
 const personalKey='ssf-kit-named-v3';
 const mode=new URLSearchParams(location.search).get('demo');
 let demo=mode==='1';
-let state,warning=false;
+let state,warning=false,lastStored;
 try{if(mode===null)demo=!localStorage.getItem(personalKey)}catch{}
 const storage=demo?'ssf-kit-sales-demo-v1':personalKey;
 try{
- const x=JSON.parse(localStorage.getItem(storage)||'null');
+ lastStored=localStorage.getItem(storage);
+ const x=JSON.parse(lastStored||'null');
  if(x&&Array.isArray(x.events)&&Array.isArray(x.logs))state=x;
 }catch{warning=true}
 state??=demo?window.salesSeed(today,dt):{events:[],logs:[]};
@@ -88,7 +89,38 @@ function snapshot(){
  copy.dashboardSamples=samples;
  return copy;
 }
-const save=()=>{try{localStorage.setItem(storage,JSON.stringify(snapshot()));warning=false;return true}catch{warning=true;return false}};
+// A task, journal or memo saved from a second tab must not restore an old
+// reminder. Reconcile only the alerts that changed here since the last save.
+let knownAlerts;
+const alertSnapshot=rows=>new Map(rows.map(r=>[r.id,JSON.stringify(r)]));
+function syncAlerts(){
+ const raw=localStorage.getItem(storage);
+ if(!raw||raw===lastStored||!knownAlerts)return false;
+ const latest=JSON.parse(raw);
+ const remote=[...(latest.relations||[]),...(includeSamples?latest.dashboardSamples?.relations||[]:[])];
+ const merged=new Map(remote.map(r=>[r.id,r]));
+ const local=alertSnapshot(state.relations);
+ for(const id of knownAlerts.keys())if(!local.has(id))merged.delete(id);
+ for(const r of state.relations){
+  if(local.get(r.id)!==knownAlerts.get(r.id))merged.set(r.id,r);
+ }
+ const changed=local.size!==merged.size||[...merged].some(([id,r])=>local.get(id)!==JSON.stringify(r));
+ if(changed)state.relations=[...merged.values()];
+ lastStored=raw;
+ knownAlerts=alertSnapshot(remote);
+ return changed;
+}
+function save(){
+ try{
+  syncAlerts();
+  const raw=JSON.stringify(snapshot());
+  localStorage.setItem(storage,raw);
+  lastStored=raw;
+  knownAlerts=alertSnapshot(state.relations);
+  warning=false;
+  return true;
+ }catch{warning=true;return false}
+}
 function toast(t){$('#toast').textContent=t;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('#toast').textContent='',3600)}
 const page=(id,sub,action='')=>`<div class="page-head"><div><p class="eyebrow">${tabs[id][1]}</p><h1>${tabs[id][0]}</h1><p class="sub">${sub}</p></div>${action}</div>`;
 const button=(text,action,cls='',id='')=>`<button type="button" class="btn ${cls}"${action==='prev'?' aria-label="이전 달"':action==='next'?' aria-label="다음 달"':''} data-act="${action}"${id?` data-id="${esc(id)}"`:''}>${text}</button>`;
@@ -512,7 +544,7 @@ function relationDialog(act,id,item=null){
    }
    if(data.annual)r.closed=false;
    for(const h of r.history){h.title??=r.title;h.owner??=r.owner||''}
-   if(old&&r.kitSample)r.edited=true;
+   if(old)r.edited=true;
    Object.assign(r,data,{title:data.title.trim(),annual:!!data.annual,lead:Number(data.lead)});
    if(r.annual&&r.date<date()){
     r.date=nextAnniversary({...r,date:String(Number(date().slice(0,4))-1)},dt(date(),-1));
@@ -726,7 +758,7 @@ function exposure(){
  };
  return `<section class="panel exposure"><h2>${currency} 환율 영향 <span>${periods[span]} ${won(Math.abs(delta))}원 ${delta>0?'상승':delta<0?'하락':'보합'}</span></h2>
  <article>${group(1)}${group(-1)}</article>
- <small>2025년 말 공시 기준 / ${balances.length}개사 / 실제 거래 손익과 다름　<a href="#filings/compare/impact/${currency}/${delta<0?-5:5}">5% 변동 시 기업별 비교 ›</a></small>
+ <small>2025년 말 외화 잔액 또는 환율 민감도와 선택 기간의 환율 방향으로 분류 / ${balances.length}개사 / 실제 손익과 다를 수 있음　<a href="#filings/compare/impact/${currency}/${delta<0?-5:5}">5% 변동 시 기업별 비교 ›</a></small>
  ${flows.some(r=>r.net)?`<h3>월 결제액 원화 환산 영향</h3><article>${group(1,true)}${group(-1,true)}</article><small>월 수취액과 지급액의 차이 × 기간 환율 변동폭 / 헤지 전</small>`:''}</section>`;
 }
 function dashboard(){
@@ -1464,6 +1496,17 @@ if(!state.celltrionMondayV1){
 }
 window.visitExamples(state,today,dt,weekStart,demo,suggestions);
 window.refreshMeetingExamples(state,demo,today,dt,weekStart);
+knownAlerts=alertSnapshot(state.relations);
+window.addEventListener('storage',e=>{
+ if(e.key!==storage||!e.newValue||modal.open)return;
+ try{
+  if(!syncAlerts()||document.activeElement?.matches('input,textarea,select'))return;
+  if(active==='dashboard'){
+   const panel=$('.relation-feed')?.closest('.panel');
+   if(panel)panel.outerHTML=alertFeed();
+  }else if(location.hash.endsWith('/relations'))render();
+ }catch{warning=true}
+});
 // Preserve earlier checklist selections when the visible label changes.
 for(const brief of Object.values(state.briefs)){
  for(const prep of Object.values(brief.meetings||{})){

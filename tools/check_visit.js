@@ -116,3 +116,34 @@ assert.equal(eventFor(notes,'next1').question,original+'\n담당자 기록');
 assert.equal(notes.briefs[hybe].issues,'입금 확인 후 전달');
 assert.equal(lastNote.discussion,'입금일 확인');
 console.log('Meeting note defaults and calendar edits passed');
+
+// Existing browsers may already have the original one-off alert and all
+// walkthrough version flags. Only the unchanged example is converted.
+const priorReminder={company:hybe,id:'rel1',title:'자금팀장 연말 인사',date:'2026-12-29',
+ memo:'오후 미팅 전 연말 인사와 함께 새해 첫 자금회의 일정을 확인한다. 내부 검토 자료를 받을 분도 물어볼 것.',
+ annual:false,lead:14,owner:'윤지수',history:[]};
+for(const demo of [true,false]){
+ const id=demo?'rel1':'sample-rel1';
+ const saved={...priorReminder,id,kitSample:!demo};
+ const upgrade=(...relations)=>{
+  const current={usdVisits:true,decemberWeek:3,relations:structuredClone(relations)};
+  visitExamples(current,monday,dt,monday,demo,[]);
+  return current.relations;
+ };
+ const [updated]=upgrade(saved);
+ assert.equal(updated.title,'자금팀장님 생일');
+ assert.equal(updated.annual,true);
+ assert.equal(updated.monthDay,'12-29');
+ assert.equal(updated.lead,3);
+ assert.doesNotMatch(updated.memo,/연말/);
+ assert.deepEqual(upgrade(updated),[updated]);
+ assert.deepEqual(upgrade(),[]);
+ for(const edit of [{title:'직접 기록한 일정'},{memo:'변경한 메모'},{closed:true},
+   {date:'2026-12-30',monthDay:'12-30'},{history:[{on:monday}]},{edited:true,owner:'다른 담당자'}]){
+  const r={...saved,...edit};
+  assert.deepEqual(upgrade(r),[r]);
+ }
+ const manual={...saved,id:'mine',title:'자금팀장님 생일',memo:'직접 작성'};
+ assert.deepEqual(upgrade(saved,manual),[manual]);
+}
+console.log('HYBE reminder migration, edited values, contact history and duplicates passed');
