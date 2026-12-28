@@ -331,7 +331,6 @@ window.KitHybeHedge=(()=>{
     <a class="hh-company" href="#filings/overview/${code}">기업 공시 ›</a>
     <button type="button" class="btn" data-act="attach-case">미팅 자료에 추가</button></header>
    <div class="hh-overview">${chart(s,data)}</div>
-   <p class="hh-note hh-assumption">공시 손익에 달러선물 매매손익을 더하고 수수료를 뺀 가상 비교입니다. 공시만으로 기존 헤지 여부를 확인할 수 없습니다.</p>
    <div class="hh-inputs">
     <label>달러 금액 산정 기준<select name="basis">${Object.entries(methods).map(([k,v])=>`<option value="${k}" ${s.basis===k?'selected':''}>${v}</option>`).join('')}</select></label>
     <label class="hh-ratio"><span>헤지 비율 <output>${s.ratio}%</output></span>
