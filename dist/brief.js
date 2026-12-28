@@ -89,7 +89,7 @@
      <div><small>${esc(r.kind)}</small><button type="button" data-unpin="${i}" aria-label="${esc(r.title)} 자료 제외">제외</button></div>
      ${href?`<a href="${href}">${esc(r.title)} ›</a>`:`<strong>${esc(r.title)}</strong>`}
      <p>${esc(r.note)}</p>
-     ${r.question&&r.question!==suggestion?ask(r.question):''}
+     ${r.kind!=='뉴스'&&r.question&&r.question!==suggestion?ask(r.question):''}
     </article>`;
    }).join('');
    const disclosure=latest||window.KIT_DART[c.id];
@@ -101,7 +101,7 @@
     <div class="resource-links"><a href="${base}">기업 개요 ›</a><a href="${window.KitFieldwork.sectorLink(c.id)}">${esc(c.sector)} 헤지 사례 ›</a></div>
    </details>`:'';
    const materials=card('준비 자료',resources+overview+
-    `<div class="resource-links"><a href="#signals/${c.id}">뉴스와 행사 ›</a>${suggestion?`<a href="${base}/hedge">헤지 비교 ›</a>`:''}</div>`+check('공시와 거래 통화 검토','prep')+check('환율별 손익 비교','prep')+check('지난 상담 요청사항 확인','prep'));
+    `<div class="resource-links"><a href="#signals/${c.id}">뉴스와 행사 ›</a>${suggestion?`<a href="${base}/hedge">헤지 비교 ›</a>`:''}</div>`+check('공시와 거래 통화 검토','prep')+check('환율별 손익 비교','prep')+check('지난 미팅 요청 사항 확인','prep'));
    const recent=card('지난 영업 일지',last?record(last):'<small>접촉 기록이 없습니다.</small>','activity','이력 보기');
    body=agenda+`<div class="kb-grid">${checklist}${materials}${recent}${commitments}${strategy}${hedge}</div>`;
   }

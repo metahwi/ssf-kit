@@ -244,7 +244,7 @@ function candidates(includeHidden=false){
   ...e,id:'event-'+e.id,eventId:e.suggestion?null:e.id,topic:e.kind,companies:[e.company],publisher:e.demo?'관심 행사':'등록 일정',summary:(e.demo&&window.eventDescriptions[e.id])||e.note||''
  }));
  return [...signalSource.items.map(x=>({...x,companies:[]})),...entries.map(e=>({...e,kind:e.topic==='환율'?'지표':'행사',
-  tags:[e.topic],label:[e.date,e.time].filter(Boolean).join(' '),reason:e.demo?'관심사와 상담 메모를 기준으로 연결했습니다.':'직접 등록한 기업 일정입니다.'}))];
+  tags:[e.topic],label:[e.date,e.time].filter(Boolean).join(' '),reason:e.demo?'관심사와 영업 일지를 기준으로 연결했습니다.':'직접 등록한 기업 일정입니다.'}))];
 }
 const industryTags={
  '식품':['곡물','원재료','수입'],'전자부품':['해외 전시','수출'],'반도체':['설비','수출'],
@@ -264,11 +264,12 @@ function fit(x,id){
  const units={달러:'USD',엔화:'JPY',유로:'EUR'};
  const code=units[x.tags.find(tag=>Object.hasOwn(units,tag))];
  const disclosed=code&&insights.units(id).includes(code);
- const currencyBasis=code&&(state.hedges[id]?.currency===code?'상담 통화 '+code:disclosed?'공시 통화 '+code:'');
+ const tracked=code&&state.hedges[id]?.currency===code;
+ const currencyBasis=code&&(tracked?'거래 통화 '+code:disclosed?'공시 통화 '+code:'');
  if(!hits.interest&&(industry||currencyBasis)){
   hits.interest=currencyBasis||sector+' 업종 / '+industry;
   const direct=currencyBasis?x.tags.includes('금리'):/곡물|원재료|설비/.test(industry);
-  const strength=currencyBasis?.startsWith('상담') ? 0.8 : direct ? 0.65 : 0.5;
+  const strength=tracked ? 0.8 : direct ? 0.65 : 0.5;
   w.interest=Number((w.interest*strength).toFixed(2));
  }
  if(!Object.keys(hits).some(k=>hits[k]&&w[k]))return;
@@ -277,13 +278,16 @@ function fit(x,id){
  const keys=Object.keys(hits).filter(k=>hits[k]&&w[k]);
  const total=Object.keys(factors).reduce((n,k)=>n+weights[k],0);
  const points=10*keys.reduce((n,k)=>n+w[k],0)/total;
- const reason=hits.interest?(terms.length?'관심 키워드 ':'')+hits.interest:hits.history?'상담 기록 '+hits.history:hits.local?'관심 지역 '+hits.local:'등록 일정';
+ const reason=hits.interest?(terms.length?'관심 키워드 ':'')+hits.interest:hits.history?'접촉 기록 '+hits.history:hits.local?'관심 지역 '+hits.local:'등록 일정';
  return {id,points,reason,why:keys.map(k=>(k==='interest'&&!terms.length?(x.suggestion?'추천 주제':'거래 / 업종 연관'):factors[k])+(hits[k]===true?'':' ('+hits[k]+')')+' +'+w[k]).join('  ')};
 }
 function ranked(scope){
+ // Ties in news relevance go to clients with the nearest upcoming meeting.
+ const upcoming=eventOrder().filter(e=>!e.done&&e.kind==='미팅'&&e.date>=today).map(e=>e.company);
+ const order=m=>upcoming.includes(m.id)?upcoming.indexOf(m.id):upcoming.length;
  const linked=new Set(state.relations.filter(r=>r.sourceId&&r.company===scope).map(r=>r.sourceId));
  return candidates(linked.size>0).filter(x=>!state.hideExamples||!x.demo||linked.has(x.id)).map(x=>{
-  const matches=(scope?[scope]:clients.map(c=>c.id)).map(id=>fit(x,id)).filter(Boolean).sort((a,b)=>b.points-a.points);
+  const matches=(scope?[scope]:clients.map(c=>c.id)).map(id=>fit(x,id)).filter(Boolean).sort((a,b)=>b.points-a.points||(x.kind==='뉴스'?order(a)-order(b):0));
   return {...x,linked:linked.has(x.id),matches,points:matches[0]?.points||0};
  }).sort((a,b)=>Number(ended(a))-Number(ended(b))||b.points-a.points||(ended(a)?b.date.localeCompare(a.date):a.date.localeCompare(b.date)));
 }
@@ -437,7 +441,7 @@ function relationDialog(act,id,item=null){
  const selected=active==='clients'?clientId:active==='signals'?signalCompany:'';
  const r=old||(item?{
   sourceId:item.id,company:selected||item.matches[0]?.id||'',date:item.date<today?today:item.date,
-  title:(item.kind==='행사'?item.title:item.title+' 관련 연락').slice(0,80),memo:[item.summary,item.kind==='행사'?'':item.question].filter(Boolean).join('\n').slice(0,800),
+  title:(item.kind==='행사'?item.title:item.title+' 관련 연락').slice(0,80),memo:[item.summary,item.kind==='지표'&&item.question].filter(Boolean).join('\n').slice(0,800),
   annual:false,lead:7,history:[]
  }:{company:selected,date:date(),annual:true,lead:14,history:[]});
  const choices=item?[...item.matches.map(m=>firm(m.id)),...clients.filter(c=>!item.matches.some(m=>m.id===c.id))]:clients;
@@ -523,29 +527,33 @@ function dailyBrief(){
  const due=eventOrder().filter(r=>!r.done&&r.date<today);
  return contactCards(idle,due,days);
 }
-function salesTopics(signals){
- const eligible=signals.filter(x=>x.points>0&&(x.kind==='뉴스'||x.kind==='지표'&&!ended(x))&&window.salesAngle(x));
- const news=eligible.filter(x=>x.kind==='뉴스').sort((a,b)=>b.date.localeCompare(a.date));
- const calendar=eligible.filter(x=>x.kind==='지표');
- const rows=[],questions=new Set(),chosen=new Set();
- for(const x of [news[0],calendar[0],...eligible].filter(Boolean)){
-  const question=window.salesAngle(x)[1];
-  if(questions.has(question))continue;
-  // Only break a tie between equally relevant companies.
-  const match=x.matches.find(m=>m.points===x.points&&!chosen.has(m.id))||x.matches[0];
-  if(chosen.has(match.id)&&eligible.some(y=>!questions.has(window.salesAngle(y)[1])&&y.matches.some(m=>m.points===y.points&&!chosen.has(m.id))))continue;
-  questions.add(question);
-  chosen.add(match.id);
-  rows.push({x,match,question});
+function newsCompanies(item){
+ const {matches}=item;
+ return matches.filter(m=>m.reason===matches[0].reason).slice(0,2);
+}
+function companyNews(signals){
+ const news=signals.filter(x=>x.kind==='뉴스'&&x.date<=today&&x.points>0&&x.summary?.trim()&&x.summary.trim()!==x.title)
+  .sort((a,b)=>b.date.localeCompare(a.date)||b.points-a.points);
+ if(!news.length)return '';
+ // Show separate releases, preferring a mix of sources when several cover one decision.
+ const rows=[];
+ for(const x of news){
+  if(!rows.some(y=>y.publisher===x.publisher))rows.push(x);
   if(rows.length===3)break;
  }
- if(!rows.length)return '';
- return panel('추천 상담 주제',`<div class="sales-topics">${rows.map(({x,match,question})=>{
+ for(const x of news){
+  if(rows.length===3)break;
+  if(!rows.includes(x))rows.push(x);
+ }
+ return panel('기업 맞춤 뉴스',`<div class="sales-topics">${rows.map(x=>{
+  const related=newsCompanies(x);
+  const scope=related.length===1?related[0].id:'all';
   return `<article>
-   <a href="#signals/${esc(match.id)}/${encodeURIComponent(x.id)}"><small>${esc(x.kind)}　${esc(md(x.date))}</small><strong>${esc(x.title)} ›</strong></a>
-   <p>${esc(question)}</p>
-   <div><a class="company-link" data-source-id="${esc(x.id)}" href="#clients/${esc(match.id)}">${firmMark(match.id)}${esc(name(match.id))}</a>
-    <small>${esc(match.reason)}</small></div>
+   <a href="#signals/${esc(scope)}/${encodeURIComponent(x.id)}">
+    <small><span>${esc(x.publisher)}　<time datetime="${esc(x.date)}">${esc(md(x.date))}</time></span><span>${esc(related[0].reason)}</span></small>
+    <strong>${esc(x.title)} ›</strong></a>
+   <p>${esc(x.summary)}</p>
+   <div>${related.map(m=>`<a class="company-link" data-source-id="${esc(x.id)}" href="#clients/${esc(m.id)}">${firmMark(m.id)}${esc(name(m.id))}</a>`).join('')}</div>
   </article>`;
  }).join('')}</div>`,'<a href="#signals/all">영업 자료 찾기 ›</a>');
 }
@@ -560,7 +568,7 @@ function materialPicker(source,company,extra){
   key:'signal:'+item.id,kind:item.kind,title:item.title,source:item.id,
   note:[item.publisher,item.label].filter(Boolean).join(' / ')+
    (item.summary&&item.summary!==item.title?'\n'+item.summary.slice(0,220)+(item.summary.length>220?'…':''):''),
-  question:item.kind==='행사'?'':item.question||window.salesAngle(item)?.[1]||''
+  question:item.eventId&&item.kind==='지표'?item.question||'':''
  }:extra||fieldwork.capture($('.fw-scenario'));
  if(!modal.open)lastFocus=document.activeElement;
  modal.innerHTML=`<form class="material-picker">
@@ -680,7 +688,7 @@ function dashboard(){
  <nav class="flow-links" aria-label="대시보드 바로가기">${Object.entries(areas).map(([id,label])=>`<button data-act="jump" aria-controls="area-${id}">${label}</button>`).join('')}</nav>
  <div class="desk-stack flow">
  ${heading('work')}${weekly()}<div class="flow-pair work-lists">${work}${alertFeed()}</div>
- ${heading('sales')}${teamBoard()}${salesTopics(signals)}<div class="flow-pair">${outreach}${customerEvents(signals)}</div>
+ ${heading('sales')}${teamBoard()}${companyNews(signals)}<div class="flow-pair">${outreach}${customerEvents(signals)}</div>
  ${radar()}${exposure()}
  ${heading('market')}<div class="flow-pair">${economicCalendar()}<kit-wire></kit-wire></div>
  <section class="panel" id="rates">${rateChart()}</section></div>`;
@@ -1019,7 +1027,7 @@ if(demo){
  window.extendSales(state,today,dt);
  window.seedPlans(state,today,dt);
 }
-const priorities={size:'월 결제 차액',ratio:'헤지 여지',contact:'연락 시급성',market:'시장 이슈',stage:'상담 단계'};
+const priorities={size:'월 결제 차액',ratio:'헤지 여지',contact:'연락 시급성',market:'시장 이슈',stage:'영업 단계'};
 state.priorityWeights??={size:2,ratio:1,contact:2,market:1,stage:3};
 const stages=['발굴','상품 소개','조건 비교','내부 검토','거래 준비','거래 진행','보류'];
 const reviewFields={process:'거래 검토 절차',issues:'추가 검토 사항',materials:'준비 자료'};
@@ -1069,7 +1077,7 @@ function teamBoard(){
  ${option('','전체 담당자',teamOwner)}${owners.map(o=>option(o,o,teamOwner)).join('')}${option('-','담당 미지정',teamOwner)}</select></div>
  ${demo?`<nav class="en-launch" aria-label="엔터테인먼트 기업 바로가기"><small>시연 기업</small>${['352820','122870'].map(c=>`<a href="#clients/${c}">${firmMark(c)}${name(c)}</a>`).join('')}<a href="#filings/compare/strategy/352820">엔터 4사 비교 ›</a></nav>`:''}
  <div class="team-slices">${buckets.map(([key,label,filter])=>`<button type="button" data-act="team-slice" data-id="${key}" aria-pressed="${key===teamFilter}">${label} <b>${selected.filter(filter).length}</b></button>`).join('')}</div>
- <div class="team-line team-col"><span>기업</span><span>상담 단계</span><span>영업 담당</span><span>다음 행동</span><span>기한</span><span></span></div>
+ <div class="team-line team-col"><span>기업</span><span>영업 단계</span><span>영업 담당</span><span>다음 행동</span><span>기한</span><span></span></div>
  ${limitedRows(cards,'해당 조건에 맞는 기업이 없습니다.',4,'개사')}</section>`;
 }
 function planSummary(id,history=false){
@@ -1101,7 +1109,7 @@ function planEditor(id,context){
  const related=tasksFor(id).filter(t=>!t.done&&t.logId);
  modal.innerHTML=`<form id="plan-editor">
   <div class="panel-h"><h2 id="dialog-title">${esc(name(id))} 영업 계획</h2>${button('닫기','close')}</div>
-  <div class="plan-pair"><label>상담 단계<select name="stage">${stages.map((v,i)=>option(i,v,p.stage||0)).join('')}</select></label>
+  <div class="plan-pair"><label>영업 단계<select name="stage">${stages.map((v,i)=>option(i,v,p.stage||0)).join('')}</select></label>
   <label>영업 담당자<input name="owner" list="plan-owners" maxlength="60" value="${esc(salesperson(id))}" placeholder="담당자 이름"></label>
   <datalist id="plan-owners">${owners.map(o=>option(o,o)).join('')}</datalist></div>
   <label>연락 근거<textarea name="reason" rows="3" maxlength="600" placeholder="시장 변화, 고객 요청, 다시 연락할 조건">${esc(p.reason||hint)}</textarea></label>
@@ -1200,7 +1208,7 @@ const priorityLimit=5;
 const prospects=()=>clients.filter(c=>![5,6].includes(Number(state.pipeline[c.id]?.stage)));
 function priorityList(){
  return prospects().map(opportunity).sort((a,b)=>b.score-a.score).map(({c,score,reasons},index)=>`
- <a class="${index>=priorityLimit?'extra-rank':''}" href="#clients/${c.id}/strategy"><strong>${esc(c.name)}</strong><span>${esc(reasons.slice(0,2).join(' / ')||'상담 정보 확인 필요')}</span>
+ <a class="${index>=priorityLimit?'extra-rank':''}" href="#clients/${c.id}/strategy"><strong>${esc(c.name)}</strong><span>${esc(reasons.slice(0,2).join(' / ')||'영업 정보 확인 필요')}</span>
  <b>${score===null?'—':score.toFixed(1)}</b></a>`).join('');
 }
 document.addEventListener('click',e=>{
@@ -1226,7 +1234,7 @@ document.addEventListener('click',e=>{
 function radar(){
  return `<section class="panel radar"><div class="panel-h"><h2>영업 우선순위</h2><small>거래 진행 및 보류 제외 / 10점 기준</small></div>
  <details><summary>평가 기준 조정</summary><div class="weights">${Object.entries(priorities).map(([k,label])=>`<label>${label}<output>${state.priorityWeights[k]}</output><input type="range" min="0" max="3" name="${k}" value="${state.priorityWeights[k]}"></label>`).join('')}</div>
- <p class="hint">월 결제 차액 10억원당 1점, 미헤지 10%당 1점입니다. 연락 시급성은 기한 경과 또는 3일 이내 일정 10점, 남은 할 일 8점, 그 외 마지막 교류 후 7일당 1점(최대 7점)입니다. 향후 30일 지표의 최고 적합도와 상담 단계를 더해 가중평균을 냅니다. 각 항목은 최대 10점이며 미확인은 0점입니다.</p></details>
+ <p class="hint">월 결제 차액 10억원당 1점, 미헤지 10%당 1점입니다. 연락 시급성은 기한 경과 또는 3일 이내 일정 10점, 남은 할 일 8점, 그 외 마지막 교류 후 7일당 1점(최대 7점)입니다. 향후 30일 지표의 최고 적합도와 영업 단계를 더해 가중평균을 냅니다. 각 항목은 최대 10점이며 미확인은 0점입니다.</p></details>
  <div id="priority-list">${priorityList()||'<p class="empty">현재 진행할 영업 후보가 없습니다.</p>'}</div>
  ${prospects().length>priorityLimit?`<button type="button" class="btn priority-more" aria-controls="priority-list" aria-expanded="false">더 보기 (${prospects().length-priorityLimit}개사)</button>`:''}</section>`;
 }
@@ -1235,7 +1243,7 @@ function strategy(ctx){
  return `<div class="desk-stack">${planSummary(c.id,true)}${window.KitStrategyPeers.view(c.id)}<div class="account-columns">
  <section class="panel play" ><div class="panel-h"><h2>영업 전략</h2></div>
  ${isV3()?`<div class="play-read"><p>${esc(plays.join('\n'))}</p>${review(c)}</div><details class="play-edit"><summary>영업 전략 수정</summary>`:''}
- <label class="field strategy-text">상담 방향<textarea name="strategy" form="pipeline" rows="6" maxlength="3000">${esc(plays.join('\n'))}</textarea></label>
+ <label class="field strategy-text">영업 방향<textarea name="strategy" form="pipeline" rows="6" maxlength="3000">${esc(plays.join('\n'))}</textarea></label>
  ${Object.entries(reviewFields).map(([key,label])=>`<label class="field strategy-text">${label}<input name="${key}" form="pipeline" maxlength="240" value="${esc(p[key]||'')}"></label>`).join('')}
  ${button('추천 내용 불러오기','reset-strategy')}
  ${questions.length?`<details><summary>더 확인할 내용 ${questions.length}건</summary><ul>${questions.map(q=>`<li>${esc(q)}</li>`).join('')}</ul></details>`:''}
@@ -1256,7 +1264,7 @@ document.addEventListener('submit',e=>{
  const strategy=data.get('strategy').trim();
  const defaults=context(clients.find(c=>c.id===clientId)).defaultPlays.join('\n');
  state.pipeline[clientId]={...state.pipeline[clientId],...Object.fromEntries(Object.keys(reviewFields).map(k=>[k,data.get(k).trim()])),strategy:strategy===defaults?'':strategy};
- const ok=save();render();toast(ok?'상담 계획을 저장했습니다.':'현재 화면에만 적용됩니다.');
+ const ok=save();render();toast(ok?'영업 계획을 저장했습니다.':'현재 화면에만 적용됩니다.');
 });
 document.addEventListener('input',e=>{
  if(!e.target.matches('.radar input'))return;
@@ -1341,6 +1349,14 @@ if(!state.celltrionMondayV1){
  state.celltrionMondayV1=true;
 }
 window.visitExamples(state,today,dt,weekStart,demo,suggestions);
+// Preserve earlier checklist selections when the visible label changes.
+for(const brief of Object.values(state.briefs)){
+ for(const prep of Object.values(brief.meetings||{})){
+  if(prep.checked?.includes('prep:지난 상담 요청사항 확인')){
+   prep.checked=prep.checked.map(k=>k==='prep:지난 상담 요청사항 확인'?'prep:지난 미팅 요청 사항 확인':k);
+  }
+ }
+}
 function gradePanel(){
  const grades=[...(desk().grades||[]),...desk().owners.filter(o=>o.grade)];
  return panel('기업 등급 평가',`<form id="staff-form">
@@ -1465,14 +1481,14 @@ function clientsPage(){
   if(!links.has(r.sourceId))links.set(r.sourceId,r);
  }
  const recordBody=r=>r.discussion==null?`<p>${esc(r.note)}</p>`:
-  [['상담 내용',r.discussion],['고객 요청',r.request],['후속 조치',r.followUp]].filter(([,v])=>v)
+  [['미팅 내용',r.discussion],['고객 요청',r.request],['후속 조치',r.followUp]].filter(([,v])=>v)
    .map(([label,v])=>`<div class="log-detail"><strong>${label}</strong><p>${esc(v)}</p></div>`).join('');
  const record=r=>`<div class="desk-row history-entry"><div>
   <small>${esc(r.date)} ${esc(r.event?.time)}　${esc(r.kind)}　${esc(r.owner)} ${r.event?.manager?'담당자 '+esc(r.event.manager):''}</small>
   ${r.event?`<h3>${esc(r.event.title)}</h3>${r.event.assignees?`<small>참석자 ${esc(r.event.assignees)}</small>`:''}`:''}
   ${r.relation?`<h3>${esc(r.title)}</h3>`:''}
   ${r.automatic||r.relation&&r.note===r.title?'':recordBody(r)}
-  ${r.recordedStage!=null?`<small>상담 후 단계　${stages[r.recordedStage]}</small>`:''}
+  ${r.recordedStage!=null?`<small>미팅 후 단계　${stages[r.recordedStage]}</small>`:''}
   ${r.followTask?`<small class="log-task-status">후속 조치 ${r.followTask.done?'완료':esc(taskDue(r.followTask.due)||'진행 중')}</small>`:''}
   ${r.fixing?`<div class="fixing">${esc(fixingText(r.fixing,r.date))}</div>`:''}</div>
   <div class="actions">${r.event?.done&&['미팅','전화'].includes(r.event.kind)&&section==='activity'?completionButton(r.event):''}
@@ -1542,23 +1558,9 @@ function evidence(item){
  const rows=item.matches.map(m=>`<p>${isV3()?firmMark(m.id):''}${profileLink(m.id)}  ${m.points.toFixed(1)}<br>${esc(m.why)}</p>`);
  return limitedRows(rows,'현재 설정과 일치하는 기업이 없습니다.',2,'개사');
 }
-function salesNote(item){
- const angle=item.demo?['',item.question]:window.salesAngle(item);
- if(!angle)return '';
- let example='';
- if(demo&&item.kind==='뉴스'){
-  const id=/곡물/.test(item.title)?'004370':/수출입/.test(item.title)?'041510':'009150';
-  const h=state.hedges[id];
-  if(h?.currency==='USD'&&[h.inflow,h.outflow,h.ratio].every(Number.isFinite)){
-   const net=h.inflow-h.outflow;
-   const open=Math.abs(net)*(1-h.ratio/100);
-   if(open>0)example=`<b>${profileLink(id)} 상담 예시</b><p>월 순${net>0?'수취':'지급'} ${Math.abs(net).toLocaleString()}달러 중 ${h.ratio}%를 헤지하면 ${Math.round(open).toLocaleString()}달러가 남습니다. 환율이 10원 ${net>0?'내리면 원화 수취액이':'오르면 원화 지급액이'} 약 ${Math.round(open*10).toLocaleString()}원 ${net>0?'줄어듭니다':'늘어납니다'}.</p>`;
-  }
- }
- return `<div class="sales-note">${angle[0]?`<b>영업 관점</b><p>${esc(angle[0])}</p>`:''}${example}<b>${item.demo?'다음 연락':'상담 질문'}</b><p>${esc(angle[1])}</p></div>`;
-}
 function signalProspects(item){
- const firms=item.matches.filter(m=>m.points>0&&window.KIT_DART[m.id]).slice(0,3);
+ const matches=item.kind==='뉴스'?[...new Set([...newsCompanies(item),...item.matches])]:item.matches;
+ const firms=matches.filter(m=>m.points>0&&window.KIT_DART[m.id]).slice(0,3);
  return `<div class="fw-prospects">${firms.length?'<strong>관련 기업 공시</strong>':''}${firms.map(m=>profileLink(m.id)).join('')}${signalCompany?`<button class="btn" data-act="plan" data-id="${esc(signalCompany)}" data-source-id="${esc(item.id)}">영업 계획</button>`:''}${button('미팅 자료에 추가','attach-source','',item.id)}</div>`;
 }
 function signalBody(){
@@ -1569,7 +1571,7 @@ function signalBody(){
  const current=hits.find(r=>r.id===signalFocus);
  const status=r=>r.kind==='뉴스'?'발표':ended(r)?'종료':r.date<=today?'진행일':'예정';
  return `<div class="grid signal-layout"><section class="panel signal-ledger"><div class="panel-h"><h2>${hits.length}건</h2><small>공개 자료 기준일 ${esc(signalSource.checked)}</small></div>${hits.map(x=>`<button type="button" class="wire-row ${isV3()&&x.points>=5&&!ended(x)&&x.kind!=='뉴스'?'notable':''} ${x.id===signalFocus?'selected':''}" data-act="signal-open" data-id="${x.id}" aria-pressed="${x.id===signalFocus}"><span class="wire-type wire-${x.kind==='행사'?'event':x.kind==='지표'?'metric':'news'}">${x.kind}</span><span><b>${esc(x.title)}</b><small>${esc(x.publisher)} / ${esc(x.label)}</small></span>${isV3()&&!signalCompany?matchMarks(x.matches):''}<span class="wire-status">${x.linked?'등록됨':ended(x)?status(x):score(x)}</span></button>`).join('')||empty(signalFilter==='saved'?'보관한 자료가 없습니다.':'조건에 맞는 자료가 없습니다.')}</section>
- <section class="panel wire-preview">${current?`<div class="panel-h"><span class="badge">${esc(current.kind)}</span><button type="button" class="btn jump-ledger" data-act="signal-list">목록 ${hits.length}건</button>${button(state.savedSignals.includes(current.id)?'보관 해제':'보관','signal-save','',current.id)}</div><p class="eyebrow">${esc(current.publisher)}</p><h2>${esc(current.title)}</h2><p class="hint">${esc(current.label)} / ${status(current)}</p><p class="wire-summary">${esc(current.summary===current.title?'':current.summary)}</p>${current.kind==='뉴스'||!ended(current)?`<div class="actions">${button(current.kind==='행사'?'관심 고객 알림에 추가':'연락 일정 잡기','event-remind','primary',current.id)}${state.relations.filter(r=>r.sourceId===current.id&&!r.closed).map(r=>`<a class="btn" href="#clients/${esc(r.company)}/news">${esc(name(r.company))} 알림 등록됨 ›</a>`).join('')}</div>`:''}${signalProspects(current)}${current.kind==='행사'?`<details class="wire-why"><summary>추천 근거</summary>${evidence(current)}</details>`:`${salesNote(current)}<div class="wire-why"><h3>선정 근거</h3>${evidence(current)}<p>${esc(current.reason)}</p><div class="actions">${current.tags.map(t=>`<span class="badge">${esc(t)}</span>`).join('')}</div></div>`}${current.url?`<a class="btn source" href="${esc(current.url)}" target="_blank" rel="noopener noreferrer">공식 원문 열기</a>`:current.eventId?button('일정 편집','edit-event','',current.eventId):''}`:empty('필터를 변경하거나 기업 관리에서 관심 키워드를 추가하세요.')}</section></div>`;
+ <section class="panel wire-preview">${current?`<div class="panel-h"><span class="badge">${esc(current.kind)}</span><button type="button" class="btn jump-ledger" data-act="signal-list">목록 ${hits.length}건</button>${button(state.savedSignals.includes(current.id)?'보관 해제':'보관','signal-save','',current.id)}</div><p class="eyebrow">${esc(current.publisher)}</p><h2>${esc(current.title)}</h2><p class="hint">${current.kind==='뉴스'?esc(current.date):esc(current.label)+' / '+status(current)}</p><p class="wire-summary">${esc(current.summary===current.title?'':current.summary)}</p>${current.kind==='뉴스'||!ended(current)?`<div class="actions">${button(current.kind==='행사'?'관심 고객 알림에 추가':'연락 일정 잡기','event-remind','primary',current.id)}${state.relations.filter(r=>r.sourceId===current.id&&!r.closed).map(r=>`<a class="btn" href="#clients/${esc(r.company)}/news">${esc(name(r.company))} 알림 등록됨 ›</a>`).join('')}</div>`:''}${signalProspects(current)}${current.kind!=='지표'?`<details class="wire-why"><summary>추천 근거</summary>${evidence(current)}</details>`:`<div class="wire-why"><h3>선정 근거</h3>${evidence(current)}<p>${esc(current.reason)}</p><div class="actions">${current.tags.map(t=>`<span class="badge">${esc(t)}</span>`).join('')}</div></div>`}${current.url?`<a class="btn source" href="${esc(current.url)}" target="_blank" rel="noopener noreferrer">공식 원문 열기</a>`:current.eventId?button('일정 편집','edit-event','',current.eventId):''}`:empty('필터를 변경하거나 기업 관리에서 관심 키워드를 추가하세요.')}</section></div>`;
 }
 function signals(){
  if(signalFilter==='relations')return relationshipPage(signalCompany);
@@ -1885,10 +1887,10 @@ function edit(type,id,event=null,finishing=false,seed={}){
  ${isEvent?field('담당자',input('manager','text',x.manager??salesperson(x.company),'maxlength="60"'))+teamField(x):''}
  ${isEvent?"":"<div class='full fixing' role='status'></div>"}
  ${!isEvent?`<div class="full journal-fields">
- ${field('상담 내용',area('discussion',x.discussion??x.note,'placeholder="논의한 내용과 고객 반응"'),true)}
+ ${field('미팅 내용',area('discussion',x.discussion??x.note,'placeholder="논의한 내용과 고객 반응"'),true)}
  ${field('고객 요청',area('request',x.request,'placeholder="요청 자료와 확인 사항"'))}
  ${field('후속 조치',area('followUp',x.followUp,'placeholder="예시) 만기 연장 비용 비교표 전달"'))}
- ${event&&journal?`<label class="field full">상담 후 단계<select name="resultStage">${option('','현재 단계 유지 / '+(stages[state.pipeline[event.company]?.stage]||'미확인'),'')}${stages.map((s,i)=>option(i,s)).join('')}</select></label>`:''}
+ ${event&&journal?`<label class="field full">미팅 후 단계<select name="resultStage">${option('','현재 단계 유지 / '+(stages[state.pipeline[event.company]?.stage]||'미확인'),'')}${stages.map((s,i)=>option(i,s)).join('')}</select></label>`:''}
  <div class="full follow-control">
   <label><input name="addTask" type="checkbox" ${x.followTask||!x.followUp?'checked':''}> 후속 조치를 해야 할 일에 추가</label>
   <label>기한 ${input('due','date',x.followTask?.due,'min="2000-01-01" max="2100-12-31"')}</label>
@@ -1938,7 +1940,7 @@ function edit(type,id,event=null,finishing=false,seed={}){
   function syncKind(){
    const meeting=kind.value==='미팅';
    syncFollow();
-   discussion.parentElement.firstChild.textContent=meeting?'상담 내용':'기록 내용';
+   discussion.parentElement.firstChild.textContent=meeting?'미팅 내용':'기록 내용';
    discussion.placeholder=meeting?'논의한 내용과 고객 반응':'';
    for(const input of [request,followUp])input.parentElement.hidden=!meeting&&!input.value;
   }
@@ -1953,9 +1955,9 @@ function edit(type,id,event=null,finishing=false,seed={}){
    data.discussion=data.request=data.followUp=null;
   }
   if(!isEvent&&event&&data.resultStage&&!finishing&&!data.complete){
-   modal.querySelector('.form-error').textContent='상담 단계를 변경하려면 미팅을 완료해 주세요.';return;
+   modal.querySelector('.form-error').textContent='영업 단계를 변경하려면 미팅을 완료해 주세요.';return;
   }
-  if(!isEvent&&event&&data.resultStage&&!data.note)data.note='상담 단계 변경 / '+stages[Number(data.resultStage)];
+  if(!isEvent&&event&&data.resultStage&&!data.note)data.note='영업 단계 변경 / '+stages[Number(data.resultStage)];
   if(isEvent?!data.title:!data.note){modal.querySelector('.form-error').textContent=isEvent?'일정 제목을 입력해 주세요.':'기록 내용을 입력해 주세요.';return}
   if(isEvent){data.done=Boolean(data.done);data.assignees=teammates(data).join(', ')}
   else{
@@ -2008,7 +2010,7 @@ function edit(type,id,event=null,finishing=false,seed={}){
  modal.querySelector('[data-act=delete]')?.addEventListener('click',()=>{
   const linkedLog=isEvent&&state.logs.some(l=>l.eventId===id);
   const hasResources=isEvent&&state.briefs[original.company]?.meetings?.['event:'+id]?.resources?.length;
-  if(!window.confirm(original?.followTask?'이 일지와 연결된 할 일을 함께 삭제할까요?':linkedLog||hasResources?'일정과 연결된 상담 기록, 준비 자료와 후속 할 일도 함께 삭제할까요?':'이 기록을 이 브라우저에서 삭제할까요?'))return;
+  if(!window.confirm(original?.followTask?'이 일지와 연결된 할 일을 함께 삭제할까요?':linkedLog||hasResources?'일정과 연결된 영업 일지, 준비 자료와 후속 할 일도 함께 삭제할까요?':'이 기록을 이 브라우저에서 삭제할까요?'))return;
   if(linkedLog)state.logs=state.logs.filter(l=>l.eventId!==id);
   if(isEvent){
    const meetings=state.briefs[original.company]?.meetings;
@@ -2029,7 +2031,7 @@ document.addEventListener('click',e=>{
  }
  if(act==='plan-ent'){
   const d=ent.fact(id);
-  return planEditor(id,{title:ent.label+' / '+d.policy+'\n상담 시 확인 / '+d.question,href:ent.compareLink(id)+'/policy'});
+  return planEditor(id,{title:ent.label+' / '+d.policy+'\n미팅 확인 사항 / '+d.question,href:ent.compareLink(id)+'/policy'});
  }
  if(act==='attach-ent')return materialPicker('',id,ent.capture(id,Number(b.closest('[data-en]').dataset.index)));
  if(act==='attach-source')return materialPicker(id,b.dataset.company||signalCompany);

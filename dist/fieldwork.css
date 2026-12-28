@@ -91,9 +91,10 @@
 .sales-topics article:first-child{padding-left:0}
 .sales-topics article:last-child{padding-right:0}
 .sales-topics article>a{display:grid;gap:6px;color:inherit;font-size:1.06rem}
+.sales-topics article>a small{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
 .sales-topics article>a:hover strong{color:var(--blue);text-decoration:underline}
 .sales-topics article>div{margin-top:auto;display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap}
-.sales-topics p{line-height:1.6;font-size:.95rem;margin:0 0 5px}
+.sales-topics p{line-height:1.6;text-wrap:pretty;font-size:.95rem;margin:0 0 5px}
 .sales-topics small,.material-picker small,.meeting-resource small,.mini-row small{color:var(--muted);font-size:.88rem}
 .sales-topics .company-link{display:flex;align-items:center;gap:6px;font-weight:650}
 .fw-prospects .btn{margin-left:auto}
@@ -123,7 +124,7 @@
  .sales-topics{grid-template-columns:1fr}
  .sales-topics article{padding:12px 0;gap:5px}
  .sales-topics article+article{border-left:none;border-top:1px solid var(--line)}
- .sales-topics article>a{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px}
+ .sales-topics article>a{gap:5px}
  .sales-topics article:last-child{padding-bottom:0}
 }
 @media(max-width:560px){

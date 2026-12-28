@@ -32,7 +32,7 @@ window.KitFieldwork = (() => {
  function peers(rows){
   const sectors=[...new Set(rows.map(c=>c.sector))];
   return `<div class="fw fw-peers"><div class="fw-context"><h2>연간 환위험 관리 공시</h2><span>2025년 사업보고서 / ${sectors.length}개 업종 / ${rows.length}개사</span></div>
-   <p class="fw-muted">수록 기업의 공시 사례입니다. 관리 수단만 기재했거나 계약이 확인되지 않은 경우 실제 거래 여부는 상담에서 확인하세요.</p>
+   <p class="fw-muted">수록 기업의 공시 사례입니다. 관리 수단만 기재했거나 계약이 확인되지 않은 경우 실제 거래 여부는 고객에게 확인하세요.</p>
    ${sectors.map(s=>{
     const list=rows.filter(c=>c.sector===s);
     return `<section class="panel"><div class="panel-h"><h2>${s}</h2><small>${list.length}개사</small></div>
@@ -40,7 +40,7 @@ window.KitFieldwork = (() => {
      ${list.map(({code,name})=>{
       const d=facts[code];
       return `<div class="fw-peer"><div><a class="company-link" href="${link(code)}">${name}</a><small>${category(code)}</small></div>
-        <div>${d.policy}${window.KitEnt.fact(code)?`<small>상담 시 확인　${window.KitEnt.fact(code).check}</small>`:''}${d.partner?.length?`<small>${d.partner.map(x=>x.join(' / ')).join('<br>')}</small>`:''}</div>
+        <div>${d.policy}${window.KitEnt.fact(code)?`<small>미팅 확인 사항　${window.KitEnt.fact(code).check}</small>`:''}${d.partner?.length?`<small>${d.partner.map(x=>x.join(' / ')).join('<br>')}</small>`:''}</div>
         <div>${source(d.links.r,'원문')}<a href="${link(code,'hedge')}">헤지 비교 ›</a></div></div>`;
      }).join('')}</section>`;
    }).join('')}</div>`;
@@ -142,7 +142,7 @@ window.KitFieldwork = (() => {
     <button class="btn" data-act="attach-case" type="button">미팅 자료에 추가</button></div>
    <div class="fw-output" aria-live="polite">${result(code,ratio,mode,currency)}</div>
    <p class="fw-muted">${disclaimer} 거래 비용은 제외했습니다.</p>
-   <div class="fw-ask"><strong>상담 질문</strong> ${window.KitEnt.fact(code)?.question||facts[code].question} <a href="${link(code,'meeting')}">미팅 준비 ›</a></div>
+   <div class="fw-ask"><strong>미팅 질문</strong> ${window.KitEnt.fact(code)?.question||facts[code].question} <a href="${link(code,'meeting')}">미팅 준비 ›</a></div>
   </section>`;
  }
  document.addEventListener('change',e=>{

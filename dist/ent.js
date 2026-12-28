@@ -149,7 +149,7 @@ window.KitEnt=(()=>{
  }
  function results(codes,focus,i){
   return `<div class="en-head"><h2>외환 손익 비교</h2>${controls(i)}</div>
-  <p>매출 대비 손익 비중입니다. 기업을 선택하면 2026년 3분기 보고서에서 확인한 관리 방식과 상담 질문이 표시됩니다.</p>
+  <p>매출 대비 손익 비중입니다. 기업을 선택하면 2026년 3분기 보고서에서 확인한 관리 방식과 미팅 질문이 표시됩니다.</p>
   <div class="en-pair">${plot(codes,focus,i)}${focusPanel(focus,i)}</div>
   <div class="en-table"><div class="en-row"><span>기업 / 억 원</span><span>외환차손익</span><span>외화환산손익</span><span>합산 손익</span><span>매출 대비</span></div>
   ${codes.map(c=>{
@@ -197,7 +197,7 @@ window.KitEnt=(()=>{
    ${line('금융기관 약정',(c,d)=>d.bank.map(b=>b.join(' / ')).join('<br>')+'<br>'+source(c,'b','연결 주석'))}
    ${line('매출 구성',(c,d)=>d.sales+'<br>'+source(c,'s','매출 원문'))}
    ${line('외환 관련 손익',c=>`1~9월　${amount(figures(c,1).total,'억 원')}<br>7~9월　${amount(figures(c,0).total,'억 원')}`)}
-   ${line('상담 시 확인',(c,d)=>`<b>${d.focus}</b><p>${d.check}</p><div class="en-links"><button type="button" class="btn" data-act="plan-ent" data-id="${c}">영업 계획</button><a href="${profileLink(c)}">기업 관리 ›</a></div>`)}
+   ${line('미팅 확인 사항',(c,d)=>`<b>${d.focus}</b><p>${d.check}</p><div class="en-links"><button type="button" class="btn" data-act="plan-ent" data-id="${c}">영업 계획</button><a href="${profileLink(c)}">기업 관리 ›</a></div>`)}
    <small>2026년 3분기 보고서 기준 / 매출과 약정 정보는 실제 결제 통화나 헤지 비율을 뜻하지 않습니다.</small></div>`;
  }
  function compare(codes,focus,i=1,mode='reported',peer){

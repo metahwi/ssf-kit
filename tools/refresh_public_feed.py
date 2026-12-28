@@ -12,9 +12,16 @@ import xml.etree.ElementTree as ET
 FEED = "https://www.federalreserve.gov/feeds/press_monetary.xml"
 TARGET = Path(__file__).resolve().parents[1] / "dist" / "feed-snapshot.js"
 TITLES = {
-    "Federal Reserve issues FOMC statement": ("FOMC 성명", "연준의 정책 결정문입니다. 결정 내용과 발표 시점은 원문에서 확인할 수 있습니다."),
-    "Federal Reserve Board and Federal Open Market Committee release economic projections": ("FOMC 경제 전망", "연준이 공개한 경제 전망 자료입니다. 시장 전망과 개별 기업의 결제 일정은 별개입니다."),
-    "Minutes of the Federal Open Market Committee": ("FOMC 의사록", "연준이 공개한 회의 기록입니다. 다음 회의의 결정이나 환율 방향을 뜻하지 않습니다."),
+    "Federal Reserve issues FOMC statement": ("FOMC 성명", "연준이 기준금리 결정과 미국의 물가, 고용에 대한 평가를 발표했다."),
+    "Federal Reserve Board and Federal Open Market Committee release economic projections": ("FOMC 경제 전망", "연준이 회의 참가자들의 성장률, 실업률, 물가 상승률과 금리 전망을 공개했다."),
+    "Minutes of the Federal Open Market Committee": ("FOMC 의사록", "연준이 지난 회의의 금리 결정 과정과 위원들의 경기 판단을 담은 의사록을 공개했다."),
+}
+
+# Only apply reviewed figures to the exact release they came from.
+REVIEWED = {
+    "monetary20261209a": ("미 연준, 기준금리 0.25%p 인상", "연방기금금리 목표 범위는 연 4.00~4.25%로 올랐다. 표결에 참여한 12명 모두 인상에 찬성했다."),
+    "monetary20261209b": ("연준, 2027년 미국 성장률 전망 상향", "12월 회의 참가자들의 2027년 실질 GDP 성장률 전망 중간값은 2.5%로, 9월 전망보다 0.1%p 높아졌다."),
+    "monetary20261118a": ("10월 FOMC 의사록 공개", "10월 회의에서 위원 10명은 기준금리를 연 3.75~4.00%로 유지하는 데 찬성했고, 2명은 0.25%p 인상을 지지했다."),
 }
 
 def collect(data, as_of):
@@ -32,6 +39,7 @@ def collect(data, as_of):
         if not as_of-timedelta(days=35) <= sent <= as_of:
             continue
         suffix=parsed.path.rsplit("/",1)[-1].split(".")[0]
+        match = REVIEWED.get(suffix, match)
         out.append({"id":suffix,"kind":"뉴스","title":match[0],"publisher":"미 연방준비제도","date":sent.isoformat(),"label":f"발표 {sent:%m.%d} / 미국 현지","url":url,"tags":["달러","금리"],"companies":["c1","c2","c3","c4","c5"],"summary":match[1],"reason":"달러 수취 또는 지급 일정이 있는 기업에 통화정책 배경을 설명할 때 참고할 자료입니다."})
     return sorted({x["id"]:x for x in out}.values(),key=lambda x:x["date"],reverse=True)[:3]
 
