@@ -21,12 +21,20 @@
 #main .ds-stamp a:hover,.ds-stamp button:hover,.ds-report a:hover,#modal .ds-log td a:hover{text-decoration:underline;text-underline-offset:3px}
 #main .firm-summary .ds-stamp{margin:10px 0 12px}
 #main .firm-summary .ds-stamp>div{justify-content:flex-start}
-:root[data-palette=sf26v3] body .shell .workspace #main .ds-report .report-tabs.ds-tabs{
+:root[data-palette=sf26v3] body .shell .workspace #main .filing-main .report-tabs.ds-tabs{
  top:0;background:var(--surface,#fff);border-radius:0;gap:clamp(6px,1.5cqw,20px);border-bottom:1px solid var(--line);padding:0;box-shadow:none;
  scrollbar-width:none
 }
-:root[data-palette=sf26v3] body .shell .workspace #main .ds-report .report-tabs.ds-tabs button{padding:10px 2px;border-radius:0;color:var(--muted);font-size:.94rem;border-bottom:3px solid transparent}
-:root[data-palette=sf26v3] body .shell .workspace #main .ds-report .report-tabs.ds-tabs button[aria-current=true]{color:var(--ds-blue);border-bottom-color:var(--ds-blue);font-weight:700}
+:root[data-palette=sf26v3] body .shell .workspace #main .filing-main .report-tabs.ds-tabs button{padding:10px 2px;border-radius:0;color:var(--muted);font-size:.94rem;border-bottom:3px solid transparent}
+:root[data-palette=sf26v3] body .shell .workspace #main .filing-main .report-tabs.ds-tabs button[aria-current=true]{color:var(--ds-blue,var(--action-accent));border-bottom-color:currentColor;font-weight:700}
+:root[data-palette=sf26v3] body .shell .workspace #main .filing-main>.report-tabs.ds-tabs{padding-inline:16px}
+#main .filing-main .ds-tabs button:is(:hover,:focus-visible){background:transparent!important;color:var(--action-accent)!important}
+/* Desktop already reserves 68px of scroll padding for the sticky tabs. */
+:root[data-palette] body .shell .workspace #main .filing-main :is(.ds-part,.report-part){scroll-margin-top:0}
+:root[data-palette] #main #demo-filings .watch button{
+ border:0;border-radius:0;border-bottom:2px solid var(--line);box-shadow:none;background:transparent!important;padding:10px 15px
+}
+:root[data-palette] #main #demo-filings .watch button:is(:hover,[aria-pressed=true]){border-color:var(--action-accent)!important}
 .ds-part{padding:24px 0}
 .ds-part+.ds-part{border-top:1px solid var(--line)}
 .ds-head{gap:10px 12px;margin-bottom:16px}
@@ -75,7 +83,9 @@
 .ds-log p{margin-top:16px}
 .ds-tip{position:fixed;pointer-events:none;z-index:99;max-width:min(280px,95vw);border-radius:10px;background:#122644f7;color:white;box-shadow:0 6px 24px #1425342a;padding:11px 15px;white-space:pre-line;font-size:.88rem;line-height:1.65}
 .ds-tip::first-line{font-weight:650;color:#b5d8ff}
-@media(max-width:960px){.ds-part{scroll-margin-top:54px}}
+@media(max-width:960px){
+ :root[data-palette] body .shell .workspace #main .filing-main :is(.ds-part,.report-part){scroll-margin-top:56px}
+}
 @container firm (max-width:850px){
  .ds-income{gap:8px}.ds-income>div+div{padding-left:8px}
  .ds-pair{gap:10px;grid-template-columns:minmax(0,1fr) minmax(320px,1fr)}
@@ -107,7 +117,7 @@
  .ds-options button{font-size:.8rem;padding:6px 8px}
  .ds-shock .ds-options button{flex:1;padding:6px 3px}
  .ds-regnum{font-size:.88rem}
- :root[data-palette=sf26v3] body .shell .workspace #main .ds-report .report-tabs.ds-tabs button{font-size:.87rem}
+ :root[data-palette=sf26v3] body .shell .workspace #main .filing-main .report-tabs.ds-tabs button{font-size:.87rem}
 }
 @media(max-width:520px){
  #modal .ds-log :is(td,th){font-size:.8rem;padding:10px 3px}
@@ -137,7 +147,7 @@
 .ds-terms{margin:18px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;border-top:1px solid var(--line);padding-top:18px;line-height:1.65}
 .ds-terms dd{margin:0;overflow-wrap:anywhere}
 :root[data-palette] body .shell .workspace #main .ds-report>.report-part{
- gap:0;scroll-margin-top:52px;
+ gap:0;
 }
 :root[data-palette] body .shell .workspace #main .ds-report>.report-part>.panel {
  padding:24px 0;margin:0;border:0;border-top:1px solid var(--line);box-shadow:none;border-radius:0;

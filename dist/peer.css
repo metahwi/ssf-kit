@@ -1,7 +1,40 @@
 .peer-tools,.peer-switch{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.peer-tools{margin:12px 0 18px}
-.peer-tools input,.peer-tools select,.peer-scenario select{font:inherit;background:white;padding:11px;border:1px solid var(--line);border-radius:10px;min-width:0}
-.peer-tools input{flex:1}
+.peer-tools{margin:12px 0 18px;column-gap:32px}
+.filing-filters,.filing-conditions,.filing-search{display:flex;align-items:center;min-width:0}
+.filing-filters{flex:1 1 32rem;justify-content:space-between;flex-wrap:wrap;gap:6px 24px}
+.filing-search{flex:1 1 16rem;max-width:27.5rem;gap:10px;color:var(--muted);border-bottom:1px solid currentColor}
+.filing-search:focus-within{color:var(--action-accent);box-shadow:0 1px currentColor}
+.filing-search .ico{width:1.25rem;height:1.25rem}
+.filing-conditions{flex-wrap:wrap;gap:0 2em;font-size:.94rem;font-weight:550;overflow:clip}
+.filing-conditions label{position:relative;max-width:100%}
+.filing-conditions label+label::before{content:"";position:absolute;top:32%;bottom:32%;left:-1em;border-left:1px solid var(--line-strong,var(--line))}
+.filing-conditions label::after{content:"";position:absolute;right:5px;top:42%;width:.42em;height:.42em;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+:root[data-palette] #main .filing-filters :is(#company-search,select){
+ font:inherit;color:var(--ink);min-width:0;max-width:100%;min-height:42px;
+ border:none;border-radius:0;background:transparent!important
+}
+#main .filing-search #company-search{flex:1;padding:0;outline:none;box-shadow:none}
+#main .filing-search input::placeholder{color:var(--muted);opacity:1}
+.filing-conditions select{appearance:none;field-sizing:content;padding:0 1.48em 0 0;cursor:pointer;outline-offset:-2px}
+:root[data-palette] #main .filing-conditions label:is(:hover,:focus-within,:has(option:checked:not([value=""]))) select{
+ color:var(--action-accent)!important;box-shadow:inset 0 -2px currentColor
+}
+.filing-conditions option{background:var(--surface,#fff);color:var(--ink)}
+#main #demo-filings select{
+ font-family:inherit;max-width:100%;min-height:36px;padding:5px 2px;cursor:pointer;
+ background:transparent!important;border:0;border-bottom:1px solid var(--line-strong,var(--line));border-radius:0
+}
+#main #demo-filings select:is(:hover,:focus){border-color:var(--action-accent)!important}
+@media(max-width:660px){
+ .filing-search{max-width:none;flex-basis:100%}
+ .filing-conditions{font-size:.87rem;column-gap:1.4em}
+ .filing-conditions label+label::before{left:-.7em}
+}
+@media(forced-colors:active){
+ .filing-conditions select{appearance:auto}
+ .filing-conditions label::after{display:none}
+ #main .filing-search #company-search:focus-visible{outline:2px solid Highlight}
+}
 .peer-switch .btn{font-size:15px;padding:9px 14px}
 .peer-switch .btn[aria-pressed=true]{background:var(--action,var(--blue));color:white}
 .peer-view{font-variant-numeric:tabular-nums;min-width:0}
@@ -29,14 +62,18 @@
  .rank-line{grid-template-columns:1fr auto;gap:10px}
  .peer-track{grid-row:2;grid-column:1/-1;margin:4px 8px 10px}
  .peer-switch .btn{font-size:14px;padding:8px 10px}
- .peer-tools input{flex-basis:100%}
  .peer-scenario .panel-h{flex-wrap:wrap}
 }
 .public-row{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center}
-.public-row .disc-company{display:flex;align-items:center;gap:10px;text-align:left;overflow-wrap:anywhere}
+.public-row+.public-row{border-top:1px solid var(--line)}
+#demo-filings .public-list .group-title{border-radius:0;padding:7px 6px}
+#demo-filings .public-list .industry-mark{background:none}
+#demo-filings .public-row .disc-company{display:flex;align-items:center;gap:10px;text-align:left;overflow-wrap:anywhere;border:0;border-radius:0;padding:10px}
+#main #demo-filings .disc-company.active{background:transparent!important;box-shadow:inset 3px 0 var(--action-accent)}
+#main #demo-filings .disc-company:is(.active,:hover) b{color:var(--action-accent)!important}
 .public-row .disc-company small{display:block}
-.star-firm{font:24px/1 sans-serif;background:transparent;color:#64748b;border:0;cursor:pointer;min-height:44px;border-radius:10px}
-.star-firm:hover{background:var(--wash)}
+.star-firm{font:24px/1 sans-serif;background:transparent;color:#64748b;border:0;cursor:pointer;min-height:44px;border-radius:0}
+.star-firm:hover{color:var(--action-accent)}
 .star-firm[aria-pressed=true]{color:#af7100}
 .public-list{max-height:68vh;overflow:auto}
 .filing-main{min-width:0}
