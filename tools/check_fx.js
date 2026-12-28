@@ -134,6 +134,32 @@ console.log('Inline strategy comparisons / 25 accounts / 3 modes passed');
   [2025,1912076000,418993000],[2026,28958798200,-38026700800]
  ]);
  assert.deepEqual(risk.totals,{actual:47128016000,gross:-18805318000,fees:1218393000,net:-20023711000,after:27104305000});
+ // The paired bars must use one scale, including the loss-to-profit swing in 2025.
+ const chart=s=>h.render(h.encode(s)).match(/<figure class="hh-graph"[\s\S]*?<\/figure>/)[0];
+ const graph=chart(initial);
+ assert.doesNotMatch(graph,/2026년|669\.85|380\.27/);
+ assert.match(graph,/공시 손익 \(추가 헤지 없음\)/);
+ assert.match(graph,/추정 노출액의 50%/);
+ assert.match(graph,/이익 전환/);
+ assert.deepEqual([...graph.matchAll(/<strong>([^<]+)<\/strong>/g)].map(m=>m[1]),[
+  '+110.21','+152.42','+376.00','+114.43','−14.93','+4.19',
+  '+471.28','+271.04','390.94','148.23'
+ ]);
+ for(const ratio of [0,50,100]){
+  const s={...initial,ratio},plot=chart(s);
+  const zero=Number(plot.match(/--zero:([\d.]+)%/)[1]);
+  const bars=[...plot.matchAll(/class="hh-bar (hh-reported|hh-modeled)( hh-left)?" style="--end:([\d.]+)%/g)];
+  const amounts=h.calculate(s).rows.filter(r=>!r.interim).flatMap(r=>[r.actual,r.after]);
+  assert.equal(bars.length,6);
+  const units=(+bars[0][3]-zero)/amounts[0];
+  assert.ok(units>0);
+  bars.forEach((m,i)=>{
+   assert.equal(m[1],i%2?'hh-modeled':'hh-reported');
+   assert.equal(!!m[2],amounts[i]<0);
+   assert.ok(+m[3]>=0&&+m[3]<=100);
+   close(+m[3]-zero,amounts[i]*units);
+  });
+ }
  const sales=h.parse('futures-sales-50-1550');
  assert.equal(h.calculate(sales).totals.after,41720004300);
  const starts=['20230102','20230413','20240411','20250417','20260416'];

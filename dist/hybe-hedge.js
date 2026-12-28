@@ -8,6 +8,7 @@ window.KitHybeHedge=(()=>{
  const won=v=>sign(v)+fmt(Math.abs(v))+'원';
  // Preserve small changes after costs, even below one hundredth of an eok.
  const money=v=>sign(v)+fmt(Math.abs(v)/1e8,v&&Math.abs(v)<5000000?(Math.abs(v)<5000?8:4):2);
+ const absolute=v=>money(Math.abs(v)).replace(/^\+/,'');
  const quote=t=>fmt(t/10,1);
  const dates=d=>d.slice(0,4)+'.'+d.slice(4,6)+'.'+d.slice(6);
  // A sensitivity-equivalent USD amount is not a cash balance. Keep the two
@@ -75,11 +76,12 @@ window.KitHybeHedge=(()=>{
    return {start,date,enter,exit};
   });
  }
+ const reported=()=>KitEnt.annualResults(code).filter(d=>d.year>=2023&&d.year<=2025);
  function calculate(s){
   if(!valid(s))throw new RangeError('Invalid hedge inputs');
-  const actual=KitEnt.annualResults(code).filter(d=>d.year>=2023&&d.year<=2025);
+  const actual=reported();
   if(actual.length!==3||actual.some((d,i)=>d.year!==2023+i))throw new Error('Incomplete annual FX results');
-  const ytd={year:2026,total:KitEnt.figures(code,1).total,url:reports.links.b,interim:true};
+  const ytd={year:2026,...KitEnt.figures(code,1),url:reports.links.b,interim:true};
   const rows=[...actual,ytd].map(d=>{
    const trail=legs(d.year,d.interim?9:12).map(leg=>{
     const pos=position(s,leg.start);
@@ -89,7 +91,7 @@ window.KitHybeHedge=(()=>{
    const open=trail[0].enter,close=trail.at(-1).exit;
    const roll=trail.slice(1).reduce((sum,r,i)=>sum+r.enter-trail[i].exit,0);
    const gross=trail.reduce((v,r)=>v+r.gross,0),fees=trail.reduce((v,r)=>v+r.fees,0),net=gross-fees;
-   return {year:d.year,url:d.url,interim:d.interim,trail,open,close,roll,gross,fees,net,actual:d.total,after:d.total+net};
+   return {year:d.year,url:d.url,interim:d.interim,fx:d.fx,translation:d.translation,trail,open,close,roll,gross,fees,net,actual:d.total,after:d.total+net};
   });
   const totals={};
   for(const k of ['actual','gross','fees','net','after'])totals[k]=rows.reduce((v,r)=>r.interim?v:v+r[k],0);
@@ -121,7 +123,7 @@ window.KitHybeHedge=(()=>{
  function methodNote(s){
   if(s.basis==='manual')return '전 기간에 같은 달러 금액을 적용합니다. 같은 기간의 달러 수취와 지급을 상계한 뒤 기존 헤지분을 제외하고 입력하세요.';
   if(s.basis==='sales')return '매출채권 순액 중 북미 매출 비중만큼을 달러로 받는다고 가정합니다. 대금 회수와 달러 지출은 별도 확인이 필요합니다.';
-  return '달러 환율이 10% 오를 때의 세후손익 변동액을 달러로 역산했습니다. 공시 시점에 맞춰 계약 수를 변경하며 실제 환전 예정액은 별도로 확인해야 합니다.';
+  return '달러 노출액은 원/달러 환율 10% 상승 시 세후손익 변동액으로 추정했습니다. 이 추정치는 선물 계약 수를 정하는 데만 사용했습니다.';
  }
  function basisTable(s,rows){
   if(s.basis==='manual')return '';
@@ -161,32 +163,97 @@ window.KitHybeHedge=(()=>{
   if(r.actual<0&&r.after>0)return '이익 전환';
   return r.actual<0?(r.net>0?'손실 감소':'손실 증가'):(r.net>0?'이익 증가':'이익 감소');
  }
- function results(s){
-  const {rows,totals}=calculate(s);
-  const high=Math.max(...rows.filter(r=>!r.interim).map(r=>Math.abs(r.net)),1);
-  const row=(r,total=false)=>{
-   const changes=total?[]:r.trail.filter((l,i)=>!i||l.lots!==r.trail[i-1].lots);
-   const tip=[total?'3개년 합계':title(r),'공시 외환 손익  '+won(r.actual),
-    ...(total?[]:['진입 '+quote(r.open)+'원 / 청산 '+quote(r.close)+'원 / 교체 차액 합계 '+quote(r.roll)+'원']),
-    ...changes.map(l=>dates(l.start)+'  '+lotsLabel(l.lots)),
-    '선물 매매손익  '+won(r.gross),'수수료  '+fmt(r.fees)+'원','순손익  '+won(r.net),
-    '가상 헤지 후  '+won(r.after)].join('&#10;');
-   const width=Math.abs(r.net)*49/high;
-   const tone=r.net<0?'negative':r.net>0?'positive':'';
-   return `<tr class="${total?'hh-total':r.interim?'hh-ytd':''}">
-    <th scope="row">${total?'3개년 합계':sourceLink(r,title(r))}${r.interim?'<small>합계 제외</small>':''}</th>
-    <td>${money(r.actual)}</td><td class="hh-after">${money(r.after)}</td>
-    <td class="${tone}"><span class="hh-diff" role="img" aria-label="${tip}" tabindex="0" data-ds-tip="${tip}">
-     ${total||r.interim?'':`<span class="hh-rail" aria-hidden="true"><i style="width:${width}%"></i></span>`}
-     <b>${money(r.net)}</b></span></td><td class="hh-result">${outcome(r)}</td></tr>`;
+ // The baseline is the reported FX result. The only difference is the
+ // hypothetical USD futures trade, net of both sides of the commission.
+ function periodTip(r){
+  const changes=r.trail.filter((l,i)=>!i||l.lots!==r.trail[i-1].lots);
+  const facts=[title(r)+' / 연결 세전 손익',
+   '외환차손익  '+won(r.fx),'외화환산손익  '+won(r.translation),'공시 외환 손익  '+won(r.actual)];
+  return [...facts,
+   '달러선물 매매손익  '+won(r.gross),
+   '거래 수수료  '+fmt(r.fees)+'원',
+   '추가 헤지 후  '+won(r.after),
+   '차이  '+won(r.net),
+   '진입 '+quote(r.open)+'원 / 청산 '+quote(r.close)+'원 / 교체 차액 합계 '+quote(r.roll)+'원',
+   ...changes.map(l=>dates(l.start)+'  '+lotsLabel(l.lots))].join('&#10;');
+ }
+ function scale(years){
+  const amounts=years.flatMap(r=>[r.actual,r.after??r.actual]).map(v=>v/1e8);
+  const lo=Math.min(0,...amounts),hi=Math.max(0,...amounts);
+  const raw=(hi-lo)/5||1,base=10**Math.floor(Math.log10(raw));
+  const step=[1,2,2.5,5,10].find(n=>n*base>=raw)*base;
+  const min=Math.floor(lo/step)*step,max=Math.ceil(hi/step)*step||step;
+  const at=value=>100*(value-min)/(max-min)+'%';
+  const ticks=[];
+  for(let v=min;v<=max;v+=step)ticks.push({value:v,x:at(v)});
+  return {ticks,at,zero:at(0)};
+ }
+ function delta(r){
+  return `<span class="hh-change"><b class="${r.net>0?'positive':r.net<0?'negative':''}">${money(r.net)}</b><span>${outcome(r)}</span></span>`;
+ }
+ function spread(years,key){
+  const values=years.map(r=>r[key]);
+  return Math.max(...values)-Math.min(...values);
+ }
+ function chart(s,data){
+  // Keep the reported series in place while a custom amount or fee is incomplete.
+  const years=data?data.rows.filter(r=>!r.interim):reported().map(r=>({...r,actual:r.total}));
+  const total=years.reduce((sum,r)=>sum+r.actual,0);
+  const {ticks,at,zero}=scale(years);
+  const lines=ticks.map(t=>`<i class="${t.value===0?'hh-zero':''}" style="left:${t.x}"></i>`).join('');
+  const bar=(v,series)=>`<div class="hh-bar ${series}${v<0?' hh-left':''}" style="--end:${at(v/1e8)}">
+   <i></i><strong>${money(v)}</strong></div>`;
+  const year=r=>{
+   const tip=data?periodTip(r):title(r)+' 공시 외환 손익 '+won(r.actual);
+   return `<div class="hh-year">
+    ${sourceLink(r,title(r))}
+    <div class="hh-pair" tabindex="0" role="img" aria-label="${tip}" data-ds-tip="${tip}">
+     <div aria-hidden="true">${lines}${bar(r.actual,'hh-reported')}${data?bar(r.after,'hh-modeled'):'<div class="hh-bar"></div>'}</div>
+    </div>
+    ${data?delta(r):'<span class="hh-change">—</span>'}
+   </div>`;
   };
-  return `<div class="hh-position"><strong>${summary(s,rows)}</strong>
-    <span class="hh-units">연결 / 전체 통화 / 세전 / 억 원　<a href="#filings/overview/${code}">기업 공시 ›</a></span></div>
-   <div class="hh-scroll"><table class="hh-table" aria-label="하이브 공시 외환 손익과 달러선물 추가 헤지 후 손익 비교, 억 원">
-    <thead><tr><th scope="col">기간</th><th scope="col">공시 손익</th><th scope="col">가상 헤지 후</th><th scope="col">차이</th><th scope="col">손익 변화</th></tr></thead>
-    <tbody>${rows.filter(r=>!r.interim).map(r=>row(r)).join('')}${row(totals,true)}</tbody>
-    <tbody>${row(rows.at(-1))}</tbody></table></div>
-   <p class="hh-note">가상 헤지 후 손익 = 공시 외환 손익 + 달러선물 매매손익 − 수수료　(원 단위 합산 후 반올림)</p>
+  const metric=(label,before,after,signed)=>{
+   const value=signed?money:absolute;
+   const change=data?after-before:0;
+   const tip=[label,'공시 기준  '+won(before),...(data?['추가 헤지 가정  '+won(after),'차이  '+won(change)]:[])].join('&#10;');
+   return `<div class="hh-metric">
+    <span>${label}</span>
+    <div tabindex="0" data-ds-tip="${tip}" role="img" aria-label="${tip}">
+     <strong>${value(before)}</strong><span aria-hidden="true">→</span><strong>${data?value(after):'—'}</strong>
+     <small>${!data?'':change?absolute(change)+'억 원'+(change>0?' 증가':' 감소'):'변화 없음'}</small></div>
+   </div>`;
+  };
+  return `<figure class="hh-graph" style="--zero:${zero}">
+   <figcaption>
+    <span class="hh-key">공시 손익 (추가 헤지 없음)</span>
+    <span class="hh-key hh-modeled">${data?'달러선물 추가 가정 ('+(s.basis==='manual'?'입력액':'추정 노출액')+'의 '+s.ratio+'%)':'추가 헤지 조건 입력 필요'}</span>
+    <span class="hh-units">연결 / 전체 통화 / 세전 / 억 원</span>
+   </figcaption>
+   <div class="hh-axis" aria-hidden="true">
+    <span>결산 연도</span><div>${ticks.map(t=>`<span style="left:${t.x}">${fmt(t.value)}</span>`).join('')}</div><span>손익 차이</span>
+   </div>
+   ${years.map(year).join('')}
+   <div class="hh-totals" role="status" aria-atomic="true">
+    ${metric('3년 누적 외환 손익',total,data?.totals.after,true)}
+    ${metric('연간 손익 차이 (최고 − 최저)',spread(years,'actual'),data&&spread(years,'after'),false)}
+   </div>
+  </figure>`;
+ }
+ function details(s,{rows}){
+  const interim=rows.find(r=>r.interim);
+  const tip=periodTip(interim);
+  return `<p class="hh-note">${methodNote(s)}</p>
+   <p class="hh-note">공시 외환 손익은 외환차손익과 외화환산손익의 합계입니다. 연도를 누르면 하이브 사업보고서 연결 주석이 열립니다. 원 단위로 계산한 뒤 반올림했습니다.</p>
+   <div class="hh-audit hh-interim">
+    <div class="hh-line"><h3>${sourceLink(interim,title(interim))} <span class="hh-units">3년 합계에서 제외</span></h3>
+     <span class="hh-units">${summary(s,rows)}</span></div>
+    <div class="hh-interim-values" tabindex="0" data-ds-tip="${tip}" aria-label="${tip}" role="img">
+     <span>공시 손익 <b>${money(interim.actual)}억 원</b></span>
+     <span>추가 헤지 가정 <b>${money(interim.after)}억 원</b></span>
+     ${delta(interim)}
+    </div>
+   </div>
    ${basisTable(s,rows)}
    <div class="hh-audit">
     <div class="hh-line"><h3>달러선물 손익 계산</h3><a href="https://www.samsungfund.com/etf/product/view.do?id=2ETF73" target="_blank" rel="noopener noreferrer">KODEX 미국달러선물 구성종목 ↗</a></div>
@@ -213,17 +280,21 @@ window.KitHybeHedge=(()=>{
    title:`하이브 3개년 달러선물 / ${manual?lotsLabel(last.lots):(s.basis==='risk'?'민감도':'매출채권')+' 기준 '+s.ratio+'% 헤지'}`,
    note:[`${methods[s.basis]} / ${s.ratio}% 추가 헤지 / 편도 ${fmt(s.fee)}원`,
     manual?positionText(s,last):methodNote(s)+'\n사업보고서 공시 후 첫 월물 교체일부터 반영 / '+effectivePosition(s,rows),
-    '연결 공시 외환 손익 → 가상 헤지 후 손익 (세전)',
-    ...rows.slice(0,3).map(r=>line(title(r),r)),line('3개년 합계',totals),line('2026년 1~9월 별도',rows.at(-1)),
-    '공시 손익에 선물 거래를 추가한 모의 계산입니다. 선물 가격은 KODEX 구성종목 평가액 기준입니다.'].join('\n'),
+    '전체 통화 세전 외환 손익 / 공시 기준 → 달러선물 추가 가정',
+    ...rows.slice(0,3).map(r=>line(title(r),r)),line('3개년 합계',totals),
+    '연간 손익 차이 (최고 − 최저)  '+absolute(spread(rows.slice(0,3),'actual'))+' → '+absolute(spread(rows.slice(0,3),'after'))+'억 원',
+    line('2026년 1~9월 별도',rows.at(-1)),
+    '공시만으로 기존 헤지 여부를 확인할 수 없습니다. 선물 가격은 KODEX 구성종목 평가액 기준입니다.'].join('\n'),
    question:s.side==='buy'?'달러 지급액 중 보유 달러와 기존 헤지로 충당할 수 있는 금액은 얼마인가요?':'달러 수취액에서 달러 지출액과 기존 헤지분을 빼면 얼마가 남나요?'};
  }
  function render(params=''){
-  const s=parse(params);
+  const s=parse(params),data=calculate(s);
   return `<section class="panel fw fw-scenario hh" data-hybe-futures>
-   <header class="hh-line"><h2>3개년 달러선물 헤지 비교</h2>
+   <header class="hh-line"><h2>3개년 달러선물 헤지 비교 <span class="hh-units">2023~2025년</span></h2>
+    <a class="hh-company" href="#filings/overview/${code}">기업 공시 ›</a>
     <button type="button" class="btn" data-act="attach-case">미팅 자료에 추가</button></header>
-   <p class="hh-note hh-method">${methodNote(s)}</p>
+   <div class="hh-overview">${chart(s,data)}</div>
+   <p class="hh-note hh-assumption">공시 손익에 달러선물 매매손익을 더하고 수수료를 뺀 가상 비교입니다. 공시만으로는 기존 헤지 여부를 확인할 수 없습니다.</p>
    <div class="hh-inputs">
     <label>달러 금액 산정 기준<select name="basis">${Object.entries(methods).map(([k,v])=>`<option value="${k}" ${s.basis===k?'selected':''}>${v}</option>`).join('')}</select></label>
     <label class="hh-ratio"><span>헤지 비율 <output>${s.ratio}%</output></span>
@@ -232,7 +303,7 @@ window.KitHybeHedge=(()=>{
     <label class="hh-manual" ${s.basis==='manual'?'':'hidden'}>거래 방향<select name="side"><option value="sell">달러 수취 / 선물 매도</option><option value="buy" ${s.side==='buy'?'selected':''}>달러 지급 / 선물 매수</option></select></label>
     <label class="hh-manual" ${s.basis==='manual'?'':'hidden'}>환전 예정액 (만 달러)<input name="amount" type="number" min="1" max="1000000" step="1" placeholder="금액 입력" value="${s.amount??''}"></label>
    </div>
-   <div class="hh-output" aria-live="polite">${results(s)}</div>
+   <div class="hh-output">${details(s,data)}</div>
    <footer class="hh-sources">
     <p>선물 가격은 KODEX 구성종목 평가액에서 역산했습니다. 연초와 연말은 1월 2일, 2026년 9월 말은 10월 1일 자료로 근사해 실제 체결가와 다를 수 있습니다.</p>
     <div class="hh-line"><button class="btn" type="button" data-act="hh-marks">월물별 가격과 출처 ›</button>
@@ -253,11 +324,12 @@ window.KitHybeHedge=(()=>{
   const s=read(root),ok=valid(s);
   if(e.target.name==='basis'){
    for(const field of root.querySelectorAll('.hh-manual'))field.hidden=s.basis!=='manual';
-   root.querySelector('.hh-method').textContent=methodNote(s);
   }
   root.querySelector('output').textContent=s.ratio+'%';
   root.querySelector('[data-act=attach-case]').disabled=!ok;
-  root.querySelector('.hh-output').innerHTML=ok?results(s):`<p role="alert">${s.basis==='manual'&&!(Number.isInteger(s.amount)&&s.amount>0&&s.amount<=1000000)?'환전 예정액을 1만~100억 달러 사이에서 만 달러 단위로 입력해 주세요.':'수수료는 0~10만 원 사이에서 원 단위로 입력해 주세요.'}</p>`;
+  const data=ok?calculate(s):null;
+  root.querySelector('.hh-overview').innerHTML=chart(s,data);
+  root.querySelector('.hh-output').innerHTML=ok?details(s,data):`<p role="alert">${s.basis==='manual'&&!(Number.isInteger(s.amount)&&s.amount>0&&s.amount<=1000000)?'환전 예정액을 1만~100억 달러 사이에서 만 달러 단위로 입력해 주세요.':'수수료는 0~10만 원 사이에서 원 단위로 입력해 주세요.'}</p>`;
   if(ok&&location.hash.startsWith(route)&&(e.target.type!=='range'||e.type==='change')){
    const url=route+'/'+encode(s);
    if(url!==location.hash)history.replaceState(history.state,'',url);
