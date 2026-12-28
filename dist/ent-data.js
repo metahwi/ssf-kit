@@ -3,6 +3,22 @@
 // translation gain, translation loss, revenue, operating profit. SM includes both other and finance notes.
 window.KIT_ENT_DATA = {
   "352820": {
+    // DART consolidated notes, in KRW thousands. Original year-specific figures
+    // (not restated prior-year comparatives). Annual data drive the roll dates.
+    // [period, net trade receivables, North American customer revenue, total revenue].
+    "exposureInputs": [
+      ["202112",168191932,265514555,1255926483],
+      ["202212",218380145,549740137,1776153957],
+      ["202312",214976558,548027521,2178088207],
+      ["202412",262261126,532277457,2255648536],
+      ["202512",283557531,632890625,2649870246],
+      ["202609",663327098,1536664266,3674020916]
+    ],
+    // Needed until the FY2023 report is public. Same units as KIT_FX_BASIS (KRW 100 million).
+    "earlierSensitivity": [
+      {"year":2021,"value":-55.96838,"shock":10,"url":"report/viewer.do?rcpNo=20220322000653&dcmNo=8490839&eleId=20&offset=293474&length=562428&dtd=dart3.xsd"},
+      {"year":2022,"value":353.89226,"shock":10,"url":"report/viewer.do?rcpNo=20230322000744&dcmNo=9089392&eleId=20&offset=292323&length=660262&dtd=dart3.xsd"}
+    ],
     // Consolidated note 26, KRW. Year, source fiscal year, then the four FX
     // columns in the same order as rows. 2022 is the comparative in FY2023.
     "annualFx": [

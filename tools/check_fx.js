@@ -126,7 +126,44 @@ console.log('Inline strategy comparisons / 25 accounts / 3 modes passed');
 
 // Reported consolidated FX P&L stays fixed. Only the additional futures position changes.
 {
- const h=KitHybeHedge, base=h.parse('');
+ const h=KitHybeHedge, initial=h.parse('');
+ assert.deepEqual(initial,{basis:'risk',ratio:50,fee:1550});
+ const risk=h.calculate(initial);
+ assert.deepEqual(risk.rows.map(r=>[r.year,r.net,r.after]),[
+  [2023,4221726500,15242349500],[2024,-26157513500,11442962500],
+  [2025,1912076000,418993000],[2026,28958798200,-38026700800]
+ ]);
+ assert.deepEqual(risk.totals,{actual:47128016000,gross:-18805318000,fees:1218393000,net:-20023711000,after:27104305000});
+ const sales=h.parse('futures-sales-50-1550');
+ assert.equal(h.calculate(sales).totals.after,41720004300);
+ const starts=['20230102','20230413','20240411','20250417','20260416'];
+ for(const settings of [initial,sales]){
+  assert.deepEqual(h.parse(h.encode(settings)),settings);
+  const all=h.calculate(settings).rows;
+  const legs=all.flatMap(r=>r.trail);
+  const changes=legs.filter((l,i)=>!i||l.source!==legs[i-1].source);
+  assert.deepEqual(changes.map(l=>l.start),starts);
+  assert.deepEqual(changes.map(l=>l.lots),settings===initial?[-2354,14041,11199,6166,27469]:[1495,2681,2084,2098,2344]);
+  for(const l of legs){
+   assert.ok(l.source.filed<l.start&&l.source.year<=2025);
+   const d=l.source;
+   const implied=settings===initial?d.sensitivity*10/d.spot:d.ar*1000*d.northAmerica/d.revenue/d.spot;
+   assert.ok(Math.abs(l.usd-implied)<0.00001);
+   assert.equal(l.lots,Math.trunc(implied/20000));
+  }
+  for(const row of all){
+   assert.equal(row.fees,row.trail.reduce((a,l)=>a+Math.abs(l.lots)*3100,0));
+   assert.equal(row.gross,row.trail.reduce((a,l)=>a+(l.enter-l.exit)*1000*l.lots,0));
+  }
+  assert.ok(h.calculate({...settings,ratio:0}).rows.every(r=>r.net===0&&r.after===r.actual&&r.fees===0));
+  assert.doesNotMatch(h.render(h.encode(settings)),/undefined|NaN|Infinity/);
+ }
+ assert.match(h.render(),/5억 4,939만 달러/);
+ assert.match(h.render(h.encode(sales)),/2억 469만 달러/);
+ assert.doesNotMatch(h.render(),/1,000만 달러|value="1000"/);
+ assert.deepEqual(h.parse('futures-sales-101-0'),initial);
+ // Old manual links and their saved 1,000-lot examples remain reproducible.
+ const base=h.parse('futures-sell-1000-50-1550');
  const {rows,totals,contracts}=h.calculate(base);
  assert.equal(contracts,500);
  assert.deepEqual(rows.map(r=>[r.year,r.actual,r.after,r.net]),[
@@ -169,7 +206,7 @@ console.log('Inline strategy comparisons / 25 accounts / 3 modes passed');
  assert.equal(h.calculate({...base,amount:1}).contracts,0);
  for(const settings of [{amount:0},{amount:10.5},{ratio:101},{fee:-1},{side:'x'}]){
   assert.throws(()=>h.calculate({...base,...settings}),RangeError);
-  assert.deepEqual(h.parse(h.encode({...base,...settings})),base);
+  assert.deepEqual(h.parse(h.encode({...base,...settings})),initial);
  }
  const params='futures-buy-752-65-1240';
  assert.equal(h.encode(h.parse(params)),params);

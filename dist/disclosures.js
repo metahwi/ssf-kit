@@ -105,7 +105,8 @@ window.KitDisclosures=(()=>{
    const [x,y]=arPts[j],v=g-l,prev=j?ar[j-1][1]-ar[j-1][2]:0;
    return mark('20'+period+' 말&#10;매출채권 순액  '+money(v)+'억 원'+(j?'&#10;직전 분기 대비  '+signed(100*(v/prev-1),true)+'%':''),`<circle cx="${x}" cy="${y}" r="6" fill="white" stroke="var(--ds-blue)" stroke-width="3"/>`+label(x,y-17,money(v),18,650)+label(x,220,period,16,500,'axis')+`<rect x="${x-55}" y="15" width="110" height="179" fill="transparent"/>`);
   }).join(''));
-  return heading('매출채권','분기 말 순액 / 전체 통화 / 억 원'+link('q','연결 주석 5'))
+  return heading('매출채권','분기 말 순액 / 전체 통화 / 억 원'+link('q','연결 주석 5'),
+    `<div class="ds-links"><a href="#clients/${HYBE}/hedge/futures-sales-50-1550">북미 매출 비중을 적용한 달러선물 비교 ›</a></div>`)
    +'<div class="ds-pair">'+plot+table(['분기 말','매출채권','손실충당금','순액'],rows)+'</div>';
  }
  const fx={
