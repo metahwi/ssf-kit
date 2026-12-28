@@ -263,6 +263,15 @@ for(const code of KitEnt.order){
  const examples=content(code,{mode:'examples'});
  assert.doesNotMatch(examples,/data-peer-code/);
  for(const word of ['KT&amp;G','매매목적','통화선도','중앙일보','450만 달러','삼성선물','2026.07.16','20261113001553','20261116002155'])assert.ok(examples.includes(word));
+ assert.equal((examples.match(/scope="col"/g)||[]).length,3);
+ assert.equal((examples.match(/<figure class="sp-history"/g)||[]).length,2);
+ for(const [ref,value] of [['20260318001422','2,724.9'],['20260515002914','3,605.8'],['20260814004174','3,396.8'],['20261113001553','1,659.2']]){
+  const refLink=examples.split('rcpNo='+ref)[1].split('</a>')[0];
+  assert.ok(refLink.includes(value+'만 달러'));
+ }
+ assert.match(examples,/1,659.2만 달러[\s\S]+약정 실행액[\s\S]+450만 달러 매입[\s\S]+계약 금액/);
+ assert.match(examples,/2025-06-26[\s\S]+2026-07-16/);
+ assert.doesNotMatch(examples,/undefined|NaN|Infinity/);
  const material=KitStrategyPeers.capture(code);
  assert.equal(material.strategy,code);
  assert.match(material.note,/지급기일 조정/);

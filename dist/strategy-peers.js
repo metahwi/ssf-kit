@@ -17,35 +17,67 @@ window.KitStrategyPeers=(()=>{
   const rank=c=>c.code===code?-1:ent.fact(c.code)?ent.order.indexOf(c.code):10;
   return rows.sort((a,b)=>rank(a)-rank(b));
  }
- // Industry examples are never included in the four-label P&L series.
- const cases=[
-  {name:'KT&amp;G',type:'통화선도',category:'제조업',title:'수출과 수입에 따른 환위험',
-   summary:'담배 수출과 잎담배 수입으로 생기는 환위험을 정기적으로 측정합니다. 연결 주석에는 하나은행 외 6곳과의 통화선도 거래를 매매목적으로 기재했습니다.',
-   limit:'이 공시에서 통화선물 거래나 자연적 매칭 여부는 확인되지 않습니다.',
-   refs:[['report/viewer.do?rcpNo=20261113001553&dcmNo=11656365&eleId=14&offset=250690&length=2541&dtd=dart4.xsd','위험관리'],['report/viewer.do?rcpNo=20261113001553&dcmNo=11656365&eleId=24&offset=604996&length=1903232&dtd=dart4.xsd','연결 주석 23']]},
-  {name:'중앙일보',type:'통화선물',category:'미디어',title:'차입금의 환율 변동 위험 관리',
-   summary:'차입금의 환위험을 줄이기 위해 삼성선물과 미화 450만 달러를 매입하는 통화선물 계약을 체결했습니다.',
-   limit:'2025.06.26 계약 / 2026.07.16 만기 도래',
-   refs:[['report/viewer.do?rcpNo=20261116002155&dcmNo=11662494&eleId=14&offset=46334&length=5206&dtd=dart4.xsd','거래 내역'],['report/viewer.do?rcpNo=20261116002155&dcmNo=11662494&eleId=22&offset=208801&length=332570&dtd=dart4.xsd','재무제표 주석']]}
+ // KT&G reports USD thousands outstanding at each quarter-end. JoongAng
+ // reports one purchase, so its dates are shown on a separate time axis.
+ const forwards=[
+  ['25.12',27249,'report/viewer.do?rcpNo=20260318001422&dcmNo=11142664&eleId=24&offset=759751&length=3153826&dtd=dart4.xsd'],
+  ['26.03',36058,'report/viewer.do?rcpNo=20260515002914&dcmNo=11388308&eleId=24&offset=574167&length=1594283&dtd=dart4.xsd'],
+  ['26.06',33968,'report/viewer.do?rcpNo=20260814004174&dcmNo=11540099&eleId=24&offset=590351&length=1876863&dtd=dart4.xsd'],
+  ['26.09',16592,'report/viewer.do?rcpNo=20261113001553&dcmNo=11656365&eleId=24&offset=604996&length=1903232&dtd=dart4.xsd']
  ];
+ const tenThousandUSD=thousands=>(thousands/10).toLocaleString('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1});
+ function forwardChart(){
+  const peak=Math.max(...forwards.map(([,v])=>v));
+  return `<figure class="sp-history">
+   <figcaption>분기 말 약정 실행액 <small>만 달러</small></figcaption>
+   <div class="sp-bars">${forwards.map(([date,value,path])=>{
+    const text=tenThousandUSD(value);
+    const label=`20${date} 실행액 ${text}만 달러 / DART 연결 주석 열기`;
+    return `<a href="https://dart.fss.or.kr/${path}" target="_blank" rel="noopener noreferrer" aria-label="${label}" title="${label}" style="--height:${100*value/peak}%">
+     <span><strong>${text}</strong><i></i></span><time>${date}</time>
+    </a>`;
+   }).join('')}</div></figure>`;
+ }
+ function contractChart(){
+  return `<figure class="sp-history">
+   <figcaption>통화선물 계약 기간</figcaption>
+   <div class="sp-term">
+    <span><b>계약</b><time datetime="2025-06-26">2025.06.26</time></span>
+    <span><b>만기 도래</b><time datetime="2026-07-16">2026.07.16</time></span>
+   </div></figure>`;
+ }
  function examples(){
-  return `<div class="sp-tools"><small>2026년 3분기 보고서 / 9월 말 기준</small></div>
-   <div class="sp-studies">${cases.map(r=>`<article><small>${r.category}</small><h3>${r.name} <span>${r.type}</span></h3>
-    <b>${r.title}</b><p>${r.summary}</p><small>${r.limit}</small>
-    <div>${r.refs.map(([url,title])=>link(url,title)).join('')}</div></article>`).join('')}</div>
-   <p>통화선도는 거래 상대방과 조건을 정하는 장외계약입니다. 통화선물은 거래소에서 표준화된 계약을 거래합니다.</p>`;
+  const row=(title,a,b)=>`<tr><th scope="row">${title}</th><td>${a}</td><td>${b}</td></tr>`;
+  const [,latestAmount,latestNotes]=forwards.at(-1);
+  const ktRefs=link('report/viewer.do?rcpNo=20261113001553&dcmNo=11656365&eleId=14&offset=250690&length=2541&dtd=dart4.xsd','위험관리')+' '+link(latestNotes,'연결 주석 23');
+  const joRefs=link('report/viewer.do?rcpNo=20261116002155&dcmNo=11662494&eleId=14&offset=46334&length=5206&dtd=dart4.xsd','거래 내역')+' '+link('report/viewer.do?rcpNo=20261116002155&dcmNo=11662494&eleId=22&offset=208801&length=332570&dtd=dart4.xsd','재무제표 주석');
+  return `<div class="sp-tools sp-as-of"><small>2026년 3분기 보고서 / 9월 말 기준</small></div>
+   <table class="sp-studies" aria-label="KT&amp;G와 중앙일보의 통화 파생상품 거래 공시">
+    <thead><tr><th scope="col">비교 항목</th>
+     <th scope="col">KT&amp;G <small>제조업</small></th><th scope="col">중앙일보 <small>미디어</small></th>
+    </tr></thead><tbody>
+    ${row('거래 상품','<strong>통화선도</strong> <small>장외거래</small>','<strong>통화선물</strong> <small>거래소 거래</small>')}
+    ${row('거래 상대방','하나은행 외 6곳','<b>삼성선물</b>')}
+    ${row('환위험','담배 수출과 잎담배 수입에 따른 환율 변동','외화 차입금 상환 시 환율 상승')}
+    ${row('공시상 목적','매매목적 <small>연결 주석 23</small>','차입금의 환율 변동 위험 회피')}
+    ${row('거래 규모',`<b class="sp-number">${tenThousandUSD(latestAmount)}만 달러</b><small>2026년 9월 말 약정 실행액</small>`,
+     '<b class="sp-number">450만 달러 매입</b><small>2025년 6월 계약 금액</small>')}
+    ${row('거래 이력',forwardChart(),contractChart())}
+    ${row('공시 근거',ktRefs,joRefs)}
+   </tbody></table>
+   <p>KT&amp;G는 분기 말 약정 실행액, 중앙일보는 개별 계약 금액입니다. 두 금액은 헤지 비율이나 손익을 나타내지 않습니다.</p>`;
  }
  function capture(code){
   return {key:'ent-policy:202609',kind:'동종사 공시',strategy:code,
    title:'엔터 4사 환위험 관리 비교',
-   note:ent.label+' / '+members(code).map(c=>ent.fact(c.code).short+' '+ent.fact(c.code).method).join(' / ')+'\n4사 공시에서 통화선물 거래를 확인할 수 없습니다.'};
+   note:ent.label+' / '+members(code).map(c=>ent.fact(c.code).short+' '+ent.fact(c.code).method).join(' / ')+'\n4사의 2026년 3분기 공시에서는 선물환이나 통화선물 등 환헤지 상품의 구체적인 거래 내역을 확인하기 어렵습니다.'};
  }
  function content(code,opts={}){
   const current=find(code),rows=members(code,opts.sector);
   const entertainment=!!rows.length&&rows.every(c=>ent.fact(c.code));
   const manual=current?'':select('sector','비교 업종',[['','업종 선택'],...sectors.map(s=>[s,s])],opts.sector);
   const cross=entertainment&&opts.mode==='examples';
-  const head=`<div class="sp-heading"><h2>${cross?'타 업종 환위험 관리 사례':'외환 거래 및 위험관리'}</h2>${manual}${rows.length&&!cross?`<small>${rows[0].sector} / ${rows.length}개사</small>`:''}</div>`;
+  const head=`<div class="sp-heading"><h2>${cross?'타 업종 통화 파생상품 거래':'외환 거래 및 위험관리'}</h2>${manual}${rows.length&&!cross?`<small>${rows[0].sector} / ${rows.length}개사</small>`:''}</div>`;
   if(!rows.length)return head+'<p>등록 기업의 공시가 없습니다. 업종을 선택하면 해당 업종의 상장사 공시를 비교할 수 있습니다.</p>';
   const {mode='main',period=1,move=-5,unit='USD'}=opts;
   const menu=entertainment?{...modes,main:'환위험 관리',examples:'타 업종 사례'}:modes;
@@ -61,7 +93,7 @@ window.KitStrategyPeers=(()=>{
   const choices=other.length>1?`<div class="sp-choose">${select('peer','비교 기업',other.map(c=>[c.code,c.name]),peer.code)}</div>`:'';
   const titles=columns.map(c=>`<th scope="col" ${attrs(c)}><div><img width="23" height="23" alt="" src="assets/logos/${c.code}.png">${c.name}</div></th>`).join('');
   const tabs=Object.entries(menu).map(([key,label])=>`<button type="button" data-sp-mode="${key}" aria-pressed="${mode===key}">${label}</button>`).join('');
-  const top=`<div class="sp-top">${head}<div class="sp-tabs${entertainment?' sp-ent':''}" role="group" aria-label="동종 기업 비교 항목">${tabs}</div></div>`;
+  const top=`<div class="sp-top">${head}<div class="sp-tabs${entertainment?' sp-ent':''}" role="group" aria-label="기업 비교 항목">${tabs}</div></div>`;
   if(cross)return top+examples();
   let controls='',body='',note='';
   const basis=quarterly?ent.label:'2025년 사업보고서';

@@ -74,18 +74,57 @@
 .strategy-peers th label{display:block;font-size:0}
 .strategy-peers th select{font-size:.84rem;max-width:100%;padding:1px 3px;margin-top:5px;min-height:26px;border:0;border-radius:0;color:var(--muted);background:transparent}
 .strategy-peers .sp-attach{color:var(--blue);background:none;border:0;cursor:pointer;font:inherit;font-size:.9rem;font-weight:650;padding:4px 0}
-.strategy-peers :is(.sp-attach,.sp-studies a):hover{text-decoration:underline}
-.strategy-peers .sp-studies{display:grid;grid-template-columns:1fr 1fr;gap:28px}
-.strategy-peers .sp-studies article{border-top:2px solid var(--blue);padding:16px 2px;border-bottom:1px solid var(--line)}
-.strategy-peers .sp-studies h3{margin:4px 0 20px;font-size:1.28rem}
-.strategy-peers .sp-studies h3 span{font-size:1rem;margin-left:10px;color:var(--blue)}
-.strategy-peers .sp-studies article p{margin:6px 0;color:var(--ink);max-width:38em;font-size:1rem;line-height:1.65}
-.strategy-peers .sp-studies article div{margin-top:16px}
-.strategy-peers .sp-studies a{margin-right:12px;color:var(--blue);font-size:.9rem;font-weight:600;text-decoration:none}
+.strategy-peers .sp-attach:hover{text-decoration:underline}
+/* Per-issuer displays keep contract amounts separate from quarter-end balances. */
+.strategy-peers .sp-studies{--futures:light-dark(#006d6d,#56dbcd)}
+.strategy-peers .sp-as-of{margin:4px 0 9px;min-height:22px}
+.strategy-peers .sp-studies :is(th,td){padding-block:7px}
+.strategy-peers .sp-studies th[scope=col]:not(:first-child){border-top:2px solid var(--blue);background:#4776dc0c;font-size:1.1rem}
+.strategy-peers .sp-studies th[scope=col]:last-child{border-color:var(--futures);background:#18948a0c}
+.strategy-peers .sp-studies td>:is(strong,.sp-number){color:var(--blue);font-size:1.1rem}
+.strategy-peers .sp-studies td:last-child>:is(strong,.sp-number){color:var(--futures)}
+.strategy-peers .sp-studies :is(th small,td>small:not(.sp-number+small)){display:inline-block;margin-left:6px}
+.strategy-peers .sp-studies td+td{border-left:1px solid var(--line)}
+.strategy-peers .sp-history{margin:0;max-width:34rem}
+.strategy-peers .sp-history figcaption{display:flex;align-items:baseline;gap:6px;font-size:.9rem;font-weight:600}
+.strategy-peers .sp-bars,.strategy-peers .sp-term{height:96px;margin-top:4px;display:flex}
+.strategy-peers .sp-bars a{display:flex;flex-direction:column;flex:1;text-align:center;margin:0;padding:0;min-width:0}
+.strategy-peers .sp-bars a span{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:75px;border-bottom:1px solid var(--line);padding-top:21px}
+.strategy-peers .sp-bars a span strong{font-size:.87rem;line-height:20px;font-weight:550;color:var(--ink)}
+.strategy-peers .sp-bars a i{display:block;width:40%;max-width:46px;flex-shrink:0;height:var(--height);background:#799bd5}
+.strategy-peers .sp-history time{font-size:.84rem;color:var(--muted);font-weight:500}
+.strategy-peers .sp-bars a:last-child i,.strategy-peers .sp-bars a:is(:hover,:focus-visible) i{background:var(--blue)}
+.strategy-peers .sp-bars a:is(:hover,:focus-visible) time{color:var(--blue)}
+.strategy-peers .sp-term{position:relative;justify-content:space-between;align-items:center;line-height:2.3}
+.strategy-peers .sp-term::before{content:"";position:absolute;inset:50% 3px auto;height:3px;background:var(--futures);transform:translateY(-50%)}
+.strategy-peers .sp-term span{position:relative;font-size:.88rem}
+.strategy-peers .sp-term span:last-child{text-align:right}
+.strategy-peers .sp-term span::after{content:"";position:absolute;top:50%;left:0;transform:translateY(-50%);width:10px;height:10px;border-radius:50%;background:var(--futures)}
+.strategy-peers .sp-term span:last-child::after{left:auto;right:0}
+.strategy-peers .sp-term time{display:block}
+@container(max-width:700px){
+ .strategy-peers .sp-studies :is(th,td){padding-inline:6px}
+ .strategy-peers .sp-studies tr>th:first-child{width:6rem}
+ .strategy-peers .sp-studies .sp-history strong{font-size:.74rem}
+}
 @container(max-width:580px){
  .strategy-peers .sp-tabs.sp-ent{display:flex;gap:4px 14px}
  .strategy-peers .sp-ent button{font-size:.86rem}
- .strategy-peers .sp-studies{grid-template-columns:1fr;gap:12px}
+ .strategy-peers .sp-studies tbody tr>th:first-child{width:auto;padding:5px 6px 0}
+ .strategy-peers .sp-studies th[scope=col]:not(:first-child){font-size:1rem}
+ .strategy-peers .sp-studies :is(th small,td>small:not(.sp-number+small)){display:block;margin:0}
+ .strategy-peers .sp-studies td>:is(strong,.sp-number){font-size:1rem}
+ .strategy-peers .sp-history figcaption{display:block;min-height:42px}
+ .strategy-peers .sp-bars,.strategy-peers .sp-term{height:118px}
+ .strategy-peers .sp-bars{display:grid;grid-template-rows:repeat(4,1fr);align-items:center}
+ .strategy-peers .sp-bars a{flex-direction:row-reverse;gap:5px;align-items:center}
+ .strategy-peers .sp-bars a span{position:relative;flex:1;height:25px;border:none;padding:0;align-items:flex-start}
+ .strategy-peers .sp-bars a i{width:var(--height);max-width:none;height:4px}
+ .strategy-peers .sp-bars a time{font-size:.75rem}
+ .strategy-peers .sp-term{flex-direction:column;align-items:start;padding-left:16px;line-height:1.55}
+ .strategy-peers .sp-term::before{inset:10px auto 32px 4px;height:auto;width:2px;transform:none}
+ .strategy-peers .sp-term span:last-child{text-align:left}
+ .strategy-peers .sp-term span::after,.strategy-peers .sp-term span:last-child::after{left:-16px;top:10px}
  .strategy-peers th label{display:inline-block;margin-left:12px}
  .strategy-peers .sp-tools{align-items:baseline}
  .strategy-peers .sp-method{font-size:.98rem}
