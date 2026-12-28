@@ -394,7 +394,7 @@ function relationCountdown(r){
 function alertFeed(){
  const due=relationRows().filter(r=>r.due);
  const rows=due.map(r=>`<button data-act="rel-record" data-id="${esc(r.id)}"><b class="${r.days<=3?'rel-now':''}">${relationCountdown(r)}</b><span>${esc(name(r.company))}</span><strong>${esc(r.title)}</strong><small>${md(r.date)}</small></button>`);
- return panel('관심 고객 알림'+(rows.length?`<span>${rows.length}</span>`:''),`<div class="relation-feed">${limitedRows(rows,'다가온 알림이 없습니다.',5)}</div>`,`<div class="actions">${button('+ 등록','rel-new')}<a href="#signals/all//relations">관리 ›</a></div>`);
+ return panel('관심 고객 알림'+(rows.length?`<span>${rows.length}</span>`:''),`<div class="relation-feed">${limitedRows(rows,'다가온 알림이 없습니다.',5)}</div>`,`<div class="actions">${button('등록','rel-new')}<a href="#signals/all//relations">관리 ›</a></div>`);
 }
 function relationshipPage(company=''){
  const rows=relationRows(company);
@@ -410,7 +410,7 @@ function relationshipPage(company=''){
  const filter=active==='signals'?`<select id="signal-company" aria-label="고객 필터">${option('','전체 기업',company)}${clients.map(c=>option(c.id,c.name,company)).join('')}</select>`:'';
  const log=history.map(h=>`<article class="rel-row"><div>${esc(h.date)}</div><div>${companyLink(h.relation)}<strong>${esc(h.title)}</strong><small>${esc(h.kind)} / 일정 ${esc(h.occasion)}</small><p>${esc(h.note)}</p></div><div class="actions">${historyEdit(h)}${h.relation.closed?button('알림 편집','rel-edit','',h.relation.id):''}</div></article>`).join('');
  const due=rows.filter(r=>r.due),later=rows.filter(r=>!r.due);
- return `<div class="desk-stack">${panel('연락할 고객 '+due.length+'건',due.map(relationRow).join('')||empty('지금 연락할 고객이 없습니다.'),`<div class="actions">${filter}${button('+ 기념일 등록','rel-new','primary')}</div>`)}
+ return `<div class="desk-stack">${panel('연락할 고객 '+due.length+'건',due.map(relationRow).join('')||empty('지금 연락할 고객이 없습니다.'),`<div class="actions">${filter}${button('기념일 등록','rel-new','primary')}</div>`)}
  ${later.length?panel('예정된 알림',later.map(relationRow).join('')):''}
  ${company&&active==='clients'?panel('관심사',`<form id="interests" class="filters"><input id="topics" aria-label="관심 키워드" maxlength="120" placeholder="골프, 와인, 클래식" value="${esc(state.interests?.[company])}"><button class="btn primary">저장</button></form>`,`<a href="#clients/${company}/news">관련 뉴스와 행사 ›</a>`):''}
  ${log?panel('연락 이력',log):''}</div>`;
@@ -559,12 +559,12 @@ function companyNews(signals){
 }
 // Remember which upcoming meeting the user is actively preparing in this tab.
 const prepTarget=new Map();
-function materialPicker(source,company,extra){
+function materialPicker(source,company,extra,periods){
  const item=source?ranked(company||'').find(x=>x.id===source):null;
  if(source&&!item)return toast('자료를 찾을 수 없습니다.');
  const matches=item?.matches.map(m=>m.id)||[];
  const ids=item?[...new Set([company,...matches,...clients.map(c=>c.id)].filter(firm))]:[company];
- const material=item?{
+ let material=item?{
   key:'signal:'+item.id,kind:item.kind,title:item.title,source:item.id,
   note:[item.publisher,item.label].filter(Boolean).join(' / ')+
    (item.summary&&item.summary!==item.title?'\n'+item.summary.slice(0,220)+(item.summary.length>220?'…':''):''),
@@ -573,6 +573,7 @@ function materialPicker(source,company,extra){
  if(!modal.open)lastFocus=document.activeElement;
  modal.innerHTML=`<form class="material-picker">
   <div class="panel-h"><h2 id="dialog-title">미팅 자료에 추가</h2>${button('닫기','close')}</div>
+  ${periods?`<label class="field">손익 기간<select name="period">${periods.map((index,i)=>option(i,ent.period(index),0)).join('')}</select></label>`:''}
   <div class="resource-summary"><strong>${esc(material.title)}</strong><small>${esc(material.note)}</small></div>
   <label class="field">기업<select name="client" required>${ids.map(id=>option(id,name(id),company)).join('')}</select></label>
   <label class="field">미팅<select name="meeting"></select></label>
@@ -598,6 +599,12 @@ function materialPicker(source,company,extra){
  options();
  client.onchange=options;
  meeting.onchange=sync;
+ if(periods)form.elements.period.onchange=e=>{
+  material=ent.capture(company,periods[Number(e.target.value)]);
+  form.querySelector('.resource-summary strong').textContent=material.title;
+  form.querySelector('.resource-summary small').textContent=material.note;
+  sync();
+ };
  form.onsubmit=e=>{
   e.preventDefault();
   const id=client.value,key=meeting.value;
@@ -684,7 +691,7 @@ function dashboard(){
  const {work,outreach}=dailyBrief(),signals=ranked('');
  const areas={work:'업무 관리',sales:'영업 기회',market:'시장 동향'};
  const heading=id=>`<h2 tabindex="-1" class="flow-title" id="area-${id}">${areas[id]}</h2>`;
- return `<div class="overview-head"><h1>대시보드</h1>${button('+ 일정 등록','new-event','primary')}</div>
+ return `<div class="overview-head"><h1>대시보드</h1>${button('일정 등록','new-event','primary')}</div>
  <nav class="flow-links" aria-label="대시보드 바로가기">${Object.entries(areas).map(([id,label])=>`<button data-act="jump" aria-controls="area-${id}">${label}</button>`).join('')}</nav>
  <div class="desk-stack flow">
  ${heading('work')}${weekly()}<div class="flow-pair work-lists">${work}${alertFeed()}</div>
@@ -703,8 +710,8 @@ function calendar(){
  const summary=isV3()?`<div class="month-strip"><b>전체 ${monthly.length}건</b><span>완료 ${done}건</span><span>남은 일정과 할 일 ${monthly.length-done}건</span><progress value="${done}" max="${monthly.length||1}"></progress></div>`:'';
 
  const counts=Object.groupBy?Object.groupBy(arr,r=>r.date):arr.reduce((a,r)=>((a[r.date]??=[]).push(r),a),{});
- return page('calendar','영업 약속, 자료 전달, 내부 준비',button('+ 일정 등록','new-event','primary'))+
- `<div class="grid cal-layout"><section class="panel calendar"><div class="cal-head"><h2>${y}년 ${m}월</h2><div class="actions">${button('‹','prev')}${button('오늘','today')}${button('›','next')}</div></div>${summary}<div class="cal-grid">${['일','월','화','수','목','금','토'].map(d=>`<span class="weekday">${d}</span>`).join('')}${days.map(d=>{const hits=counts[d]||[];return `<button type="button" class="day ${d.slice(0,7)!==month?'other':''} ${d===today?'today':''}" data-act="day" data-id="${d}" aria-label="${d}, 일정 ${hits.length}건, 완료 ${hits.filter(r=>r.done).length}건" aria-pressed="${d===selected}"><span>${Number(d.slice(-2))}</span>${hits.slice(0,2).map(r=>`<small class="${r.done?'completed':''}">${isV3()&&r.company?firmMark(r.company):''}${r.done?'✓ ':''}${esc(r.time)} ${esc(isV3()&&r.company?name(r.company):r.title)}</small>`).join('')}${hits.length>2?`<small>+${hits.length-2}건</small>`:''}</button>`}).join('')}</div></section>${panel(fmt(selected),(calendarTasks(actions.filter(t=>t.due===selected))+list.map(eventRow).join(''))||empty('등록된 일정이 없습니다.'),button('+ 추가','new-event'))}</div>`;
+ return page('calendar','영업 약속, 자료 전달, 내부 준비',button('일정 등록','new-event','primary'))+
+ `<div class="grid cal-layout"><section class="panel calendar"><div class="cal-head"><h2>${y}년 ${m}월</h2><div class="actions">${button('‹','prev')}${button('오늘','today')}${button('›','next')}</div></div>${summary}<div class="cal-grid">${['일','월','화','수','목','금','토'].map(d=>`<span class="weekday">${d}</span>`).join('')}${days.map(d=>{const hits=counts[d]||[];return `<button type="button" class="day ${d.slice(0,7)!==month?'other':''} ${d===today?'today':''}" data-act="day" data-id="${d}" aria-label="${d}, 일정 ${hits.length}건, 완료 ${hits.filter(r=>r.done).length}건" aria-pressed="${d===selected}"><span>${Number(d.slice(-2))}</span>${hits.slice(0,2).map(r=>`<small class="${r.done?'completed':''}">${isV3()&&r.company?firmMark(r.company):''}${r.done?'✓ ':''}${esc(r.time)} ${esc(isV3()&&r.company?name(r.company):r.title)}</small>`).join('')}${hits.length>2?`<small>+${hits.length-2}건</small>`:''}</button>`}).join('')}</div></section>${panel(fmt(selected),(calendarTasks(actions.filter(t=>t.due===selected))+list.map(eventRow).join(''))||empty('등록된 일정이 없습니다.'),button('추가','new-event'))}</div>`;
 }
 let market='',filingFilter='',reportUnitCode='USD',reportMove=5,impactMode='';
 const marketFilter=()=>`<select id="market" aria-label="상장 시장">${option('','전체 시장',market)}${['코스피','코스닥'].map(v=>option(v,v,market)).join('')}</select>`;
@@ -771,7 +778,7 @@ function semCase(){
     const change=(a-b)*p/100;
     return `<span>${p>0?'+':'−'} ${Math.abs(p)}% <b>${change>0?'+':change<0?'−':''}${unit(Math.abs(change))}</b></span>`;
   }).join('')}</div><small>결산일 잔액 고정  헤지 및 세금 제외. </small></div>`:''}
-  <details class="evidence-table"><summary>원문 수치와 자산과 부채 차이 계산 보기  단위 천 원</summary><div class="scroll"><table class="table"><thead><tr><th>통화</th><th>외화 자산</th><th>외화 부채</th><th>자산과 부채 차이</th></tr></thead><tbody>${semFx.map(([c,x,y])=>`<tr><th scope="row">${c}</th><td>${koNum(x)}</td><td>${koNum(y)}</td><td>${koNum(y===null?null:x-y)}</td></tr>`).join('')}</tbody></table></div></details>
+  <div class="evidence-table"><h3>외화 자산과 부채 차이 / 천 원</h3><div class="scroll"><table class="table"><thead><tr><th>통화</th><th>외화 자산</th><th>외화 부채</th><th>자산과 부채 차이</th></tr></thead><tbody>${semFx.map(([c,x,y])=>`<tr><th scope="row">${c}</th><td>${koNum(x)}</td><td>${koNum(y)}</td><td>${koNum(y===null?null:x-y)}</td></tr>`).join('')}</tbody></table></div></div>
   </section>
  </div>`;
 }
@@ -869,7 +876,7 @@ function performance(c){
  const rank=peers.findIndex(d=>d.id===c.id)+1;
  const dots=points.map(([x,h],i)=>`<circle cx="${x}" cy="${h}" r="4" fill="white" stroke="var(--blue)" stroke-width="2"/>
  <text x="${x}" y="${h-10}">${fmtPeer(values[i])}</text><text x="${x}" y="138">${reportYears[i]}</text>`).join('');
- return `<section class="panel performance"><div class="panel-h"><h2>실적 추이</h2>
+ return `<section class="panel performance"><div class="panel-h"><h2>연간 실적과 업종 비교</h2>
  <select aria-label="분석 지표" id="report-metric">${trendKeys.map(key=>option(key,key,k)).join('')}</select></div>
  <div class="performance-grid"><div><small>${k} / ${unit}</small>
  <svg viewBox="0 0 350 150" role="img" aria-label="${reportYears.map((yr,i)=>yr+'년 '+fmtPeer(values[i])+unit).join(', ')}">
@@ -974,10 +981,10 @@ function dartReport(c){
 function publicDetail(c){
  if(c.code==='352820'){
   const unit=insights.units(c.code).includes(reportUnitCode)?reportUnitCode:'USD';
-  return KitDisclosures.profile(unit,reportMove)
-   +'<details class="panel ds-extra"><summary>전년 동기 비교와 공시 내역</summary>'+ent.profile(c.code,1,'filing')+'</details>'
-   +'<details class="panel ds-extra"><summary>연간 재무지표와 업종 비교</summary>'+performance(c)+KIT_FLOWS.operating(c)+profileCharts(c)+annualReport(c)+'</details>'
-   +'<details class="panel ds-extra"><summary>외화 수급 시뮬레이션</summary>'+KIT_FLOWS.render(c)+'</details>';
+  return KitDisclosures.profile(unit,reportMove,[
+   ['annual','연간 실적',performance(c)+KIT_FLOWS.operating(c)+profileCharts(c)+annualReport(c)],
+   ['flows','외화 수급',KIT_FLOWS.render(c)]
+  ]);
  }
  const logo=c.code?`<img width="46" height="46" src="assets/logos/${c.code}.png" alt="">`:'';
  const cards=trendKeys.slice(0,4).map(k=>{
@@ -1381,7 +1388,7 @@ function companyPeople(){
  return panel('기업 담당자',desk().people.map(p=>`<div class="person-row">
  <div class="person-summary">${personInfo(p)}${button('수정','person','',p.id)}</div>
  ${p.image?`<details><summary>명함 보기</summary><img src="${esc(p.image)}" alt="명함"></details>`:''}
- <details><summary>변경 이력 ${p.history.length}건</summary>${p.history.map(h=>`<time>${esc(h.date)}</time>${personInfo(h)}`).join('')}</details></div>`).join('')||empty('등록된 담당자가 없습니다.'),button('+ 담당자 등록','person','primary'));
+ <details><summary>변경 이력 ${p.history.length}건</summary>${p.history.map(h=>`<time>${esc(h.date)}</time>${personInfo(h)}`).join('')}</details></div>`).join('')||empty('등록된 담당자가 없습니다.'),button('담당자 등록','person','primary'));
 }
 async function cardImage(file){
  if(!file?.size)return '';
@@ -1510,12 +1517,12 @@ function clientsPage(){
  const filing=directory.find(d=>d.code===c.id);
  const header=`<div class="kit-tools"><form class="find-client" role="search" id="client-search">
  <input type="search" autocomplete="off" maxlength="60" placeholder="기업명 또는 업종 검색" aria-label="기업명 또는 업종 검색" aria-controls="client-results">
- <div id="client-results" hidden></div></form>${button('+ 기업 등록','register-client')}</div><div class="account-head"><div class="identity">${isV3()?firmMark(c.id):''}
+ <div id="client-results" hidden></div></form>${button('기업 등록','register-client')}</div><div class="account-head"><div class="identity">${isV3()?firmMark(c.id):''}
  <div><div class="picker"><h1>${esc(c.name)}</h1><select id="client-picker" aria-label="기업 전환">${clients.map(x=>option(x.id,x.name,clientId)).join('')}</select></div>
  <div class="client-meta"><small>${esc(c.sector||'직접 등록')}</small>
  ${filing?`<a class="client-filing" href="#filings/overview/${filing.id}" aria-label="${esc(c.name)} 공시 데이터 보기">
  <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2h8l4 4v12H4zM12 2v5h4M7 11h6M7 14h4"/></svg>공시 데이터 <span aria-hidden="true">›</span></a>`:''}</div></div></div>
- <div class="actions">${button('+ 일정','new-event')}${button('+ 메모','new-note')}${button('+ 접촉 기록','new-log','primary')}</div></div>
+ <div class="actions">${button('일정','new-event')}${button('메모','new-note')}${button('접촉 기록','new-log','primary')}</div></div>
 `;
  function overview(){
   const next=upcoming[0];
@@ -2046,7 +2053,11 @@ document.addEventListener('click',e=>{
   const d=ent.fact(id);
   return planEditor(id,{title:ent.label+' / '+d.policy+'\n미팅 확인 사항 / '+d.question,href:ent.compareLink(id)+'/policy'});
  }
- if(act==='attach-ent')return materialPicker('',id,ent.capture(id,Number(b.closest('[data-en]').dataset.index)));
+ if(act==='attach-ent'){
+  const periods=b.hasAttribute('data-compare-periods')?[1,0,3,2]:null;
+  const index=periods?periods[0]:Number(b.closest('[data-en]').dataset.index);
+  return materialPicker('',id,ent.capture(id,index),periods);
+ }
  if(act==='attach-source')return materialPicker(id,b.dataset.company||signalCompany);
  if(act==='team-slice'){
   teamFilter=id;

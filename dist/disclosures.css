@@ -18,7 +18,6 @@
 .ds-stamp span{white-space:nowrap}
 #main .ds-stamp a,.ds-stamp button,.ds-part a,#modal .ds-log td a{font-weight:590;text-decoration:none;color:var(--blue)}
 .ds-stamp a,.ds-stamp button{font-size:.89rem}
-.ds-stamp button{cursor:pointer;border:0;border-radius:7px;padding:4px 9px;background:#4881dc16}
 #main .ds-stamp a:hover,.ds-stamp button:hover,.ds-report a:hover,#modal .ds-log td a:hover{text-decoration:underline;text-underline-offset:3px}
 #main .firm-summary .ds-stamp{margin:10px 0 12px}
 #main .firm-summary .ds-stamp>div{justify-content:flex-start}
@@ -33,14 +32,11 @@
 .ds-head{gap:10px 12px;margin-bottom:16px}
 #main .ds-part h2{margin:0;font-size:1.23rem;font-weight:720;line-height:1.4}
 #main .ds-part h3{margin:0 0 5px;font-size:1rem;font-weight:650}
-.ds-report .ds-head p,.ds-report .ds-note,.ds-log p,.ds-report details p{font-size:.86rem;color:var(--muted);margin:3px 0 0}
+.ds-report .ds-head p,.ds-report .ds-note,.ds-log p{font-size:.86rem;color:var(--muted);margin:3px 0 0}
 .ds-head p a{white-space:nowrap;display:inline-block;margin-left:9px}
 .ds-part .ds-note{margin-top:14px}
-.ds-report .ds-options{padding:3px;border-radius:9px;background:var(--ds-shade);gap:2px;max-width:100%}
-.ds-options button{white-space:nowrap;border:0;border-radius:6px;color:var(--muted);font:inherit;font-size:.86rem;font-weight:570;background:transparent;padding:6px 11px;cursor:pointer}
-.ds-options button:hover{background:#6391ec23}
-#main .ds-report .ds-options button[aria-pressed=true]{color:#fff;background:#193fae}
-:root[data-mode=dark] #main .ds-report .ds-options button[aria-pressed=true]{background:#325998}
+.ds-report .ds-options{max-width:100%}
+.ds-options button{white-space:nowrap;border:0;color:var(--muted);font:inherit;font-size:.86rem;font-weight:570;background:transparent;padding:6px 11px;cursor:pointer}
 .ds-income,.ds-regions,.ds-pair,.ds-banks{display:grid;gap:20px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .ds-income>div+div{padding-left:16px;border-left:1px solid var(--line)}
 .ds-part svg{width:100%;height:auto;display:block;overflow:visible;max-height:265px}
@@ -74,12 +70,8 @@
 .ds-impact td:nth-child(4) b{color:var(--ds-blue)}
 .ds-banks td,#modal .ds-log td:first-child{white-space:normal}
 .ds-banks td:first-child{min-width:5em;color:var(--muted)}
-.ds-links,.ds-part details{margin-top:16px;font-size:.91rem}
+.ds-links{margin-top:16px;font-size:.91rem}
 .ds-links .btn{font-size:.9rem}
-.ds-report summary,.ds-extra summary{font-weight:610;cursor:pointer}
-.ds-part details p{margin-top:8px}
-.ds-extra[open]>summary{margin-bottom:12px}
-.ds-extra>.panel+.panel{margin-top:14px}
 .ds-log p{margin-top:16px}
 .ds-tip{position:fixed;pointer-events:none;z-index:99;max-width:min(280px,95vw);border-radius:10px;background:#122644f7;color:white;box-shadow:0 6px 24px #1425342a;padding:11px 15px;white-space:pre-line;font-size:.88rem;line-height:1.65}
 .ds-tip::first-line{font-weight:650;color:#b5d8ff}
@@ -136,4 +128,34 @@
 @container firm (max-width:370px){
  .ds-impact :is(th,td){font-size:.74rem;padding:9px 2px}
  .ds-part{padding-block:16px}
+}
+
+/* Keep the annual series, cash flow and filing evidence in one scroll path. */
+.ds-compare{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:24px 0 5px}
+.ds-compare span,.ds-terms,.ds-report .ds-terms a{font-size:.89rem}
+.ds-compare span{color:var(--muted)}
+.ds-terms{margin:18px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 24px;border-top:1px solid var(--line);padding-top:18px;line-height:1.65}
+.ds-terms dd{margin:0;overflow-wrap:anywhere}
+:root[data-palette] body .shell .workspace #main .ds-report>.report-part{
+ gap:0;scroll-margin-top:52px;
+}
+:root[data-palette] body .shell .workspace #main .ds-report>.report-part>.panel {
+ padding:24px 0;margin:0;border:0;border-top:1px solid var(--line);box-shadow:none;border-radius:0;
+}
+:root[data-palette] body .shell .workspace #main .ds-report>.report-part .panel-h{padding-top:0}
+#main .ds-report .report-part h2{font-size:1.23rem}
+#main .ins-basis{flex-basis:100%;font-size:.86rem}
+.ins-sources{display:flex;flex-wrap:wrap;gap:0 18px}
+#main .en-audit{border-block:1px solid var(--line);padding:12px 0;margin-top:14px;line-height:1.6}
+#main .en-audit .en-head{margin:0;font-size:.88rem}
+#main .en-audit .en-head a+a{margin-inline-start:12px}
+#main .en-audit dl{margin:8px 0;gap:2px 24px;font-variant-numeric:tabular-nums}
+#main .en-audit p{margin:0;font-size:.84rem}
+#main :is(.brief-disclosure,.fw-basis,.evidence-table) h3{font-size:1rem;font-weight:650;margin:0 0 10px}
+.fw-basis{color:var(--muted);font-size:.89rem;line-height:1.6;margin:16px 0 0;border-top:1px solid var(--line);padding-top:16px}
+.fw-basis p{margin:5px 0}
+@media(max-width:640px){
+ .ds-terms{grid-template-columns:minmax(0,1fr);gap:4px}
+ .ds-terms dd+dt{margin-top:9px}
+ :root[data-palette] body .shell .workspace #main .ds-report>.report-part>.panel{padding:18px 0}
 }

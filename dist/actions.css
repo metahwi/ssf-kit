@@ -1,0 +1,120 @@
+/* Secondary actions share the same text treatment in the workspace and dialogs. */
+@media screen {
+ :root {
+  --action-text:#314769;
+  --action-accent:#124db9;
+ }
+ :root[data-mode=dark] {
+  --action-text:#d1e1fa;
+  --action-accent:#9bc1ff;
+ }
+ :root[data-palette] .shell .sidebar #settings-open {
+  border:0;background:transparent;box-shadow:none;border-radius:0;
+ }
+ :root[data-palette] .shell .sidebar #settings-open:hover {text-decoration:underline;text-underline-offset:.26em}
+ :root[data-palette] #main .account .client-filing {background:transparent!important;padding-inline:2px}
+ :root[data-mode=dark] #main .account-stats>*>span {color:var(--muted)!important}
+ :root[data-mode=dark] #main .ds-tabs button[aria-current=true] {color:var(--action-accent)!important}
+ :root[data-mode=dark] :is(#main,#modal) button.btn.primary {background:transparent!important}
+ :root[data-palette] :is(#main,#modal) :is(.btn, .flow-links button, .ds-stamp button) {
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+  color:var(--action-text)!important;
+  padding:5px 3px;
+  min-height:34px;
+  min-width:0;
+  font-size:.91rem;
+  font-weight:590;
+  line-height:1.4;
+  letter-spacing:-.022em;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  text-decoration:none;
+  text-underline-offset:.27em;
+  text-decoration-thickness:1px;
+  transform:none;
+  cursor:pointer;
+  transition:color .14s;
+ }
+ :root[data-palette] :is(#main,#modal) :is(.btn,.flow-links button,.ds-stamp button):hover:not(:disabled) {
+  color:var(--action-accent)!important;
+  text-decoration:underline;
+ }
+ :root[data-palette] :is(#main,#modal) .btn:disabled {opacity:.48;cursor:default}
+ :root[data-palette] :is(#main,#modal) .btn[hidden] {display:none!important}
+ :root[data-palette] :is(#main,#modal) :is(button,a):focus-visible {
+  outline:2px solid var(--action-accent);outline-offset:2px;
+ }
+ /* Reserve emphasis for committing a form. */
+ :root[data-palette] :is(#main,#modal) :is(form button.btn:is(.primary,.mini-form button):not([type=button],[data-act]),button.btn[data-note-save]) {
+  background:#164bb4!important;color:white!important;border-radius:4px!important;
+  min-height:36px;padding:7px 16px;white-space:normal;
+ }
+ :root[data-palette] :is(#main,#modal) :is(form button.btn:is(.primary,.mini-form button):not([type=button],[data-act]),button.btn[data-note-save]):hover:not(:disabled) {
+  background:#113e94!important;color:white!important;text-decoration:none;
+ }
+ :root[data-palette] :is(#main,#modal) .btn:is([data-act=prev],[data-act=next]) {font-size:1.35rem;min-width:32px}
+ :root[data-palette] :is(#main,#modal) .actions {column-gap:14px}
+ :root[data-palette] :is(#main,#modal) .btn:is([data-act=delete],[data-act=rel-delete],[data-act=drop-task],[data-remove]) {color:var(--muted)!important}
+ :root[data-palette] :is(#main,#modal) .btn:is([data-act=delete],[data-act=rel-delete],[data-act=drop-task],[data-remove]):hover {color:#c2464a!important}
+ :root[data-palette] #main :is(.page-head,.overview-head) .btn[data-act=new-event] {
+  color:var(--action-accent)!important;font-size:.98rem;gap:7px;padding-inline:0;
+ }
+ :root[data-palette] #main .flow-links {gap:0;align-items:center;margin:0 0 13px}
+ :root[data-palette] #main .flow-links button {position:relative;padding:4px 17px}
+ :root[data-palette] #main .flow-links button:first-child {padding-left:0}
+ :root[data-palette] #main .flow-links button+button::before {
+  content:"";position:absolute;left:0;height:.85em;border-left:1px solid var(--line-strong,#b7c3d4);
+ }
+ :root[data-palette] #main button.btn.priority-more {width:auto;display:flex;margin:10px auto 0}
+ :root[data-palette] #main .btn.priority-more[aria-expanded=false]::after {
+  content:"";width:6px;height:6px;transform:rotate(45deg);margin:-3px 0 0 3px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+ }
+ /* One line icon per common action, with its text label left intact. */
+ :is(#main,#modal) .btn[data-act=new-event]::before {content:"";--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6M7 2v4M17 2v4M3 9h18M18 14v8m-4-4h8'/%3E%3C/svg%3E")}
+ :is(#main,#modal) .btn[data-act^=attach-]::before {content:"";--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m20.5 11-9 9a5.7 5.7 0 0 1-8-8l9-9a3.9 3.9 0 0 1 5.5 5.5L9 17.5a2 2 0 1 1-2.8-2.8l8-8'/%3E%3C/svg%3E")}
+ :is(#main,#modal) .btn:is([data-act=rel-new],[data-act=event-remind])::before {content:"";--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 4a6.5 6.5 0 0 0-8 6c0 4-1 5.5-2 7h18a11 11 0 0 1-2-5M9.5 20a3 3 0 0 0 5 0M19 2v7m-3.5-3.5h7'/%3E%3C/svg%3E")}
+ :is(#main,#modal) .btn:is([data-act=new-note],[data-act=meeting-result])::before {content:"";--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M11 4H5a2 2 0 0 0-2 2v13c0 1 1 2 2 2h13a2 2 0 0 0 2-2v-6M18 2l4 4-11 11H7v-4z'/%3E%3C/svg%3E")}
+ :is(#main,#modal) .btn[data-act=new-log]::before {content:"";--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M4 3h16a1 1 0 0 1 1 1v12c0 1-1 2-2 2H9l-6 4V5c0-1 0-2 1-2ZM7 8h10M7 12h7'/%3E%3C/svg%3E")}
+ :is(#main,#modal) .btn:is([data-act=register-client],[data-act=person]:not([data-id]),[data-use-question])::before {content:"";--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 4v16M4 12h16'/%3E%3C/svg%3E")}
+ :is(#main,#modal) .btn[data-act=plan]::before {content:"";--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 21V4q4-3 8 0t8 0v10q-4 3-8 0t-8 0'/%3E%3C/svg%3E")}
+ :is(#main,#modal) .btn[data-act=signal-save]::before {content:"";--glyph:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5z'/%3E%3C/svg%3E")}
+ :is(#main,#modal) .btn::before {
+  display:inline-block;flex:none;width:1.15em;height:1.15em;
+  background:var(--action-accent);mask:var(--glyph) center/contain no-repeat;
+ }
+ /* Underline the selected period, without enclosing the individual labels. */
+ :root[data-palette] #main :is(.ds-options,.en-tools>div,.team-slices,.peer-switch) {
+  border:0;background:transparent;box-shadow:none;padding:0;gap:4px 15px;flex-wrap:wrap;
+ }
+ :root[data-palette] #main :is(.ds-options,.en-tools,.team-slices,.peer-switch,.switches,.fx-sizes) button {
+  padding:5px 3px;min-height:34px;border:0!important;border-radius:0!important;
+  box-shadow:none!important;background:transparent!important;color:var(--muted)!important;
+ }
+ :root[data-palette] #main #rates .fx-sizes button {padding:4px 6px;color:var(--action-text)!important}
+ :root[data-palette] #main :is(.ds-options,.en-tools,.team-slices,.peer-switch,.switches,.fx-sizes) button:is(:hover,[aria-pressed=true]) {
+  color:var(--action-accent)!important;
+  box-shadow:inset 0 -2px var(--action-accent)!important;
+ }
+ :root[data-palette] #main :is(.ds-options,.en-tools,.team-slices,.peer-switch,.switches,.fx-sizes) button[aria-pressed=true] {font-weight:680}
+ :root[data-palette] #main #rates [data-act=bands] {background:none;border:none;padding-inline:3px}
+ :root[data-palette] #main .ds-stamp button[data-act] {font-size:.87rem;min-height:28px;padding:2px 0}
+ :root[data-palette] #main .ds-stamp button::after {content:"›";font-size:1.15em}
+ :root[data-palette] #main :is(.en-links,.ins-actions,.ds-links) {align-items:center;gap:5px 20px}
+ :root[data-palette] #main :is(.en-links,.ins-actions,.ds-links) .btn[data-act^=attach-] {margin-inline-start:auto;order:1}
+ @media (pointer:coarse) {
+  :root[data-palette] :is(#main,#modal) .btn {min-height:42px}
+ }
+ @media (max-width:640px) {
+  :root[data-palette] #main .ds-report .ds-options {gap:2px 9px}
+  :root[data-palette] #main .ds-report .ds-shock .ds-options {gap:2px}
+  :root[data-palette] #main .ds-report .ds-shock .ds-options button {padding-inline:2px}
+  :root[data-palette] #main :is(.en-links,.ins-actions,.ds-links) {gap:3px 12px}
+  :root[data-palette] #main :is(.en-links,.ins-actions,.ds-links) .btn[data-act^=attach-] {margin-inline-start:0}
+  :root[data-palette] #main .flow-links button {padding-inline:10px}
+ }
+}

@@ -51,9 +51,9 @@ window.KitInsights=(()=>{
     <span>${label}　${label==='방향 전환'?(last.impact>0?'손실':'이익')+' → '+sign:'전년 대비 '+signed(last.impact-prior.impact)+'억 원'}</span></div>
    <div class="ins-bars">${rows.map(r=>url(r.url,`<time>${r.year} ↗</time><i><em style="${r.impact<0?'right':'left'}:50%;width:${49*Math.abs(r.impact)/max}%" class="${r.impact<0?'minus':''}"></em></i><b>${signed(r.impact)}</b>`,'')).join('')}</div>
    </div>
-   <div class="ins-method"><span>${basis(code)} / 억 원</span><details><summary>산출 근거</summary>
+   <div class="ins-method"><span>${basis(code)} / 억 원</span><div class="ins-basis">
    <p>${last.shock?'환율 상승 시 공시 손익 영향액에 가정 변동률을 곱한 뒤 공시 변동률로 나눴습니다.':'결산일 화폐성 순자산에 가정 변동률을 곱했습니다. 세금과 추가 헤지 효과는 반영하지 않았습니다.'} 결산일 노출이 일정하다는 가정입니다. 실제 손익이나 매매 규모와 다릅니다.</p>
-   ${rows.map(r=>`<p>${url(r.url,r.year+'년 원문')}　${r.shock?r.shock+'% 상승 시 영향':'순자산'} ${signed(r.raw)}억 원</p>`).join('')}</details></div></div>`;
+   <div class="ins-sources">${rows.map(r=>`<p>${url(r.url,r.year+'년 원문')}　${r.shock?r.shock+'% 상승 시 영향':'순자산'} ${signed(r.raw)}억 원</p>`).join('')}</div></div></div></div>`;
  }
  const actions=(code,k,pct)=>`<div class="ins-actions"><button type="button" class="btn primary" data-act="plan" data-id="${code}">영업 계획</button>
  <button type="button" class="btn" data-act="attach-dart" data-id="${code}">미팅 자료에 추가</button>

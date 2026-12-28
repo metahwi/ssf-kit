@@ -64,7 +64,7 @@
     ${draft||explicitDraft?`<option value="draft" ${!selected?'selected':''}>새 미팅을 위한 초안</option>`:''}
     ${events.map(r=>`<option value="${encodeURIComponent(r.id)}" ${r===selected?'selected':''}>${esc(r.date)} ${esc(r.time)} / ${esc(r.kind)} / ${esc(r.title)}${r.done?' (완료)':''}</option>`).join('')}</select>`:'';
    const subject=selected?`${select||`<a href="${base}/activity/${encodeURIComponent(selected.id)}">${esc(selected.date)} ${esc(selected.time)} / ${esc(selected.kind)} / ${esc(selected.title)}${selected.done?' (완료)':''}</a>`}
-    ${selected.note?`<p>${esc(selected.note)}</p>`:''}`:`${select}<button class="btn" data-act="new-event" type="button">+ 일정 등록</button>`;
+    ${selected.note?`<p>${esc(selected.note)}</p>`:''}`:`${select}<button class="btn" data-act="new-event" type="button">일정 등록</button>`;
    const agenda=`<div class="kb-subject"><div>${subject}
     ${selected?.manager?`<small>담당자 ${esc(selected.manager)}</small>`:''}</div>
     ${selected?`<div class="actions">${ctx.button('편집','edit-event','',selected.id)}${ctx.completionButton(selected)}</div>`:''}</div>`;
@@ -93,13 +93,13 @@
     </article>`;
    }).join('');
    const disclosure=latest||window.KIT_DART[c.id];
-   const overview=disclosure?`<details class="brief-disclosure">
-    <summary>재무 담당 임원과 거래은행</summary>
+   const overview=disclosure?`<div class="brief-disclosure">
+    <h3>재무 담당 임원과 거래은행</h3>
     <small>${latest?window.KitEnt.label:'2025년 사업보고서'}</small>
     ${[['재무 담당',disclosure.person],['금융기관 약정',disclosure.bank],['파생상품 상대방',disclosure.partner]].map(([k,list])=>row(k,list?.length?list.map(pair=>esc(pair.join(' / '))).join('<br>'):'미확인')).join('')}
     <p>${esc(disclosure.policy)}</p>
     <div class="resource-links"><a href="${base}">기업 개요 ›</a><a href="${window.KitFieldwork.sectorLink(c.id)}">${esc(c.sector)} 헤지 사례 ›</a></div>
-   </details>`:'';
+   </div>`:'';
    const materials=card('준비 자료',resources+overview+
     `<div class="resource-links"><a href="#signals/${c.id}">뉴스와 행사 ›</a>${suggestion?`<a href="${base}/hedge">헤지 비교 ›</a>`:''}</div>`+check('공시와 거래 통화 검토','prep')+check('환율별 손익 비교','prep')+check('지난 미팅 요청 사항 확인','prep'));
    const recent=card('지난 영업 일지',last?record(last):'<small>접촉 기록이 없습니다.</small>','activity','이력 보기');

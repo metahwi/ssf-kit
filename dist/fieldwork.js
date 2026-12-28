@@ -101,13 +101,13 @@ window.KitFieldwork = (() => {
     <b>${signed(r.diff)}</b>
     <div class="fw-bars" aria-hidden="true">${bar(r.before)}${bar(r.after)}</div>
     <small>${historic?r.start+' ~ '+r.end+' / '+(currency==='JPY'?'100엔당 ':'')+number(r.a)+'원 → '+number(r.b)+'원':'동일 변동률 적용'}</small></div>`).join('')}</div>
-   <details><summary>계산 근거와 공시 원문</summary>
+   <div class="fw-basis"><h3>계산 근거와 공시 원문</h3>
     <p>${data.usd?(currency==='JPY'?'100 JPY':currency)+'/KRW':'전체 외화'} 기준 / ${data.basis}. ${historic?'각 보고서 접수일 다음 첫 고시일부터 '+mode+'개 고시일이 지난 시점까지의 변동률을 사용했습니다. 정정본은 해당 접수일을 적용합니다.':'각 연도 말에 동일한 환율 충격을 적용했습니다. 실제 환율 경로와 다릅니다.'}</p>
     ${rows.map(r=>`<p>${source(r.url,r.year+'년')} (${r.report} 접수) / ${r.shock?r.shock+'% 상승 시 영향':'순자산'} ${signed(r.value)}억 원</p>`).join('')}
     <p>${data.rows[0].shock?'공시 손익 영향액 × 적용 변동률 ÷ 공시 변동률':'원화 환산 순자산 × 적용 변동률'}로 비교 전 손익을 구합니다. 헤지 후 손익은 이 금액에 미헤지 비중을 곱합니다. 음수는 손실, 양수는 이익입니다.</p>
     <p>결산일 노출이 유지되고 선택 비중만큼 환율 효과가 정확히 상쇄된다고 가정합니다. 선물환 포인트, 수수료, 자금 비용, 결제 시차와 비선형 효과는 제외했습니다. 각 구간은 독립적이며 연간 누적 손익과 다릅니다.</p>
     ${historic?'<a href="https://frankfurter.dev/" target="_blank" rel="noopener noreferrer">Frankfurter 기준환율 ↗</a>':''}
-   </details>`;
+   </div>`;
  }
  function capture(root){
   const code=root.dataset.case;

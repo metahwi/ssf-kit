@@ -115,6 +115,16 @@ window.KitDisclosures=(()=>{
   third:['7~9월',...qRows[0].slice(0,4),'q'],
   cum:['1~9월',...qRows[1].slice(0,4),'q']
  };
+ function yearComparison(){
+  const rows=[1,0].map(i=>{
+   const now=KitEnt.figures(HYBE,i).total,prior=KitEnt.figures(HYBE,i+2).total;
+   const format=value=>signed(value/1e8,true);
+   return `<tr><td>${i?'1~9월 누적':'3분기'}</td><td>${format(prior)}</td><td>${format(now)}</td><td>${format(now-prior)}</td></tr>`;
+  }).join('');
+  return `<div class="ds-compare"><h3>전년 동기 비교</h3><span>외환 손익 합계 / 억 원</span></div>`
+   +table(['기간','2025년','2026년','증감'],rows)
+   +foot('증감은 원 단위로 계산한 뒤 반올림했습니다.');
+ }
  function currency(key='quarter'){
   const periods=key==='half'?['half','third','cum']:['q1','q2','third','cum'];
   const n=periods.length,step=588/n,width=step*.5,z=122,scale=81/8e7;
@@ -135,8 +145,9 @@ window.KitDisclosures=(()=>{
   return heading('외환 손익','2026년 1~9월 / 전체 통화 / 세전 / 억 원'+link('q','연결 주석 26'),controls)
    +'<div class="ds-pair">'+plot+table(['기간','외환차손익','외화환산손익','합계'],rows)+'</div>'
    +foot('외환차손익은 외환차익에서 외환차손을, 외화환산손익은 외화환산이익에서 외화환산손실을 뺀 값입니다.')
-   +`<div class="ds-links" data-en="${HYBE}" data-index="1"><a href="${KitEnt.compareLink(HYBE)}/p1">엔터 4사 비교 ›</a>
-    <button class="btn" type="button" data-act="attach-ent" data-id="${HYBE}">1~9월 손익을 미팅 자료에 추가</button></div>`;
+   +yearComparison()
+   +`<div class="ds-links"><a href="${KitEnt.compareLink(HYBE)}/p1">엔터 4사 비교 ›</a>
+    <button class="btn" type="button" data-act="attach-ent" data-compare-periods data-id="${HYBE}">미팅 자료에 추가</button></div>`;
  }
 
  function sensitivity(unit,move){
@@ -163,24 +174,28 @@ window.KitDisclosures=(()=>{
  }
  function institutions(){
   const facts=KitEnt.fact(HYBE);
-  const bank=[['KDB산업은행','산업운영자금대출 외'],['신한은행','일반자금대출'],['국민은행','기업일반운전자금대출 외'],['하나은행 동경지점','기업운전일반자금대출'],['JPMorgan Chase Bank','한도대출, 보증신용장']];
+  const bank=[['KDB산업은행','산업운영자금대출 외'],['신한은행','일반자금대출'],['국민은행','기업일반운전자금대출 외'],[facts.bank[0][0],'기업운전일반자금대출<br><small>'+facts.bank[0][1]+'</small>'],['JPMorgan Chase Bank','한도대출, 보증신용장']];
   const officer=[['이름',facts.person[0][0]],['담당 업무',facts.person[0][1]],['주요 경력','MCM Fashion Group, 김앤장법률사무소 외']];
   const block=(name,cols,data)=>`<div><h3>${name}</h3>${table(cols,data.map(([l,v])=>`<tr><td>${l}</td><td>${v}</td></tr>`).join(''))}</div>`;
   return heading('금융기관 및 임원','2026.09.30 기준 / 2026.11.16 공시'+link('q','금융기관 약정')+link('p','임원 현황'))
    +'<div class="ds-banks">'+block('여신 약정',['금융기관','공시 항목'],bank)+block('재무 담당 임원',['구분','공시 내용'],officer)+'</div>'
    +foot('공시된 여신 약정 중 일부입니다. 여신 약정만으로는 환헤지 거래 상대방을 확인할 수 없습니다.')
-   +`<details><summary>환위험 관리와 달러 출자약정</summary><p>${facts.policy} ${facts.limit} ${link('r','위험관리 및 파생거래')}</p><p>${facts.evidence} ${link('q','약정사항')}</p></details>
+   +`<dl class="ds-terms">
+    <dt>${link('r','환위험 관리')}</dt><dd>${facts.policy} ${facts.limit}</dd>
+    <dt>${link('q','달러 출자약정')}</dt><dd>${facts.evidence}</dd>
+   </dl>
     <div class="ds-links"><a href="#clients/${HYBE}">기업 관리 ›</a><a href="#clients/${HYBE}/meeting">미팅 준비 ›</a></div>`;
  }
  const draws={earn:earnings,areas:regions,receivable:receivables,currency,shock:sensitivity,banks:institutions};
- function profile(unit,move){
+ function profile(unit,move,additional=[]){
   const parts=[['earn','실적 추이'],['areas','지역별 매출'],['receivable','매출채권'],['currency','외환 손익'],['shock','환율 민감도'],['banks','금융기관 및 임원']];
   return `<div class="ds-report">
    <header class="ds-identity"><div><img width="42" height="42" src="assets/logos/${HYBE}.png" alt="">
     <div><h2><a class="firm-return" href="#clients/${HYBE}" aria-haspopup="dialog">하이브 ›</a></h2>
      <a href="https://m.stock.naver.com/domestic/stock/${HYBE}/finance" target="_blank" rel="noopener noreferrer">코스피 / ${HYBE} / 네이버 금융 ↗</a></div></div>${stamp(HYBE)}</header>
-   <nav class="report-tabs ds-tabs" aria-label="하이브 공시 항목">${parts.map(([key,label],i)=>`<button type="button" data-report="${key}" aria-current="${i===0}">${label}</button>`).join('')}</nav>
+   <nav class="report-tabs ds-tabs" aria-label="하이브 공시 항목">${[...parts,...additional].map(([key,label],i)=>`<button type="button" data-report="${key}" aria-current="${i===0}">${label}</button>`).join('')}</nav>
    ${parts.map(([key])=>`<section id="report-${key}" class="ds-part" ${key==='shock'?`data-ins="${HYBE}"`:''}>${key==='shock'?sensitivity(unit,move):draws[key]()}</section>`).join('')}
+   ${additional.map(([key,,body])=>`<div class="report-part" id="report-${key}">${body}</div>`).join('')}
   </div>`;
  }
  // Delegation survives company changes, favorites and live search replacing the report.
@@ -200,7 +215,7 @@ window.KitDisclosures=(()=>{
  function syncTab(){
   const nav=document.querySelector('.ds-tabs');
   if(!nav)return;
-  const parts=[...nav.parentNode.querySelectorAll('.ds-part')];
+  const parts=[...nav.parentNode.querySelectorAll(':scope > :is(.ds-part,.report-part)')];
   const limit=nav.getBoundingClientRect().bottom+75;
   const atEnd=window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-2;
   const section=atEnd?parts.at(-1):parts.filter(el=>el.getBoundingClientRect().top<=limit).pop()||parts[0];

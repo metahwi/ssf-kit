@@ -61,12 +61,10 @@ window.KitEnt=(()=>{
  }
  function audit(code,i){
   const a=figures(code,i);
-  return `<details class="en-audit"><summary>계산 내역과 공시 원문</summary>
-   <p>${period(i)} 연결 기준 / 억 원</p>
+  return `<div class="en-audit"><div class="en-head"><b>${period(i)} 연결 기준 / 억 원</b><span>${source(code,'b','연결 주석')} ${source(code,'i','연결 손익계산서')}</span></div>
    <dl>${[['외환차익',a.gain],['외환차손',a.loss],['외화환산이익',a.up],['외화환산손실',a.down],['매출액',a.sales],['영업이익',a.op]].map(([k,v])=>`<div><dt>${k}</dt><dd>${money(v,false)}</dd></div>`).join('')}</dl>
    <p>외환차손익은 외환차익에서 외환차손을, 환산손익은 외화환산이익에서 외화환산손실을 뺀 값입니다. ${code==='041510'?'SM은 기타손익과 금융손익 주석의 해당 항목을 합산했습니다. ':''}분기 중 환입 등으로 음수인 항목은 원문 부호를 유지했습니다. 원 단위 계산 후 반올림합니다.</p>
-   <div class="en-links">${source(code,'b','연결 주석')}${source(code,'i','연결 손익계산서')}</div>
-  </details>`;
+  </div>`;
  }
  function controls(i){
   return `<div class="en-tools"><select data-en-year aria-label="손익 연도"><option value="0">2026년</option><option value="2" ${i>=2?'selected':''}>2025년</option></select>
@@ -261,5 +259,5 @@ window.KitEnt=(()=>{
   root.querySelector('output').textContent=val('ratio')+'%';
   root.querySelector('.en-cases').innerHTML=stressRows(root.dataset.codes.split(','),Number(val('year')),Number(val('move')),Number(val('ratio')),val('unit'));
  });
- return {fact,order,figures,profile,renderPeers,capture,label,source,compareLink,stressRows};
+ return {fact,order,period,figures,profile,renderPeers,capture,label,source,compareLink,stressRows};
 })();
