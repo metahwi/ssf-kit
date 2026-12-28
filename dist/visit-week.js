@@ -70,8 +70,37 @@
   if(duplicate)s.relations=s.relations.filter(item=>item!==r);
   else Object.assign(r,birthday);
  }
+ // Some saved walkthroughs have the HYBE meeting in the plan only. Run this
+ // independently of decemberWeek so those browsers get the same journal.
+ function upgradeHybeJournal(s,demo){
+  if(s.hybeJournalV1||!s.pipeline)return;
+  s.hybeJournalV1=true;
+  const plan=s.pipeline[hybe];
+  const oldReason='자금팀에서 달러 환헤지 비율 50% 검토 중. 실제 거래 비율은 미확인.';
+  if((demo||plan?.kitSample)&&plan?.reason===oldReason)delete plan.reason;
+
+  const id=demo?'ent-352820-log':'sample-ent-352820-log';
+  const log=byId(s.logs,id);
+  if(log){
+   if(log.company===hybe&&log.kitSample&&log.kind==='미팅'&&!log.loggedAt&&!log.edited&&!log.followTask&&
+      log.discussion==='주요 통화는 달러. 자금팀과 환헤지 방안 논의. 환율 상승과 하락 시 손익을 함께 검토하기로 함.'&&
+      log.request==='달러선물 헤지 비율별 손익 비교'&&log.followUp==='공시 자료로 달러선물 50% 헤지 가정 시 손익 비교표 준비'&&
+      log.note===[log.discussion,log.request,log.followUp].join('\n'))Object.assign(log,window.hybeMeetingNote());
+   return;
+  }
+  // Older personal dashboards skipped the example if there was even an
+  // internal prep appointment. Do not attach a customer visit to that task.
+  const visit=byId(s.events,'next1');
+  if(demo||!visit?.kitSample||visit.company!==hybe||visit.kind!=='미팅'||visit.date!=='2026-12-29'||
+     s.logs.some(l=>l.company===hybe&&l.kind==='미팅'))return;
+  const personal=s.events.filter(e=>e.company===hybe&&!e.kitSample);
+  if(personal.length&&personal.every(e=>e.kind==='내부 준비')){
+   s.logs.push({id,company:hybe,kitSample:true,kind:'미팅',date:'2026-12-23',owner:'자금팀',...window.hybeMeetingNote()});
+  }
+ }
  window.visitExamples=(s,today,dt,monday,demo,suggestions)=>{
   upgradeBirthday(s,today,demo);
+  upgradeHybeJournal(s,demo);
   const day=n=>dt(monday,n);
   // The catalogue is rebuilt on navigation. Use the same dates as its saved alerts.
   const outings={
@@ -173,7 +202,7 @@
   if(!demo){
    for(const [id,company,n] of appointments){
     if(n>4||!byId(s.events,id)?.kitSample||s.logs.some(l=>l.company===company&&l.kind==='미팅'))continue;
-    if(s.events.some(e=>e.company===company&&!e.kitSample))continue;
+    if(s.events.some(e=>e.company===company&&!e.kitSample&&!(company===hybe&&e.kind==='내부 준비')))continue;
     const entry=seed.logs.filter(l=>l.company===company&&l.kind==='미팅').sort((a,b)=>b.date.localeCompare(a.date))[0];
     if(entry)s.logs.push({...entry,id:'sample-'+entry.id,kitSample:true,eventId:undefined,date:company===hybe?day(-5):entry.date>=day(-3)?day(-6):entry.date});
    }

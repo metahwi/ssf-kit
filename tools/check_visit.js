@@ -99,7 +99,11 @@ apply(notes,monday);
 const prepare=state=>refreshMeetingExamples(state,true,monday,dt,monday);
 const eventFor=(s,id)=>s.events.find(e=>e.id===id);
 const lastNote=notes.logs.find(l=>l.id==='ent-352820-log');
-assert.match(lastNote.followUp,/50% 헤지 가정/);
+assert.match(lastNote.discussion,/자금팀장.*달러 환헤지.*50%.*검토 중/);
+assert.equal(lastNote.note,[lastNote.discussion,lastNote.request,lastNote.followUp].join('\n'));
+assert.equal(lastNote.date,'2026-12-23');
+assert.equal(lastNote.eventId,'ent-352820-past');
+assert.ok(!notes.pipeline[hybe].reason);
 assert.equal(notes.hedges[hybe].ratio,undefined);
 for(const e of notes.events)assert.doesNotMatch(e.question||'',/\?/);
 for(const p of Object.values(notes.pipeline))assert.doesNotMatch(p.strategy||'',/\?/);
@@ -116,6 +120,58 @@ assert.equal(eventFor(notes,'next1').question,original+'\n담당자 기록');
 assert.equal(notes.briefs[hybe].issues,'입금 확인 후 전달');
 assert.equal(lastNote.discussion,'입금일 확인');
 console.log('Meeting note defaults and calendar edits passed');
+
+// Internal prep is not customer contact. Older personal snapshots could have
+// a sample plan and next appointment but no journal at all.
+{
+ const oldReason='자금팀에서 달러 환헤지 비율 50% 검토 중. 실제 거래 비율은 미확인.';
+ const prep={id:'private',company:hybe,date:'2026-12-22',kind:'내부 준비',done:true,title:'엔터테인먼트 실적 비교'};
+ const stage={stage:1,owner:'이재휘',next:'기존 헤지 내역 확인',kitSample:true};
+ const existing=()=>({
+  usdVisits:true,decemberWeek:3,hybeTeamV1:true,meetingNotesV1:true,
+  events:[{...prep},{id:'next1',company:hybe,kind:'미팅',date:'2026-12-29',kitSample:true}],
+  logs:[],relations:[],pipeline:{[hybe]:{...stage,reason:oldReason}}
+ });
+ const upgrade=(s,demo=false)=>visitExamples(s,monday,dt,monday,demo,[]);
+ const s=existing();
+ upgrade(s);
+ assert.deepEqual(s.pipeline[hybe],stage);
+ assert.deepEqual(s.events[0],prep);
+ assert.equal(s.logs.length,1);
+ const journal=s.logs[0];
+ assert.ok(journal.kitSample&&!journal.eventId);
+ assert.equal(journal.date,'2026-12-23');
+ assert.match(journal.discussion,/50%.*검토 중/);
+ const saved=structuredClone(s);
+ upgrade(s);
+ assert.deepEqual(s,saved);
+ s.logs.length=0;
+ upgrade(s);
+ assert.equal(s.logs.length,0);
+ const custom=existing();
+ custom.pipeline[hybe].reason='직접 입력한 근거';
+ custom.logs.push({id:'manual',kind:'미팅',company:hybe,note:'직접 입력한 일지'});
+ const original=structuredClone(custom);
+ upgrade(custom);
+ assert.deepEqual(custom.logs,original.logs);
+ assert.deepEqual(custom.pipeline,original.pipeline);
+ for(const demo of [true,false]){
+  const data=existing();
+  const discussion='주요 통화는 달러. 자금팀과 환헤지 방안 논의. 환율 상승과 하락 시 손익을 함께 검토하기로 함.';
+  const request='달러선물 헤지 비율별 손익 비교',followUp='공시 자료로 달러선물 50% 헤지 가정 시 손익 비교표 준비';
+  data.logs.push({...journal,id:(demo?'':'sample-')+'ent-352820-log',discussion,request,followUp,note:[discussion,request,followUp].join('\n')});
+  const edited=structuredClone(data);
+  edited.logs[0].discussion='자금팀과 통화 후 수정';
+  upgrade(edited,demo);
+  assert.equal(edited.logs[0].discussion,'자금팀과 통화 후 수정');
+  upgrade(data,demo);
+  assert.equal(data.logs.length,1);
+  assert.equal(data.logs[0].discussion,journal.discussion);
+  assert.equal(data.logs[0].note,journal.note);
+  assert.deepEqual(data.pipeline[hybe],stage);
+ }
+}
+console.log('HYBE journal, internal prep and saved plan migration passed');
 
 // Existing browsers may already have the original one-off alert and all
 // walkthrough version flags. Only the unchanged example is converted.

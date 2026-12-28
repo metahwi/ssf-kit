@@ -276,6 +276,14 @@ window.seedPlans=(s,today,dt)=>{
  }
 };
 
+// The percentage was discussed at the previous meeting. It is not a trade or a pipeline field.
+window.hybeMeetingNote=()=>{
+ const discussion='자금팀장님이 달러 환헤지 비율을 50% 정도로 검토 중이라고 하심.';
+ const request='환율이 오를 때와 내릴 때의 손익 비교';
+ const followUp='달러선물 헤지 비율별 손익 비교표 준비';
+ return {discussion,request,followUp,note:[discussion,request,followUp].join('\n')};
+};
+
 // Only used in the demo workspace. These scenarios are independent of filing data.
 window.seedEntertainment=(s,today,dt,weekStart)=>{
  if(s.entWalkthrough)return;
@@ -301,17 +309,16 @@ window.seedEntertainment=(s,today,dt,weekStart)=>{
   const materials=pick('달러선물 헤지 비율별 손익 비교','상환일 기준 엔화 잔액표와 정산 지연 시 부족액 비교표');
   const note=pick('2025년 말 달러 환율 10% 상승 시 세후이익 영향은 +793.43억 원. 실제 달러 수취액과 헤지 비율은 별도 확인 필요.',
    '공시의 엔화 대출 실행액은 전체 잔액이다. 이번 달 상환액은 별도로 요청하고, 현지 비용을 제외한 정산금과 같은 계좌에서 상계되는지 확인할 것.');
-  const discussion=pick('주요 통화는 달러. 자금팀과 환헤지 방안 논의. 환율 상승과 하락 시 손익을 함께 검토하기로 함.',
-   '공연별 정산서에 현지 수수료와 환불액이 뒤늦게 반영된다. 정산 예정액과 은행 입금액의 차이를 먼저 맞춰 보기로 했다.');
   s.interests[id]??=pick('달러, 미국, 공연, 해외 매출','엔화, 일본, 공연, 해외 정산, 스포츠');
-  update(s.pipeline,{stage:1,reason:note,next:issue,owner:manager,materials,process:pick('자금팀 검토 후 CFO 보고에 필요한 항목 확인','정산팀 일정 확인 후 자금팀과 만기 검토'),strategy:detail.check});
+  update(s.pipeline,{stage:1,reason:hybe?'':note,next:issue,owner:manager,materials,process:pick('자금팀 검토 후 CFO 보고에 필요한 항목 확인','정산팀 일정 확인 후 자금팀과 만기 검토'),strategy:detail.check});
   if(!hybe)update(s.hedges,{currency:'JPY',inflow:85000000,outflow:100000000,
    cycle:'월별 정산 후',variability:'높음',source:'시연용 가정 / 공시 잔액과 별도',confirmed:day(-6)});
   update(s.briefs,{promises:materials+' 전달',issues:issue,handover:note+' '+detail.check});
   add(s.logs,'note',{date:day(-3),kind:'내부 메모',note});
   add(s.events,'past',{kind:'미팅',manager,date:day(-6),completedOn:day(-6),time:'14:00',done:true,title:pick('달러 환위험 관리 기준 확인','일본 공연 정산 내역 검토')});
-  const followUp=pick('공시 자료로 달러선물 50% 헤지 가정 시 손익 비교표 준비',issue);
-  add(s.logs,'log',{kind:'미팅',date:day(-6),eventId:prefix+'past',owner:contacts[0][1],discussion,request:materials,followUp,note:[discussion,materials,followUp].join('\n')});
+  const discussion='공연별 정산서에 현지 수수료와 환불액이 뒤늦게 반영된다. 정산 예정액과 은행 입금액의 차이를 먼저 맞춰 보기로 했다.';
+  const journal=hybe?window.hybeMeetingNote():{discussion,request:materials,followUp:issue,note:[discussion,materials,issue].join('\n')};
+  add(s.logs,'log',{kind:'미팅',date:day(-6),eventId:prefix+'past',owner:contacts[0][1],...journal});
   add(d.tasks,'task',{title:pick('엔터 4사 환위험 관리 공시 대조','일본 법인 상환 예정표 요청'),done:false});
   const next=hybe?day(4):[dt(weekStart,1),dt(weekStart,3),dt(weekStart,4)].find(x=>x>=today)||today;
   add(s.events,'next',{kind:'미팅',date:next,time:pick('11:00','16:00'),manager,done:false,title,note:materials});
@@ -373,8 +380,6 @@ window.seedHybeTeam=(s,dt,monday,demo)=>{
  if(!plan)s.pipeline[id]={stage:1,owner:'윤지수',kitSample:true};
  const p=s.pipeline[id];
  if(!p.updated&&!p.history?.length&&!p.action){
-  if(!plan||p.reason==='2025년 말 달러 환율 10% 상승 시 세후이익 영향은 +793.43억 원. 실제 달러 수취액과 헤지 비율은 별도 확인 필요.')
-   p.reason='자금팀에서 달러 환헤지 비율 50% 검토 중. 실제 거래 비율은 미확인.';
   if(!plan||p.strategy==='달러로 받는 금액에서 달러 지출과 기존 헤지분을 차감한 뒤 환전 예정액 기준으로 손익을 비교한다.')
    p.strategy='달러로 받을 금액에서 달러 지출과 기존 헤지분을 제외한다. 남은 금액의 50%를 헤지할 경우 환율 상승기와 하락기에 손익이 각각 얼마나 달라지는지 비교한다.';
   if(!plan||p.materials==='달러선물 헤지 비율별 손익 비교'||p.materials==='달러 환율 민감도 3개년 비교')
