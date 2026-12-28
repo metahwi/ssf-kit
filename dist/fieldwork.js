@@ -110,6 +110,7 @@ window.KitFieldwork = (() => {
    </div>`;
  }
  function capture(root){
+  if(root.hasAttribute('data-hybe-futures'))return KitHybeHedge.capture(root);
   const code=root.dataset.case;
   const value=k=>root.querySelector('[name='+k+']')?.value;
   const period=value('period'),ratio=value('ratio'),currency=value('currency')||'USD';
@@ -126,6 +127,8 @@ window.KitFieldwork = (() => {
  function scenario(code,params=''){
   const data=inputs[code];
   if(!data)return '';
+  const hybe=code==='352820';
+  if(hybe&&(!params||params.startsWith('futures-')))return KitHybeHedge.render(params);
   const [unit,period,pct]=params.split('-');
   const periods={...(data.usd?{'63':'공시 후 63일 (고시일 기준)','126':'공시 후 126일 (고시일 기준)'}:{}),down:'5% 하락 가정',up:'5% 상승 가정'};
   const mode=Object.hasOwn(periods,period)?period:Object.keys(periods)[0];
@@ -133,7 +136,8 @@ window.KitFieldwork = (() => {
   const choices=window.KitInsights.units(code);
   const currency=data.usd&&choices.includes(unit)?unit:'USD';
   return `<section class="panel fw fw-scenario" data-case="${code}">
-   <div class="fw-context"><h2>3개년 가상 헤지 비교</h2><a href="${sectorLink(code)}">동종 업계 사례 ›</a></div>
+   <div class="fw-context"><h2>${hybe?'3개년 환율 민감도 시나리오':'3개년 가상 헤지 비교'}</h2>
+   ${hybe?`<a href="${link(code,'hedge')}">공시 손익과 달러선물 비교 ›</a>`:''}<a href="${sectorLink(code)}">동종 업계 사례 ›</a></div>
    <p class="fw-muted">${data.usd?'2023~2025년 결산 공시 기준 / '+(choices.length>1?'':'USD / ')+data.basis:'전체 외화 민감도만 사용해 동일한 환율 충격을 비교합니다. 개별 통화로 환산하지 않습니다.'}</p>
    <div class="fw-controls">
     ${choices.length>1?`<label>거래 통화 <select name="currency">${choices.map(k=>`<option value="${k}" ${currency===k?'selected':''}>${k}</option>`).join('')}</select></label>`:''}

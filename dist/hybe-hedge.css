@@ -1,0 +1,87 @@
+/* HYBE: align the reported and hypothetical amounts, plot only the incremental result. */
+#main .fy-title .fy-compare{margin-inline-start:auto;font-size:.92rem;color:var(--ds-blue,#164eb5);font-weight:650}
+.hh,.hh-evidence{--hh-blue:#184eb1;--hh-loss:#ac3c50;--hh-gain:#067269;--hh-wash:#f2f6fc;--hh-median:#abbacf;font-variant-numeric:tabular-nums}
+[data-mode=dark] :is(.hh,.hh-evidence){--hh-blue:#9ac1ff;--hh-loss:#ffaab7;--hh-gain:#65ddcc;--hh-wash:#222f45;--hh-median:#6a7895}
+.hh-line,.hh-position{display:flex;align-items:center;justify-content:space-between;gap:4px 18px;flex-wrap:wrap}
+#main .hh .hh-line h2,#main .hh h3,#modal .hh-evidence h2{margin:0;font-size:1.23rem;letter-spacing:-.03em;line-height:1.45}
+#main .hh h3{font-size:1.06rem}
+#main .hh p,#modal .hh-evidence p,.hh-units,.hh-position span{font-size:.87rem;color:var(--muted);line-height:1.58;margin:5px 0}
+.hh-inputs{display:grid;grid-template-columns:1.25fr 1fr 1.4fr 1fr;gap:clamp(15px,3cqw,44px);padding:11px 0 9px;margin:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#main .hh-inputs label{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:4px;font-weight:550;font-size:.88rem;color:var(--muted)}
+#main .hh-inputs label :is(input,select){
+ width:100%;min-width:0;box-sizing:border-box;height:36px;min-height:36px;border:0;border-radius:0;
+ border-bottom:1px solid var(--hh-median);background:transparent!important;box-shadow:none;
+ padding:4px 0;font-family:inherit;font-size:1rem;font-weight:640;color:var(--ink)
+}
+#main .hh-inputs input:focus-visible,#main .hh-inputs select:focus-visible,.hh-diff:focus-visible{outline:2px solid var(--hh-blue);outline-offset:2px}
+#main .hh-inputs input[type=range]{border:none;cursor:pointer;accent-color:var(--hh-blue);margin:0}
+#main .hh-ratio span{display:flex;justify-content:space-between;align-items:baseline}
+#main .hh-ratio output{font-size:1.16rem;color:var(--hh-blue);font-weight:700;line-height:1.15}
+.hh-position{margin:4px 0 6px}
+#main .hh-position strong{font-size:1rem;font-weight:650;color:var(--ink)}
+.hh-scroll{max-width:100%;overflow-x:auto}
+.hh-scroll table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:.95rem;letter-spacing:-.02em}
+.hh-scroll :is(td,th){text-align:right;padding:11px 9px;border:0;border-bottom:1px solid var(--line);line-height:1.4;font-weight:540}
+.hh-scroll th:first-child{text-align:left}
+.hh-scroll th a,#main .hh-scroll th a{font-size:inherit;color:var(--blue);text-decoration:none;font-weight:620}
+.hh-scroll th a:hover,#main .hh-scroll th a:hover{text-decoration:underline}
+.hh-scroll thead th{color:var(--muted);font-size:.85rem;font-weight:600;background:var(--hh-wash);border:none;padding-block:9px}
+.hh-table td{font-size:1.08em}
+.hh-table :is(td,th):nth-child(4){width:34%}
+#main .hh-table .hh-after{color:var(--hh-blue)!important;font-weight:720}
+.hh-diff{display:flex;align-items:center;gap:15px;justify-content:flex-end;cursor:help}
+.hh-diff b{display:block;min-width:5.35em;font-size:.97em;font-weight:635}
+.hh-rail{position:relative;flex:1;height:20px}
+.hh-rail::before{content:"";position:absolute;top:0;bottom:0;left:50%;border-left:1px solid var(--hh-median)}
+.hh-rail i{position:absolute;left:50%;height:9px;background:var(--hh-gain);top:5px}
+.hh-diff:focus-visible{border-radius:0}
+:is(.negative,.positive) .hh-rail i{min-width:2px}
+.negative .hh-rail i{left:auto;right:50%;background:var(--hh-loss)}
+#main .hh-table .positive b{color:var(--hh-gain)!important}
+#main .hh-table .negative b{color:var(--hh-loss)!important}
+.hh-table .hh-result,.hh-table th small{font-size:.84rem;color:var(--muted);font-weight:510}
+.hh-table .hh-total :is(th,td){background:var(--hh-wash);border-bottom:none;font-weight:700}
+.hh-table .hh-ytd :is(th,td){padding-top:18px;font-size:.94rem}
+.hh-table th small{margin-inline-start:8px;font-size:.78rem}
+#main .hh-output>.hh-note{margin:10px 0 0}
+.hh-audit{margin-top:22px;border-top:1px solid var(--line);padding-top:16px}
+.hh-audit .hh-line{margin-bottom:10px}
+.hh-audit .hh-detail{margin-bottom:8px}
+.hh-detail :is(th,td){font-size:.88rem;padding:8px}
+.hh-sources .hh-line{margin-top:6px}
+.hh-sources a,.hh-audit a,.hh-units a{font-size:.87rem}
+#modal:has(.hh-evidence){width:min(740px,96vw)}
+#modal .hh-evidence .hh-scroll{margin-top:12px;max-height:55vh}
+.hh-evidence .hh-scroll thead{position:sticky;top:0}
+@container(max-width:865px){
+ .hh-table :is(td,th):nth-child(4){width:26%}
+ .hh-table th small{margin:0;display:block}
+ .hh-inputs{gap:14px}
+ .hh-detail :is(td,th){padding-inline:5px;font-size:.81rem}
+}
+@container(max-width:740px){
+ .hh-inputs{grid-template-columns:1fr 1fr;gap:14px 20px}
+ .hh-table :is(td,th):nth-child(4){width:auto}
+ .hh-rail{display:none}
+ .hh-scroll .hh-table td{font-size:.95rem}
+ .hh-table :is(th,td){padding:10px 5px}
+ .hh-diff b{min-width:auto}
+}
+@container(max-width:540px){
+ .hh-table :is(td,th):last-child{display:none}
+ .hh-inputs{gap:12px}
+ #main .hh-inputs label{font-size:.8rem}
+ #main .hh-inputs label :is(select,input){font-size:.87rem}
+ #main .hh .hh-line h2{font-size:1.07rem}
+ .hh-table :is(td,th),.hh-table .hh-ytd :is(td,th),.hh-scroll .hh-table td{font-size:.82rem;padding:11px 3px}
+ .hh-table th:first-child{white-space:normal;min-width:4em}
+ .hh-table :is(td,th):first-child{padding-left:0}
+ .hh-table th small{font-size:.73rem}
+ .hh-position{gap:0}
+ #main .hh-position strong{font-size:.95rem}
+}
+@container(max-width:355px){
+ #main .hh-inputs label :is(select,input){font-size:.8rem}
+ .hh-table :is(td,th),.hh-table .hh-ytd :is(td,th),.hh-scroll .hh-table td{font-size:.76rem;padding:10px 2px}
+}
+@media(max-width:600px){#main .fy-title .fy-compare{margin-inline-start:0}}

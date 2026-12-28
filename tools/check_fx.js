@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 global.window = global;
 global.document = {addEventListener() {}};
-for (const file of ['annual','dart-data','history-fx','fx-basis','ent-data','ent','insights','fieldwork','strategy-peers']) require('../dist/'+file+'.js');
+for (const file of ['annual','dart-data','history-fx','fx-basis','ent-data','ent','insights','usd-marks','hybe-hedge','fieldwork','strategy-peers']) require('../dist/'+file+'.js');
 const {calculate,profile,scenario,peers} = KitFieldwork;
 const close = (n, expected) => assert.ok(Math.abs(n-expected)<0.005, n+' differs from '+expected);
 assert.equal(Object.keys(KIT_FX_BASIS).length,25);
@@ -123,3 +123,60 @@ assert.ok(content('009150',{mode:'contracts'}).includes('신한은행'));
 assert.ok(content('custom',{sector:'식품'}).includes('삼양식품'));
 assert.ok(content('custom').includes('업종 선택'));
 console.log('Inline strategy comparisons / 25 accounts / 3 modes passed');
+
+// Reported consolidated FX P&L stays fixed. Only the additional futures position changes.
+{
+ const h=KitHybeHedge, base=h.parse('');
+ const {rows,totals,contracts}=h.calculate(base);
+ assert.equal(contracts,500);
+ assert.deepEqual(rows.map(r=>[r.year,r.actual,r.after,r.net]),[
+  [2023,11020623000,10780473000,-240150000],
+  [2024,37600476000,36526826000,-1073650000],
+  [2025,-1493083000,-1491733000,1350000],
+  [2026,-66985499000,-66605499000,380000000]
+ ]);
+ assert.equal(totals.actual,47128016000);
+ assert.equal(totals.after,45815566000);
+ assert.equal(totals.net,-1312450000);
+ assert.equal(totals.fees,60450000);
+ assert.equal(KIT_USD_MARKS.length,50);
+ assert.deepEqual(rows.map(r=>[r.open,r.close,r.roll]),[
+  [12640,12873,-207],[12873,14716,-264],[14716,14402,-271],[14402,13537,-74]
+ ]);
+ const buy=h.calculate({...base,side:'buy'}),zero=h.calculate({...base,ratio:0});
+ const full=h.calculate({...base,ratio:100,fee:0});
+ for(const [i,r] of rows.entries()){
+  assert.equal(r.trail.length,r.interim?10:13);
+  // Independently sum each same-contract price difference in ticks.
+  let ticks=0;
+  for(const [j,leg] of r.trail.entries()){
+   if(j)assert.equal(leg.start,r.trail[j-1].date);
+   assert.ok(leg.start<leg.date);
+   if(j<r.trail.length-1)assert.equal(+leg.date.slice(4,6),j+1);
+   ticks+=leg.enter-leg.exit;
+  }
+  assert.equal(ticks*1000*contracts,r.gross);
+  assert.equal(r.fees,(r.interim?20:26)*1550*contracts);
+  assert.equal(r.after,r.actual+r.gross-r.fees);
+  assert.equal(buy.rows[i].gross,-r.gross);
+  assert.equal(buy.rows[i].fees,r.fees);
+  assert.equal(full.rows[i].net,r.gross*2);
+  assert.equal(zero.rows[i].after,r.actual);
+  assert.equal(zero.rows[i].fees,0);
+  assert.match(r.url,/^report\/viewer.do\?rcpNo=\d{14}&dcmNo=/);
+ }
+ assert.equal(h.calculate({...base,amount:3}).contracts,1);
+ assert.equal(h.calculate({...base,amount:1}).contracts,0);
+ for(const settings of [{amount:0},{amount:10.5},{ratio:101},{fee:-1},{side:'x'}]){
+  assert.throws(()=>h.calculate({...base,...settings}),RangeError);
+  assert.deepEqual(h.parse(h.encode({...base,...settings})),base);
+ }
+ const params='futures-buy-752-65-1240';
+ assert.equal(h.encode(h.parse(params)),params);
+ assert.doesNotMatch(h.evidence()+scenario('352820',params),/undefined|NaN|Infinity/);
+ assert.match(scenario('352820'),/data-hybe-futures/);
+ assert.match(scenario('352820','USD-down-50'),/data-case="352820"/);
+ assert.match(scenario('122870'),/data-case="122870"/);
+ assert.match(scenario('352820',params),/488계약 매수/);
+ console.log('HYBE reported FX P&L, 45 monthly rolls, 3 full years and separate interim period passed');
+}

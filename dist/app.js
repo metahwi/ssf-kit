@@ -2043,6 +2043,13 @@ document.addEventListener('click',e=>{
   title.scrollIntoView({block:'start'});
   return;
  }
+ if(act==='hh-marks'){
+  lastFocus=b;
+  modal.innerHTML=KitHybeHedge.evidence();
+  modal.showModal();
+  modal.scrollTop=0;
+  return;
+ }
  if(act==='filing-sources'){
   lastFocus=b;
   modal.innerHTML=KitDisclosures.log(id);

@@ -171,7 +171,7 @@ window.KitDisclosures=(()=>{
    +foot(note+' 순이익 대비 비율은 변동액의 절댓값으로 계산합니다. 순손실 연도는 제외합니다.')
    +`<div class="ds-links"><button class="btn" type="button" data-act="plan" data-id="${HYBE}">영업 계획</button>
     <button class="btn" type="button" data-act="attach-dart" data-id="${HYBE}">미팅 자료에 추가</button>
-    <a href="#clients/${HYBE}/hedge/${unit}-${move<0?'down':'up'}-50">3개년 가상 헤지 비교${Math.abs(move)===5?'':' (5% 변동)'} ›</a></div>`;
+    <a href="#clients/${HYBE}/hedge/${unit}-${move<0?'down':'up'}-50">환율 5% ${move<0?'하락':'상승'} 시나리오 ›</a></div>`;
  }
  function institutions(){
   const facts=KitEnt.fact(HYBE);

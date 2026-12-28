@@ -105,7 +105,8 @@ window.KitEnt=(()=>{
     </span></td></tr>`;
   }).join('');
   return `<div class="fy-fx">
-   <div class="fy-title"><h3>연간 손익</h3><span>1~12월 / 연결 / 전체 통화 / 세전 / 억 원</span></div>
+   <div class="fy-title"><h3>연간 손익</h3><span>1~12월 / 연결 / 전체 통화 / 세전 / 억 원</span>
+    <a class="fy-compare" href="#clients/${code}/hedge">3개년 달러선물 헤지 비교 ›</a></div>
    <div class="ds-table"><table aria-label="연도별 외환 손익과 원/달러 연평균 환율">
     <thead><tr><th scope="col">결산 연도<span class="fy-mobile">평균 환율</span></th><th scope="col">원/달러 연평균</th>
      <th scope="col">외환차손익</th><th scope="col">외화환산손익</th><th scope="col">합계</th></tr></thead>
@@ -134,7 +135,7 @@ window.KitEnt=(()=>{
  function usdEvidence(code){
   if(code!=='352820')return '';
   const {rows,basis}=window.KIT_FX_BASIS[code];
-  return `<div class="en-usd"><div class="en-head"><b>달러 환율 ${rows[0].shock}% 상승 시 ${basis} 영향</b><a href="#clients/${code}/hedge/USD-down-50">가상 헤지 비교 ›</a></div>
+  return `<div class="en-usd"><div class="en-head"><b>달러 환율 ${rows[0].shock}% 상승 시 ${basis} 영향</b><a href="#clients/${code}/hedge/USD-down-50">환율 민감도 시나리오 ›</a></div>
    <div class="en-usd-years">${rows.map(r=>`<a href="https://dart.fss.or.kr/${r.url}" target="_blank" rel="noopener noreferrer"><small>${r.year}년 말 ↗</small><b>${fmt(r.value)}억 원</b></a>`).join('')}</div>
    <small>각 결산일 기준 공시 민감도입니다. 월별 달러 수취액과 실제 환헤지 규모는 고객 확인이 필요합니다.</small></div>`;
  }
