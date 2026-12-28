@@ -193,7 +193,7 @@ const md=d=>d.slice(5).replace('-','/');
 const keywords=id=>String(state.interests?.[id]||'').split(/[,，]/).map(t=>t.trim()).filter(Boolean);
 const matched=(item,id)=>keywords(id).filter(t=>[item.title,item.summary,...item.tags].join(' ').toLowerCase().includes(t.toLowerCase()));
 
-let currency='USD',span=3,bands=false,maDays=200;
+let currency='USD',span=6,bands=false,maDays=200;
 try{if(localStorage.getItem('kit-ma-days')==='100')maDays=100}catch{}
 const periods={1:'1개월',3:'3개월',6:'6개월',12:'1년',36:'3년',60:'5년','-7':'7일','-14':'14일'};
 const levels=[2,1.5,1,.5,0,-.5,-1,-1.5,-2];

@@ -276,6 +276,10 @@ window.seedPlans=(s,today,dt)=>{
  }
 };
 
+// The settlement team spoke first. The treasury visit must be the latest
+// journal shown when preparing the Dec 29 meeting.
+window.hybeDecember=Object.freeze({settlement:'2026-12-10',treasury:'2026-12-15'});
+
 // The percentage was discussed at the previous meeting. It is not a trade or a pipeline field.
 window.hybeMeetingNote=()=>{
  const discussion='자금팀장님이 달러 환헤지 비율을 50% 정도로 검토 중이라고 하심.';
@@ -348,11 +352,12 @@ window.seedHybeTeam=(s,dt,monday,demo)=>{
  const brief=s.briefs[id]??={};
  s.hybeTeamV1=true;
  const day=n=>dt(monday,n);
- const meeting=day(-5);
+ const {treasury,settlement}=s.decemberWeek?window.hybeDecember:{treasury:day(-5),settlement:day(-11)};
  const addPerson=(key,person,team,role,last,memo,previous)=>{
   if(people.some(p=>p.person===person||p.id===key))return;
   const item={person,team,role,contact:'010-0000-'+last,memo};
-  people.unshift({...item,id:key,kitSample:true,history:[{...item,date:meeting},{...item,date:day(-25),memo:previous}]});
+  const date=team==='글로벌정산팀'?settlement:treasury;
+  people.unshift({...item,id:key,kitSample:true,history:[{...item,date},{...item,date:day(-25),memo:previous}]});
  };
  if(!demo){
   addPerson('sample-settlement','정해원','글로벌정산팀','과장','0001','북미 공연별 정산서 담당. 달러로 공제된 비용과 입금 확정일 확인.','공연별 정산 일정 공유');
@@ -362,7 +367,7 @@ window.seedHybeTeam=(s,dt,monday,demo)=>{
   const old=people.find(p=>p.id==='person1');
   if(old?.person==='정해원'&&old.history?.length===1&&old.memo==='외근 전 자금팀과 참석자를 확인하고, 내부 검토에 필요한 자료의 범위를 먼저 물어볼 것.'){
    old.memo='북미 공연별 정산서 담당. 달러로 공제된 비용과 입금 확정일 확인.';
-   old.history.unshift({person:old.person,team:old.team,role:old.role,contact:old.contact,memo:old.memo,date:meeting});
+   old.history.unshift({person:old.person,team:old.team,role:old.role,contact:old.contact,memo:old.memo,date:settlement});
   }
  }
  if(!people.some(p=>p.team==='자금팀'&&p.role==='팀장'))
@@ -371,11 +376,11 @@ window.seedHybeTeam=(s,dt,monday,demo)=>{
  if(!brief.handoverAt&&brief.handover===oldDefault)delete brief.handover;
  const notes=brief.handoffNotes??=[];
  if(!brief.handover&&!notes.length&&!brief.opportunity&&!brief.next){
-  for(const [n,time,text] of [
-   [-5,'16:20','자금팀장과 달러 환헤지 50% 검토. 비율을 적용할 금액과 기존 계약은 미확인. 보고용 표에는 환율이 올랐을 때와 내렸을 때를 함께 표시할 것.'],
-   [-11,'11:10','글로벌정산팀에서 공연별 입금일을 취합하고 자금팀에서 달러로 쓸 비용을 확인한다. 보고용 표에는 실제 환전할 금액을 따로 표시할 것.'],
-   [-25,'15:40','자금팀에서 먼저 검토한 뒤 CFO에게 보고. 자료는 자금팀 실무자에게 먼저 보내고 팀장 미팅에서 검토 의견을 듣기로 함.']
-  ])notes.push({at:Date.parse(day(n)+'T'+time+':00+09:00'),text,kitSample:true});
+  for(const [date,time,text] of [
+   [treasury,'16:20','자금팀장과 달러 환헤지 50% 검토. 비율을 적용할 금액과 기존 계약은 미확인. 보고용 표에는 환율이 올랐을 때와 내렸을 때를 함께 표시할 것.'],
+   [settlement,'11:10','글로벌정산팀에서 공연별 입금일을 취합하고 자금팀에서 달러로 쓸 비용을 확인한다. 보고용 표에는 실제 환전할 금액을 따로 표시할 것.'],
+   [day(-25),'15:40','자금팀에서 먼저 검토한 뒤 CFO에게 보고. 자료는 자금팀 실무자에게 먼저 보내고 팀장 미팅에서 검토 의견을 듣기로 함.']
+  ])notes.push({at:Date.parse(date+'T'+time+':00+09:00'),text,kitSample:true});
  }
  if(!plan)s.pipeline[id]={stage:1,owner:'윤지수',kitSample:true};
  const p=s.pipeline[id];

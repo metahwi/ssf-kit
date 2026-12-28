@@ -2,6 +2,7 @@
 (()=>{
  'use strict';
  const hybe='352820';
+ const {treasury,settlement}=window.hybeDecember;
  const isClosed=d=>['2026-12-25','2027-01-01'].includes(d)||[0,6].includes(new Date(d).getUTCDay());
  const workday=(d,dt)=>{
   while(isClosed(d))d=dt(d,1);
@@ -95,7 +96,39 @@
      s.logs.some(l=>l.company===hybe&&l.kind==='미팅'))return;
   const personal=s.events.filter(e=>e.company===hybe&&!e.kitSample);
   if(personal.length&&personal.every(e=>e.kind==='내부 준비')){
-   s.logs.push({id,company:hybe,kitSample:true,kind:'미팅',date:'2026-12-23',owner:'자금팀',...window.hybeMeetingNote()});
+   s.logs.push({id,company:hybe,kitSample:true,kind:'미팅',date:treasury,owner:'자금팀',...window.hybeMeetingNote()});
+  }
+ }
+ // Move only the old walkthrough dates. Preserve edits, linked log IDs and any
+ // later real activity, and never recreate a deleted meeting.
+ function alignHybeHistory(s,demo){
+  if(s.hybeDatesV1)return;
+  s.hybeDatesV1=true;
+  const oldTreasury='2026-12-23',oldSettlement='2026-12-17';
+  for(const [eventId,logId,old,date] of [
+   ['ent-352820-past','ent-352820-log',oldTreasury,treasury],
+   ['past1','meet1',oldSettlement,settlement]
+  ]){
+   const event=byId(s.events,eventId),log=byId(s.logs,logId);
+   if(!demo||event?.company!==hybe||event.kind!=='미팅'||!event.done||event.date!==old||
+      (event.completedOn&&event.completedOn!==old))continue;
+   if(log&&(log.company!==hybe||log.eventId!==eventId||log.date!==old))continue;
+   event.date=event.completedOn=date;
+   if(log)log.date=date;
+  }
+  const sample=byId(s.logs,'sample-ent-352820-log');
+  if(!demo&&sample?.kitSample&&sample.company===hybe&&sample.kind==='미팅'&&!sample.eventId&&sample.date===oldTreasury)
+   sample.date=treasury;
+  for(const note of s.briefs?.[hybe]?.handoffNotes||[]){
+   if(!note.kitSample)continue;
+   if(note.at===Date.parse(oldTreasury+'T16:20:00+09:00'))note.at=Date.parse(treasury+'T16:20:00+09:00');
+   if(note.at===Date.parse(oldSettlement+'T11:10:00+09:00'))note.at=Date.parse(settlement+'T11:10:00+09:00');
+  }
+  for(const person of s.desks?.[hybe]?.people||[]){
+   const fromTeam=person.kitSample&&['sample-treasury-lead','sample-cash','sample-settlement'].includes(person.id);
+   if(!fromTeam&&!(demo&&person.id==='person1'))continue;
+   const original=person.history?.at(-2);
+   if(original?.date===oldTreasury)original.date=original.team==='글로벌정산팀'?settlement:treasury;
   }
  }
  window.visitExamples=(s,today,dt,monday,demo,suggestions)=>{
@@ -110,6 +143,7 @@
   };
   const launch=monday==='2026-12-28';
   if(launch||s.decemberWeek){
+   alignHybeHistory(s,demo);
    for(const e of suggestions){
     if(Object.hasOwn(outings,e.id))e.date=dt('2026-12-28',outings[e.id]);
     else if(e.date>='2026-12-28')e.date=workday(e.date,dt);
@@ -143,16 +177,16 @@
   s.decemberWeek=3;
   if(!revisiting){
    // Keep generated history before the holiday and out of the live schedule, even on a late first load.
-   const history={'past1':-11,'ent-352820-past':-5,'past0':-6,'ent-122870-past':-6,
-    'walk-041510-meeting2':-4,'walk-068270-meeting2':-4};
-   for(const [id,n] of Object.entries(history)){
+   const history={'past1':settlement,'ent-352820-past':treasury,'past0':day(-6),'ent-122870-past':day(-6),
+    'walk-041510-meeting2':day(-4),'walk-068270-meeting2':day(-4)};
+   for(const [id,date] of Object.entries(history)){
     const event=byId(s.events,id);
     if(!event?.done||event.assignees!=null||(!demo&&!event.kitSample))continue;
     if(id!=='past1'&&id!=='ent-352820-past'&&event.date<day(-3))continue;
     if(!id.startsWith('walk-')&&event.title!==byId(seed.events,id)?.title)continue;
     const log=s.logs.find(l=>l.eventId===id);
     if(!log||log.loggedAt||log.followTask)continue;
-    event.date=event.completedOn=log.date=day(n);
+    event.date=event.completedOn=log.date=date;
    }
   }
   // All dates below are relative to Monday 28 December. Nothing is booked on 1–3 January.
@@ -204,7 +238,7 @@
     if(n>4||!byId(s.events,id)?.kitSample||s.logs.some(l=>l.company===company&&l.kind==='미팅'))continue;
     if(s.events.some(e=>e.company===company&&!e.kitSample&&!(company===hybe&&e.kind==='내부 준비')))continue;
     const entry=seed.logs.filter(l=>l.company===company&&l.kind==='미팅').sort((a,b)=>b.date.localeCompare(a.date))[0];
-    if(entry)s.logs.push({...entry,id:'sample-'+entry.id,kitSample:true,eventId:undefined,date:company===hybe?day(-5):entry.date>=day(-3)?day(-6):entry.date});
+    if(entry)s.logs.push({...entry,id:'sample-'+entry.id,kitSample:true,eventId:undefined,date:company===hybe?treasury:entry.date>=day(-3)?day(-6):entry.date});
    }
   }
   if(revisiting)return;

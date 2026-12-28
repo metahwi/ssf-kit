@@ -101,7 +101,7 @@ const eventFor=(s,id)=>s.events.find(e=>e.id===id);
 const lastNote=notes.logs.find(l=>l.id==='ent-352820-log');
 assert.match(lastNote.discussion,/자금팀장.*달러 환헤지.*50%.*검토 중/);
 assert.equal(lastNote.note,[lastNote.discussion,lastNote.request,lastNote.followUp].join('\n'));
-assert.equal(lastNote.date,'2026-12-23');
+assert.equal(lastNote.date,'2026-12-15');
 assert.equal(lastNote.eventId,'ent-352820-past');
 assert.ok(!notes.pipeline[hybe].reason);
 assert.equal(notes.hedges[hybe].ratio,undefined);
@@ -140,7 +140,7 @@ console.log('Meeting note defaults and calendar edits passed');
  assert.equal(s.logs.length,1);
  const journal=s.logs[0];
  assert.ok(journal.kitSample&&!journal.eventId);
- assert.equal(journal.date,'2026-12-23');
+ assert.equal(journal.date,'2026-12-15');
  assert.match(journal.discussion,/50%.*검토 중/);
  const saved=structuredClone(s);
  upgrade(s);
@@ -172,6 +172,48 @@ console.log('Meeting note defaults and calendar edits passed');
  }
 }
 console.log('HYBE journal, internal prep and saved plan migration passed');
+
+// The Dec 15 treasury discussion should be last, even in browsers that have
+// already loaded the Dec 17 settlement and Dec 23 treasury examples.
+{
+ const s=sample('2026-12-29');
+ apply(s,'2026-12-29');
+ seedHybeTeam(s,dt,monday,true);
+ const meetingDates=state=>state.logs.filter(l=>l.company===hybe&&l.kind==='미팅')
+  .sort((a,b)=>b.date.localeCompare(a.date)).map(l=>[l.id,l.date]);
+ const expected=[['ent-352820-log','2026-12-15'],['meet1','2026-12-10']];
+ assert.deepEqual(meetingDates(s),expected);
+ const handoffs=s.briefs[hybe].handoffNotes;
+ assert.equal(handoffs[0].at,Date.parse('2026-12-15T16:20:00+09:00'));
+ assert.equal(handoffs[1].at,Date.parse('2026-12-10T11:10:00+09:00'));
+ const current=structuredClone(s);
+ delete s.hybeDatesV1;
+ s.hybeJournalV1=true;
+ for(const [id,date] of [['past1','2026-12-17'],['ent-352820-past','2026-12-23']]){
+  const e=lookup(s,id);
+  e.date=e.completedOn=s.logs.find(l=>l.eventId===id).date=date;
+ }
+ for(const p of s.desks[hybe].people)if(p.history.length===2)p.history[0].date='2026-12-23';
+ handoffs[0].at=Date.parse('2026-12-23T16:20:00+09:00');
+ handoffs[1].at=Date.parse('2026-12-17T11:10:00+09:00');
+ const edited=structuredClone(s);
+ const log=edited.logs.find(l=>l.id==='ent-352820-log');
+ log.date='2026-12-21';
+ lookup(edited,log.eventId).date=lookup(edited,log.eventId).completedOn=log.date;
+ apply(edited,monday);
+ assert.equal(log.date,'2026-12-21');
+ assert.equal(lookup(edited,log.eventId).completedOn,log.date);
+ apply(s,monday);
+ assert.deepEqual(s,current);
+ const personal={usdVisits:true,decemberWeek:3,hybeJournalV1:true,events:[],relations:[],
+  logs:[{company:hybe,kind:'미팅',id:'sample-ent-352820-log',date:'2026-12-23',kitSample:true,note:'보존할 내용'},
+   {company:hybe,kind:'미팅',id:'user',date:'2026-12-23',note:'직접 작성'}]};
+ visitExamples(personal,monday,dt,monday,false,[]);
+ assert.equal(personal.logs[0].date,'2026-12-15');
+ assert.equal(personal.logs[0].note,'보존할 내용');
+ assert.equal(personal.logs[1].date,'2026-12-23');
+}
+console.log('HYBE Dec 15 meeting, earlier settlement discussion and saved history passed');
 
 // Existing browsers may already have the original one-off alert and all
 // walkthrough version flags. Only the unchanged example is converted.
